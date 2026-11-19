@@ -1,0 +1,337 @@
+"""Evaluación del chat contra un set fijo de preguntas (regresión).
+
+Corre cada caso de `casos.json` por el motor real (`chat.answer`), con el modelo de Ollama
+interpretando la pregunta, pero con la base de datos simulada: se registra QUÉ consulta decidió
+hacer el chat (filtros, agrupación, tabla resultante) y se compara con lo esperado. Así se puede
+medir si un cambio en las instrucciones del modelo rompe preguntas que antes funcionaban.
+
+Uso (desde `backend/`, con un túnel a Ollama: `ssh -N -L 11435:localhost:11434 serveria`):
+
+    python eval/evaluar.py --guardar base            # corre todo y guarda eval/resultados/base.json
+    python eval/evaluar.py --etapa 0 --base base     # solo los casos de la etapa 0, comparando con "base"
+    python eval/evaluar.py --solo a01,a02 -v         # casos puntuales, mostrando el detalle
+
+La redacción (paso 2) se reemplaza por un texto fijo: aquí se evalúa la interpretación, que es lo
+que cambia al tocar el esquema. `--redaccion` usa la redacción real del modelo.
+"""
+
+import argparse
+import json
+import os
+import sys
+import time
+import types
+from datetime import date, timedelta
+from pathlib import Path
+
+AQUI = Path(__file__).resolve().parent
+sys.path.insert(0, str(AQUI.parent))
+sys.modules.setdefault("pyodbc", types.ModuleType("pyodbc"))  # la base se simula: no hace falta el driver
+
+os.environ.setdefault("IA_MODO", "ollama")
+os.environ.setdefault("OLLAMA_URL", "http://localhost:11435")
+os.environ.setdefault("IA_TIMEOUT", "90")
+
+from app import chat, ia  # noqa: E402
+from app import recepcion as rf  # noqa: E402
+
+CATALOGO = json.loads((AQUI / "catalogo.json").read_text(encoding="utf-8"))
+CATS, RANGO = CATALOGO["cats"], CATALOGO["rango"]
+DATA_MAX = date.fromisoformat(RANGO["max"])
+
+# ---------- base de datos simulada ----------
+
+llamadas: list = []     # consultas que el chat le hizo a la "base" en el turno actual
+escritos: list = []     # datos que se le pasaron al modelo para redactar o conversar
+
+N_FILAS = 30
+CATALOGO_DE_GRUPO = {"Facilitie": "Facilitie", "GrupoProductor": "NombreGrupoProductor", "Productor": "Productor",
+                     "NomPredio": "NomPredio", "CSG": "CSG", "Especie": "Especie", "Variedad": "Variedad",
+                     "Transportista": "Transportista"}
+
+
+def tabla_falsa(group: str) -> dict:
+    """Tabla determinista: kilos de mayor a menor; bins y planillas en otro orden, para probar ordenamientos."""
+    _, title = rf.GROUP_COLUMNS[group]
+    if group in CATALOGO_DE_GRUPO:
+        etiquetas = list(CATS[CATALOGO_DE_GRUPO[group]])[:N_FILAS]
+    elif group == "Fecha":
+        etiquetas = [rf.fmt_date((DATA_MAX - timedelta(days=N_FILAS - 1 - i)).isoformat()) for i in range(N_FILAS)]
+    elif group == "Mes":
+        etiquetas = [f"{rf.MESES[m - 1].capitalize()} 2026" for m in range(1, 12)]
+    elif group == "Semana":
+        etiquetas = [f"Semana {s} (2026)" for s in range(20, 47)]
+    else:
+        etiquetas = [f"T{100 + i:05d}" for i in range(N_FILAS)]
+    n = len(etiquetas)
+    rows, total = [], sum((n - i) * 1000 + 7 for i in range(n))
+    for i, e in enumerate(etiquetas):
+        kilos = (n - i) * 1000 + 7
+        bins = ((i * 7) % n + 1) * 10
+        rows.append([e, (i * 3) % n + 1, bins, bins * 20, kilos, round(100 * kilos / total, 1)])
+    return {"columns": [title, "Planillas", "Bins", "Envases", "Kilos", "% Kilos"], "rows": rows, "total": n,
+            "measures": ["Planillas", "Bins", "Envases", "Kilos", "% Kilos"]}
+
+
+def _resumen(filters):
+    llamadas.append(("resumen", dict(filters)))
+    # Cifras distintas según los filtros, para que una comparación no dé "lo mismo"
+    k = 1_000_000 + 1000 * (sum(map(ord, json.dumps(filters, sort_keys=True, default=str))) % 900)
+    return {"planillas": 120, "bins": 3400, "envases": 51000, "kilos": k, "desde": RANGO["min"],
+            "hasta": RANGO["max"], "dias": 40}
+
+
+def _agrupado(group, filters, limit=50):
+    llamadas.append(("agrupado", group, dict(filters), limit))
+    t = tabla_falsa(group)
+    return {**t, "rows": [list(r) for r in t["rows"][:limit]]}
+
+
+def _ultima_planilla_key():
+    llamadas.append(("ultima_planilla",))
+    return ("1", "1", 2726)
+
+
+def _buscar_planilla(numero, filters):
+    llamadas.append(("planilla", numero))
+    return [("1", "1", numero, "CENTRAL FRUTICOLA TUNICHE", "2026-2027", "2026-11-10")]
+
+
+def _planilla_detalle(cod, temporada, planilla):
+    rows = [[i + 1, "T00137", 40 + i, 400 + 3 * i] for i in range(8)]
+    return {"head": {"Facilitie": "CENTRAL FRUTICOLA TUNICHE", "NombreTemporada": "2026-2027",
+                     "FechaRecepcion": "2026-11-10", "HoraRecepcion": "10:30", "GuiaSII": "123",
+                     "Transportista": "CARLOS RUZ", "Patente": "ABCD12"},
+            "constant": {}, "planilla": planilla, "bins": 8, "envases": sum(r[2] for r in rows),
+            "kilos": sum(r[3] for r in rows), "productores": ["AGRICOLA PERSICA SPA"], "variedades": ["CEREZAS LAPINS"],
+            "table": {"columns": ["Bin", "Lote", "Envases", "Kilos"], "rows": rows, "total": 8,
+                      "measures": ["Envases", "Kilos"]}}
+
+
+rf.catalogs = lambda: CATS
+rf.rango = lambda: RANGO
+rf.resumen = _resumen
+rf.agrupado = _agrupado
+rf.ultima_planilla_key = _ultima_planilla_key
+rf.buscar_planilla = _buscar_planilla
+rf.planilla_detalle = _planilla_detalle
+
+# ---------- espías sobre la IA ----------
+
+planes: list = []
+_interpretar = ia.interpretar
+_escribir = ia._escribir
+
+
+def interpretar_espia(*args, **kwargs):
+    plan = _interpretar(*args, **kwargs)
+    planes.append(plan)
+    return plan
+
+
+def escribir_falso(plan, pedido, datos):
+    escritos.append(datos)
+    return "Texto de prueba."
+
+
+def escribir_espia(plan, pedido, datos):
+    escritos.append(datos)
+    return _escribir(plan, pedido, datos)
+
+
+ia.interpretar = interpretar_espia
+
+# ---------- fechas de los casos ----------
+
+
+def fecha(token):
+    """"@ayer", "@mes:12:ini"… → fecha ISO. Lo demás se devuelve igual."""
+    if not isinstance(token, str) or not token.startswith("@"):
+        return token
+    hoy = date.today()
+    lunes = hoy - timedelta(days=hoy.weekday())
+    fijos = {"@hoy": hoy, "@ayer": hoy - timedelta(days=1), "@lunes": lunes,
+             "@lunes_pasado": lunes - timedelta(days=7), "@domingo_pasado": lunes - timedelta(days=1),
+             "@mes_ini": hoy.replace(day=1)}
+    if token in fijos:
+        return fijos[token].isoformat()
+    _, mes, extremo = token.split(":")
+    mes = int(mes)
+    y = chat._infer_year(mes, DATA_MAX)
+    import calendar
+    dia = 1 if extremo == "ini" else calendar.monthrange(y, mes)[1]
+    return date(y, mes, dia).isoformat()
+
+
+def filtros(f: dict) -> dict:
+    return {k: fecha(v) for k, v in f.items()}
+
+
+# ---------- comparación con lo esperado ----------
+
+def _orden_esperado(tabla: dict, columna: str, sentido: str) -> str:
+    """Etiqueta que debe quedar primera al ordenar la tabla simulada por esa columna."""
+    rows = tabla["rows"]
+    if columna == "@etiqueta":
+        ordenadas = sorted(rows, key=lambda r: chat.norm(str(r[0])), reverse=sentido == "desc")
+    else:
+        i = tabla["columns"].index(columna)
+        ordenadas = sorted(rows, key=lambda r: r[i], reverse=sentido == "desc")
+    return ordenadas[0][0]
+
+
+def revisar(espera: dict, r: dict) -> list[str]:
+    if "alguna" in espera:
+        # Varias respuestas válidas: basta con que se cumpla una
+        intentos = [revisar(e, r) for e in espera["alguna"]]
+        return min(intentos, key=len) if all(intentos) else []
+    fallas = []
+    resumenes = [c[1] for c in r["llamadas"] if c[0] == "resumen"]
+    agrupados = [c for c in r["llamadas"] if c[0] == "agrupado"]
+
+    if "motor" in espera and r["motor"] != espera["motor"]:
+        fallas.append(f"motor {r['motor']} (esperaba {espera['motor']})")
+    if "intencion" in espera:
+        validas = espera["intencion"] if isinstance(espera["intencion"], list) else [espera["intencion"]]
+        if r["intencion"] not in validas:
+            fallas.append(f"intención {r['intencion']} (esperaba {' o '.join(validas)})")
+    if "resumen" in espera:
+        f = filtros(espera["resumen"])
+        if f not in resumenes:
+            fallas.append(f"filtros {resumenes[:1] or 'sin consulta'} (esperaba {f})")
+    if "agrupado" in espera:
+        e = espera["agrupado"]
+        f = filtros(e.get("filtros", {}))
+        ok = [c for c in agrupados if c[1] == e["grupo"] and c[2] == f]
+        if not ok:
+            visto = [(c[1], c[2]) for c in agrupados] or resumenes[:1] or "sin consulta"
+            fallas.append(f"desglose {visto} (esperaba {e['grupo']} con {f})")
+        elif "top" in e and r["tabla"] and len(r["tabla"]["rows"]) != e["top"]:
+            fallas.append(f"{len(r['tabla']['rows'])} filas (esperaba top {e['top']})")
+    if "comparar" in espera:
+        e = espera["comparar"]
+        a, b = filtros(e["a"]), filtros(e["b"])
+        if resumenes[:2] != [a, b]:
+            fallas.append(f"lados {resumenes[:2]} (esperaba {[a, b]})")
+        grupos = {c[1] for c in agrupados}
+        if e.get("grupo") and grupos != {e["grupo"]}:
+            fallas.append(f"desglose de la comparación {grupos or 'ninguno'} (esperaba {e['grupo']})")
+    if "planilla" in espera and ("planilla", espera["planilla"]) not in r["llamadas"]:
+        fallas.append(f"no buscó la planilla {espera['planilla']}")
+    if espera.get("ultima_planilla") and ("ultima_planilla",) not in r["llamadas"]:
+        fallas.append("no buscó la última planilla")
+    if espera.get("contrapregunta") and not r["pendiente"]:
+        fallas.append("no hizo una contrapregunta")
+    if espera.get("contrapregunta") is False and r["pendiente"]:
+        fallas.append("hizo una contrapregunta en vez de responder")
+    if espera.get("sin_consulta") and r["llamadas"]:
+        fallas.append(f"consultó la base: {r['llamadas'][:1]}")
+    tabla = r["tabla"]
+    if "columnas" in espera:
+        if not tabla or tabla["columns"] != espera["columnas"]:
+            fallas.append(f"columnas {tabla['columns'] if tabla else 'sin tabla'} (esperaba {espera['columnas']})")
+    if "filas" in espera and (not tabla or len(tabla["rows"]) != espera["filas"]):
+        fallas.append(f"{len(tabla['rows']) if tabla else 0} filas (esperaba {espera['filas']})")
+    if "orden" in espera:
+        grupo, columna, sentido = espera["orden"]
+        primera = _orden_esperado(tabla_falsa(grupo), columna, sentido)
+        if not tabla or tabla["rows"][0][0] != primera:
+            fallas.append(f"primera fila {tabla['rows'][0][0] if tabla else 'sin tabla'} (esperaba {primera})")
+    if "datos_incluye_fila" in espera:
+        grupo, posicion = espera["datos_incluye_fila"]
+        etiqueta = tabla_falsa(grupo)["rows"][posicion - 1][0]
+        if etiqueta not in json.dumps(r["escritos"], ensure_ascii=False):
+            fallas.append(f"al modelo no le llegó la fila {posicion} ({etiqueta})")
+    return fallas
+
+
+def correr(caso: dict) -> dict:
+    context: dict = {}
+    out: dict = {}
+    for turno in caso["turnos"]:
+        llamadas.clear()
+        escritos.clear()
+        planes.clear()
+        inicio = time.monotonic()
+        out = chat.answer(turno, context)
+        ms = int((time.monotonic() - inicio) * 1000)
+        context = out.get("context") or {}
+    plan = planes[-1] if planes and planes[-1] else {}
+    tabla = out.get("table")
+    return {
+        "motor": out.get("motor"),
+        "intencion": plan.get("intencion"),
+        "plan": {k: v for k, v in plan.items() if not k.startswith("_") and v not in ("", 0, None, [], "ninguno")},
+        "llamadas": [tuple(c) for c in llamadas],
+        "tabla": {"columns": tabla["columns"], "rows": tabla["rows"]} if tabla else None,
+        "titulo": (out.get("answer") or {}).get("title"),
+        "pendiente": bool(context.get("_pendiente")),
+        "texto": (out.get("text") or "")[:300],
+        "escritos": list(escritos),
+        "ms": ms,
+    }
+
+
+def main() -> int:
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("--etapa", type=int, help="solo los casos de esa etapa")
+    p.add_argument("--solo", help="ids de casos separados por coma")
+    p.add_argument("--guardar", help="nombre con que se guardan los resultados")
+    p.add_argument("--base", help="resultados anteriores con los que comparar")
+    p.add_argument("--redaccion", action="store_true", help="usar la redacción real del modelo")
+    p.add_argument("-v", action="store_true", help="mostrar el plan del modelo en cada caso")
+    args = p.parse_args()
+
+    ia._escribir = escribir_espia if args.redaccion else escribir_falso
+    casos = json.loads((AQUI / "casos.json").read_text(encoding="utf-8"))
+    if args.etapa is not None:
+        casos = [c for c in casos if c["etapa"] == args.etapa]
+    if args.solo:
+        casos = [c for c in casos if c["id"] in args.solo.split(",")]
+    base = {}
+    if args.base:
+        base = json.loads((AQUI / "resultados" / f"{args.base}.json").read_text(encoding="utf-8"))["casos"]
+
+    if not ia._disponible():
+        print(f"Ollama no responde en {os.environ['OLLAMA_URL']}. ¿Está abierto el túnel?")
+        return 2
+
+    resultados, tiempos = {}, []
+    for caso in casos:
+        r = correr(caso)
+        r["fallas"] = revisar(caso["espera"], r)
+        r["ok"] = not r["fallas"]
+        resultados[caso["id"]] = {**r, "etapa": caso["etapa"], "turnos": caso["turnos"]}
+        tiempos.append(r["ms"])
+        antes = base.get(caso["id"], {}).get("ok")
+        cambio = "" if antes is None or antes == r["ok"] else ("  ← MEJORA" if r["ok"] else "  ← REGRESIÓN")
+        print(f"{'ok   ' if r['ok'] else 'FALLA'} {caso['id']:<5} {r['ms'] / 1000:5.1f}s  {' → '.join(caso['turnos'])}{cambio}")
+        for f in r["fallas"]:
+            print(f"        {f}")
+        if args.v or r["fallas"]:
+            print(f"        plan: {json.dumps(r['plan'], ensure_ascii=False)}")
+        sys.stdout.flush()
+
+    print()
+    for etapa in sorted({r["etapa"] for r in resultados.values()}):
+        rs = [r for r in resultados.values() if r["etapa"] == etapa]
+        ok = sum(r["ok"] for r in rs)
+        print(f"Etapa {etapa}: {ok}/{len(rs)} correctos ({100 * ok / len(rs):.0f}%)")
+    if tiempos:
+        orden = sorted(tiempos)
+        print(f"Último turno de cada caso: mediana {orden[len(orden) // 2] / 1000:.1f}s, máximo {orden[-1] / 1000:.1f}s")
+    if base:
+        reg = [i for i, r in resultados.items() if base.get(i, {}).get("ok") and not r["ok"]]
+        mej = [i for i, r in resultados.items() if base.get(i, {}).get("ok") is False and r["ok"]]
+        print(f"Contra «{args.base}»: {len(reg)} regresiones {reg}, {len(mej)} mejoras {mej}")
+    if args.guardar:
+        destino = AQUI / "resultados" / f"{args.guardar}.json"
+        destino.parent.mkdir(exist_ok=True)
+        destino.write_text(json.dumps({"fecha": time.strftime("%Y-%m-%d %H:%M"), "modelo": ia.modelo(),
+                                       "casos": resultados}, ensure_ascii=False, indent=1), encoding="utf-8")
+        print(f"Guardado en {destino}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

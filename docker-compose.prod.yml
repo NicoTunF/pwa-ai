@@ -1,0 +1,59 @@
+# Producción (servidor 20.0.1.220). Uso, desde la raíz del proyecto:
+#   docker compose -f docker-compose.prod.yml up -d --build
+# El docker-compose.yml normal sigue siendo el de desarrollo en el PC.
+name: pwa-ai
+
+services:
+  backend:
+    build: ./backend
+    environment:
+      - PORT=4000
+      # IA local: Ollama corre en el servidor, fuera de Docker. IA_MODO=reglas la apaga
+      - IA_MODO=${IA_MODO:-ollama}
+      - OLLAMA_URL=http://host.docker.internal:11434
+      - OLLAMA_MODELO=${OLLAMA_MODELO:-qwen2.5:14b}
+      - IA_REDACCION=${IA_REDACCION:-si}
+    volumes:
+      # Historial de conversaciones y registro de consultas (SQLite). Incluir en los respaldos
+      - ./datos:/data
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - ./backend/.env
+    # Sin "ports": solo lo alcanza el proxy por la red interna de Docker
+    expose:
+      - "4000"
+    restart: unless-stopped
+
+  frontend:
+    build: ./frontend
+    expose:
+      - "3000"
+    restart: unless-stopped
+
+  proxy:
+    image: caddy:2-alpine
+    ports:
+      - "4430:4430"
+    environment:
+      - SITE_HOST=${SITE_HOST:-20.0.1.220}
+    volumes:
+      - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - backend
+      - frontend
+    restart: unless-stopped
+
+volumes:
+  # Guarda la CA y el certificado: no borrar, o los equipos tendrán que volver a confiar
+  caddy_data:
+  caddy_config:
+
+networks:
+  default:
+    ipam:
+      config:
+        # Subred fija: el firewall del servidor (UFW) solo deja pasar a esta red hacia Ollama (11434)
+        - subnet: 172.30.44.0/24

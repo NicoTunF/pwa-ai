@@ -1,0 +1,13 @@
+{
+  "name": "pwa-ai",
+  "private": true,
+  "scripts": {
+    "dev": "npm --prefix frontend run dev",
+    "dev:red": "npm --prefix frontend run dev:red",
+    "dev:https": "npm --prefix frontend run dev:https",
+    "build": "npm --prefix frontend run build",
+    "backend:up": "docker compose up -d --build",
+    "backend:down": "docker compose down",
+    "backend:logs": "docker compose logs -f backend"
+  }
+}

@@ -1,0 +1,245 @@
+import logging
+import time
+from contextlib import asynccontextmanager
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse, Response
+from pydantic import BaseModel
+
+from app import auth
+from app import chat as chat_engine
+from app import historial
+from app import recepcion as rf
+from app import telegram_bot
+from app.db import get_connection, is_db_configured
+from app.export import build_xlsx, build_xlsx_large
+
+logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s - %(message)s")
+
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    # Conecta el bot de Telegram si hay token en backend/.env
+    telegram_bot.start()
+    yield
+
+
+app = FastAPI(title="PWA AI Backend", lifespan=lifespan)
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:3000"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+class ChatRequest(BaseModel):
+    message: str
+    # Filtros de la respuesta anterior del mismo chat (fechas, facilitie, especie...)
+    context: dict | None = None
+
+
+@app.get("/api/health")
+def health():
+    return {"status": "ok"}
+
+
+# ---------- Sesión ----------
+
+class LoginRequest(BaseModel):
+    rut: str = ""
+    password: str = ""
+
+
+@app.post("/api/auth/login")
+def auth_login(body: LoginRequest, request: Request, response: Response):
+    """Valida rut y contraseña contra sistuniche y deja la cookie de sesión."""
+    usuario = auth.login(request, body.rut, body.password)
+    auth.poner_cookie(response, request, usuario)
+    return usuario
+
+
+@app.get("/api/auth/me")
+def auth_me(usuario: dict = Depends(auth.exigir_sesion)):
+    return usuario
+
+
+@app.post("/api/auth/logout")
+def auth_logout(response: Response):
+    auth.quitar_cookie(response)
+    return {"ok": True}
+
+
+@app.get("/api/db-health", dependencies=[Depends(auth.exigir_sesion)])
+def db_health():
+    if not is_db_configured():
+        return JSONResponse(
+            status_code=503,
+            content={"status": "error", "error": "Faltan datos de conexión en backend/.env"},
+        )
+    try:
+        with get_connection() as conn:
+            row = conn.cursor().execute("SELECT DB_NAME() AS db, @@VERSION AS version").fetchone()
+        return {"status": "ok", "db": row.db, "version": row.version}
+    except Exception as err:
+        return JSONResponse(status_code=503, content={"status": "error", "error": str(err)})
+
+
+@app.get("/api/recepcion-fruta", dependencies=[Depends(auth.exigir_sesion)])
+def recepcion_fruta(
+    limit: int = Query(50, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+):
+    """Filas de [cloudf].[dbo].[View_Recepcion_fruta], de la más reciente a la más antigua."""
+    try:
+        data = rf.listado(limit, offset)
+    except Exception as err:
+        raise HTTPException(status_code=503, detail=f"Error consultando la BD: {err}")
+    total = rf.fmt_int(data["total"])
+    return {
+        "text": f"Recepción de fruta: {total} registros, del más reciente al más antiguo.",
+        "answer": {
+            "title": "Recepción de fruta",
+            "lead": "Estas son las recepciones más recientes, ordenadas de la más nueva a la más antigua.",
+            "stats": [{"label": "Registros", "value": total}],
+            "points": ["Cada fila es un bin.", "Usa «Cargar más» al final de la tabla para ver registros anteriores."],
+        },
+        "table": {**data, "page": {"endpoint": "/api/recepcion-fruta"}},
+    }
+
+
+@app.get("/api/recepcion-fruta/rango", dependencies=[Depends(auth.exigir_sesion)])
+def recepcion_fruta_rango():
+    """Primera y última fecha de recepción (YYYY-MM-DD)."""
+    try:
+        return rf.rango()
+    except Exception as err:
+        raise HTTPException(status_code=503, detail=f"Error consultando la BD: {err}")
+
+
+@app.get("/api/recepcion-fruta/catalogos", dependencies=[Depends(auth.exigir_sesion)])
+def recepcion_fruta_catalogos():
+    """Valores para autocompletar el formulario de comparación."""
+    try:
+        cats = rf.catalogs()
+        return {
+            "Especie": sorted(cats["Especie"]),
+            "Facilitie": sorted(cats["Facilitie"]),
+            "Productor": sorted(cats["Productor"]),
+            "Variedad": sorted(cats["Variedad"]),
+            "Meses": rf.meses(),
+        }
+    except Exception as err:
+        raise HTTPException(status_code=503, detail=f"Error consultando la BD: {err}")
+
+
+def _xlsx_response(content: bytes, filename: str) -> Response:
+    return Response(
+        content=content,
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
+
+
+class ExportRequest(BaseModel):
+    title: str = "Datos"
+    info: list[str] = []
+    columns: list[str]
+    rows: list[list]
+    measures: list[str] = []
+
+
+@app.post("/api/export/xlsx", dependencies=[Depends(auth.exigir_sesion)])
+def export_xlsx(body: ExportRequest):
+    """Convierte una tabla del chat en un archivo Excel."""
+    content = build_xlsx(body.title, body.columns, body.rows, body.measures, body.info)
+    return _xlsx_response(content, "export.xlsx")
+
+
+@app.get("/api/recepcion-fruta/export", dependencies=[Depends(auth.exigir_sesion)])
+def recepcion_fruta_export():
+    """La vista completa en Excel (todas las filas, no solo las cargadas en el chat)."""
+    try:
+        data = rf.listado(limit=1_000_000, offset=0)
+    except Exception as err:
+        raise HTTPException(status_code=503, detail=f"Error consultando la BD: {err}")
+    content = build_xlsx_large("Recepción de fruta", data["columns"], data["rows"])
+    return _xlsx_response(content, "recepcion-fruta.xlsx")
+
+
+@app.post("/api/chat")
+def chat(body: ChatRequest, usuario: dict = Depends(auth.exigir_sesion)):
+    if not body.message.strip():
+        raise HTTPException(status_code=400, detail="message es requerido")
+    inicio = time.monotonic()
+    try:
+        respuesta = chat_engine.answer(body.message, body.context)
+    except Exception as err:
+        historial.registrar(usuario, body.message, {"motor": "error", "answer": {"title": str(err)}},
+                            int((time.monotonic() - inicio) * 1000))
+        raise HTTPException(status_code=503, detail=f"Error consultando la BD: {err}")
+    historial.registrar(usuario, body.message, respuesta, int((time.monotonic() - inicio) * 1000))
+    return respuesta
+
+
+# ---------- Historial de conversaciones (por usuario) ----------
+
+@app.get("/api/chats")
+def chats_listar(usuario: dict = Depends(auth.exigir_sesion)):
+    """Los chats guardados del usuario que inició sesión, del más reciente al más antiguo."""
+    return {"chats": historial.listar(usuario)}
+
+
+@app.put("/api/chats/{chat_id}")
+def chats_guardar(chat_id: str, chat: dict, usuario: dict = Depends(auth.exigir_sesion)):
+    try:
+        historial.guardar(usuario, chat_id, chat)
+    except ValueError as err:
+        raise HTTPException(status_code=422, detail=str(err))
+    return {"ok": True}
+
+
+@app.delete("/api/chats/{chat_id}")
+def chats_borrar(chat_id: str, usuario: dict = Depends(auth.exigir_sesion)):
+    historial.borrar(usuario, chat_id)
+    return {"ok": True}
+
+
+# ---------- Telegram ----------
+
+@app.get("/api/telegram/status", dependencies=[Depends(auth.exigir_sesion)])
+def telegram_status():
+    """Estado de la conexión con Telegram (sin exponer el token)."""
+    return telegram_bot.status()
+
+
+@app.post("/api/telegram/webhook")
+def telegram_webhook(update: dict, x_telegram_bot_api_secret_token: str | None = Header(default=None)):
+    """Telegram llama aquí en modo webhook. Rechaza llamadas sin el secreto acordado."""
+    if telegram_bot.mode() != "webhook":
+        raise HTTPException(status_code=404, detail="Telegram no está en modo webhook")
+    if not telegram_bot.webhook_secret() or x_telegram_bot_api_secret_token != telegram_bot.webhook_secret():
+        raise HTTPException(status_code=401, detail="Secreto inválido")
+    telegram_bot.handle_update(update)
+    return {"ok": True}
+
+
+class TelegramMessage(BaseModel):
+    chat_id: int
+    text: str
+
+
+@app.post("/api/telegram/send", dependencies=[Depends(auth.exigir_sesion)])
+def telegram_send(body: TelegramMessage):
+    """Envía un mensaje desde el backend a un chat autorizado (por ejemplo, avisos)."""
+    if not telegram_bot.token():
+        raise HTTPException(status_code=503, detail="Falta TELEGRAM_BOT_TOKEN en backend/.env")
+    if body.chat_id not in telegram_bot.allowed_ids():
+        raise HTTPException(status_code=403, detail="Ese chat no está en TELEGRAM_ALLOWED_CHAT_IDS")
+    try:
+        telegram_bot.send_text(body.chat_id, telegram_bot.html.escape(body.text))
+    except Exception as err:
+        raise HTTPException(status_code=502, detail=f"Telegram rechazó el mensaje: {err}")
+    return {"ok": True}

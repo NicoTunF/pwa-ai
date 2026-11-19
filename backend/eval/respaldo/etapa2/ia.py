@@ -1,0 +1,480 @@
+"""Intérprete con IA local (Ollama).
+
+El modelo solo traduce la pregunta a una consulta estructurada (qué filtros, qué
+agrupación, qué fechas). No escribe SQL ni cifras: eso lo hace el motor de `chat.py`
+con los datos reales. Si Ollama no responde o devuelve algo inválido, `interpretar`
+devuelve None y el chat sigue con el motor por reglas.
+"""
+
+import calendar
+import json
+import logging
+import os
+import socket
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from datetime import date, timedelta
+
+log = logging.getLogger("ia")
+
+INTENCIONES = ["resumen", "ranking", "planilla", "ultima_planilla", "comparar", "conversar", "ajustar", "aclarar",
+               "ayuda", "otro"]
+GRUPOS = ["ninguno", "facility", "grupo_productor", "productor", "huerto", "csg", "especie", "variedad",
+          "transportista", "lote", "dia", "semana", "mes"]
+CAMPOS_FILTRO = ["facility", "grupo_productor", "productor", "huerto", "csg", "especie", "variedad",
+                 "transportista", "temporada", "lote", "semana"]
+
+# Un lado de una comparación: solo los filtros que tiene sentido comparar
+CAMPOS_LADO = ["facility", "grupo_productor", "productor", "huerto", "especie", "variedad", "temporada"]
+
+_LADO = {
+    "type": "object",
+    "properties": {
+        "desde": {"type": "string"},
+        "hasta": {"type": "string"},
+        **{c: {"type": "string"} for c in CAMPOS_LADO},
+    },
+    "required": ["desde", "hasta", *CAMPOS_LADO],
+}
+
+ESQUEMA = {
+    "type": "object",
+    "properties": {
+        "intencion": {"type": "string", "enum": INTENCIONES},
+        "agrupar_por": {"type": "string", "enum": GRUPOS},
+        "desde": {"type": "string"},
+        "hasta": {"type": "string"},
+        **{c: {"type": "string"} for c in CAMPOS_FILTRO},
+        "top": {"type": "integer"},
+        "planilla": {"type": "integer"},
+        "usa_filtros_anteriores": {"type": "boolean"},
+        # Ajustes a la tabla: qué columnas ver o quitar y cómo ordenarla
+        "columnas": {"type": "array", "items": {"type": "string"}},
+        "quitar": {"type": "array", "items": {"type": "string"}},
+        "ordenar_por": {"type": "string"},
+        "sentido": {"type": "string", "enum": ["", "asc", "desc"]},
+    },
+    "required": ["intencion", "agrupar_por", "desde", "hasta", *CAMPOS_FILTRO, "top", "planilla", "usa_filtros_anteriores",
+                 "columnas", "quitar", "ordenar_por", "sentido"],
+}
+
+ESQUEMA_LADOS = {
+    "type": "object",
+    "properties": {"comparar_a": _LADO, "comparar_b": _LADO},
+    "required": ["comparar_a", "comparar_b"],
+}
+
+DIAS = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
+
+
+def _env(name: str, default: str = "") -> str:
+    return os.getenv(name, default).strip()
+
+
+def activo() -> bool:
+    return _env("IA_MODO", "reglas").lower() == "ollama" and bool(_env("OLLAMA_URL"))
+
+
+def modelo() -> str:
+    return _env("OLLAMA_MODELO", "qwen2.5:14b")
+
+
+def _timeout() -> float:
+    try:
+        return float(_env("IA_TIMEOUT", "25"))
+    except ValueError:
+        return 25.0
+
+
+# ---------- instrucciones para el modelo ----------
+
+def _fechas_de_referencia(hoy: date) -> str:
+    """Rangos ya calculados: los modelos chicos se equivocan sumando y restando días."""
+    lunes = hoy - timedelta(days=hoy.weekday())
+    mes_ini = hoy.replace(day=1)
+    mes_ant_fin = mes_ini - timedelta(days=1)
+    mes_ant_ini = mes_ant_fin.replace(day=1)
+    filas = [
+        ("hoy", hoy, hoy),
+        ("ayer", hoy - timedelta(days=1), hoy - timedelta(days=1)),
+        ("anteayer", hoy - timedelta(days=2), hoy - timedelta(days=2)),
+        ("esta semana", lunes, hoy),
+        ("la semana pasada", lunes - timedelta(days=7), lunes - timedelta(days=1)),
+        ("últimos 7 días", hoy - timedelta(days=6), hoy),
+        ("últimos 15 días", hoy - timedelta(days=14), hoy),
+        ("últimos 30 días", hoy - timedelta(days=29), hoy),
+        ("este mes", mes_ini, hoy),
+        ("el mes pasado", mes_ant_ini, mes_ant_fin),
+        ("este año", hoy.replace(month=1, day=1), hoy),
+    ]
+    return "\n".join(f"- {n}: desde {a.isoformat()} hasta {b.isoformat()}" for n, a, b in filas)
+
+
+def _meses_con_datos(rango: dict) -> str:
+    """Un mes nombrado sin año es su aparición más reciente dentro de los datos."""
+    nombres = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+               "septiembre", "octubre", "noviembre", "diciembre"]
+    ini, fin = date.fromisoformat(rango["min"]), date.fromisoformat(rango["max"])
+    filas, y, m = [], fin.year, fin.month
+    vistos = set()
+    while (y, m) >= (ini.year, ini.month) and len(filas) < 12:
+        if m not in vistos:
+            vistos.add(m)
+            ultimo = calendar.monthrange(y, m)[1]
+            filas.append(f"- {nombres[m - 1]}: desde {y}-{m:02d}-01 hasta {y}-{m:02d}-{ultimo:02d}")
+        y, m = (y, m - 1) if m > 1 else (y - 1, 12)
+    return "\n".join(filas)
+
+
+def instrucciones(cats: dict, rango: dict, hoy: date | None = None) -> str:
+    hoy = hoy or date.today()
+
+    def lista(col: str) -> str:
+        return "; ".join(sorted(cats.get(col, []))) or "(sin datos)"
+
+    return f"""Eres el intérprete de un chat sobre la RECEPCIÓN DE FRUTA de la exportadora Tuniche (Chile).
+Trabajas en dos pasos. Paso 1 (siempre): traducir la pregunta del usuario a una consulta en JSON, sin responderla. Paso 2 (solo cuando el sistema te entregue los DATOS obtenidos): redactar la respuesta en lenguaje natural usando únicamente esos datos. Nunca inventas cifras.
+
+Los datos: cada fila es un bin de fruta recibido en una planta (facility). Tiene fecha de recepción, planilla, productor, predio, especie, variedad, transportista, temporada, kilos y envases.
+
+CAMPOS DEL JSON
+Todos los campos van siempre; lo que no aplique va en "" (o 0).
+- intencion:
+  - "resumen": totales (kilos, bins, planillas, envases) con los filtros indicados. Úsalo para "cuánto", "cuántos kilos", "total", "qué se recibió".
+  - "ranking": totales desglosados por algo ("por variedad", "qué productor entregó más", "top 5 transportistas", "día a día"). Exige agrupar_por distinto de "ninguno". Una lista con condición también es ranking: "productores con más de 50 toneladas" es ranking por productor (la condición la aplica el sistema; no la anotes).
+  - "planilla": detalle de una planilla por su número. Pon el número en "planilla".
+  - "ultima_planilla": la última planilla o recepción registrada.
+  - "comparar": comparar dos cosas (dos especies, dos meses, dos plantas...). Solo marca la intención y el agrupar_por si pide desglose; los dos lados se te pedirán después. Solo si pide comparar ("compara", "versus", "contra", "diferencia entre"): "kilos de cerezas y ciruelas" NO es comparar, es un resumen de ambas juntas.
+  - "conversar": el usuario comenta, cuestiona o pregunta algo sobre la RESPUESTA ANTERIOR que se contesta con esos mismos datos, sin consultar de nuevo ("¿cuál fue el segundo?", "¿y eso es mucho?", "¿cuánto es en toneladas?", "explícame eso", "¿estás seguro?", "¿de dónde sale ese número?", "no me calza"). Solo si hay respuesta anterior. Si pide datos distintos (otra fecha, otro filtro, otro desglose), NO es conversar: es resumen, ranking o comparar.
+  - "ajustar": pide cambiar la TABLA de la respuesta anterior, con los mismos datos: ver solo algunas columnas ("solo kilos y bins"), quitar columnas ("sin los envases", "quita el porcentaje"), ordenarla ("ordénala por bins", "de menor a mayor", "alfabéticamente"), dejar menos filas ("solo los 5 primeros", "solo los que tienen más de 1.000 kilos"), agregar una columna calculada ("agrega los kilos por bin") o volver a la tabla completa ("todas las columnas"). Solo si la respuesta anterior tiene tabla. "Solo cerezas", "solo las de Tuniche" o "solo diciembre" NO es ajustar: nombran un filtro, no una columna.
+  - "aclarar": la pregunta SÍ trata de la recepción de fruta, pero no se puede consultar sin preguntarle algo antes, porque le falta lo esencial o tiene dos lecturas muy distintas: "compara" sin decir qué, "muéstrame la planilla" sin número, "dame el detalle" sin decir de qué, o un nombre que calza con dos cosas distintas y no dice cuál. Úsalo poco: si hay una lectura razonable, consulta con esa y no preguntes. Una pregunta sin fechas ni filtros NO necesita aclaración: se responde con todo el registro. Si pide datos que el chat no tiene (pagos, precios, ventas, despachos, calidad), es "otro", no "aclarar".
+  - "ayuda": saludo, o pregunta sobre el propio chat: qué puede hacer, en qué puede ayudar, cómo se usa, qué datos tiene, qué se le puede preguntar.
+  - "otro": la pregunta no trata de la recepción de fruta, o pide datos que este chat no tiene (precios, ventas, pagos, liquidaciones, despachos, embarques, calidad, proceso o packing).
+- agrupar_por: "ninguno", "facility" (planta), "grupo_productor", "productor", "huerto" (predio), "csg", "especie", "variedad", "transportista", "lote", "dia", "semana" o "mes". "Por semana/semanal" es "semana"; "por mes/mensual" es "mes"; "día a día/diario" es "dia". "Quién/cuál ... más" implica ranking por eso mismo.
+- desde, hasta: fechas en formato AAAA-MM-DD, o "" si la pregunta no menciona fechas. "desde X" llena solo desde; "hasta X" llena solo hasta. Un día puntual: desde = hasta.
+- facility, grupo_productor, productor, huerto, csg, especie, variedad, transportista, temporada: el valor EXACTO de las listas de abajo que corresponde a lo que nombra el usuario (aunque lo escriba incompleto, en singular o con faltas), o "" si no lo nombra. Nunca inventes un valor que no esté en la lista. Si nombra varios valores de un mismo campo ("cerezas y ciruelas") o pide excluir uno ("todo menos cerezas", "sin contar Tuniche"), anota uno solo de los que nombra: el sistema lee el resto del texto.
+- temporada: "{cats.get('temporada_actual') or ''}" si dice "esta temporada" o "temporada actual"; la anterior si dice "temporada pasada".
+- facility es la planta que recibe la fruta: "Tuniche", "Puquillay" o "Persica" a secas, o con "planta", "packing" o "central", son SIEMPRE facility ("las de tuniche" → facility "CENTRAL FRUTICOLA TUNICHE"; "planta persica" → facility "PACKING PERSICA").
+- productor es la razón social del agricultor ("santa rosa", "libertad", "tunitec", "rinconada"). grupo_productor SOLO se llena si el usuario dice la palabra "grupo" ("grupo santa rosa" → "TUNICHE SANTA ROSA"); si no la dice, déjalo en "".
+- lote: código del lote si lo menciona ("lote T00137" → "T00137"), o "".
+- semana: número de semana si lo dice con número ("semana 46" → "46"), o "". "Esta semana" y "la semana pasada" NO van aquí: van como fechas en desde y hasta.
+- top: cuántos resultados pide ("top 5", "los 3 mayores"); 0 si no lo dice.
+- planilla: número de planilla, o 0.
+- columnas: las columnas que pide VER, con el nombre que tienen en "Columnas de la tabla anterior" (en una consulta nueva: Kilos, Bins, Planillas, Envases, % Kilos). ["todas"] si pide la tabla completa. [] si no pide columnas.
+- quitar: las columnas que pide QUITAR u ocultar, o [].
+- ordenar_por: la columna por la que pide ordenar la tabla, o "".
+- sentido: "asc" (de menor a mayor, ascendente, alfabético), "desc" (de mayor a menor, descendente) o "" si no pide orden.
+
+FILTROS ANTERIORES
+El mensaje puede traer los "Filtros anteriores del chat". Decide usa_filtros_anteriores:
+- true: la pregunta CONTINÚA la anterior. Es corta o incompleta y solo se entiende junto con lo anterior: "¿y por variedad?", "ahora solo cerezas", "¿y en diciembre?", "¿y cuántos bins?", "solo las de Tuniche". En ese caso entrega SOLO lo nuevo que pide; no repitas los filtros anteriores.
+- false: la pregunta es NUEVA y se entiende sola, con su propio tema ("¿qué productor entregó más esta temporada?", "kilos de ciruelas en enero", "compara cerezas con ciruelas"), o pide quitar los filtros ("sin filtros", "en general", "todo el registro"). También false si no hay filtros anteriores.
+
+CONVERSACIÓN ANTERIOR
+El mensaje puede traer "Antes en este chat": preguntas más antiguas, cada una con sus filtros. Úsalas solo si el usuario se refiere a una de ellas ("vuelve a la primera consulta", "lo de las cerezas de antes"). En ese caso es una pregunta NUEVA: usa_filtros_anteriores false, y repite en el JSON los filtros y el agrupar_por de esa pregunta.
+
+VALORES VÁLIDOS
+- facility: {lista('Facilitie')}
+- grupo_productor: {lista('NombreGrupoProductor')}
+- productor: {lista('Productor')}
+- huerto: {lista('NomPredio')}
+- csg: {lista('CSG')}
+- especie: {lista('Especie')}
+- variedad: {lista('Variedad')}
+- transportista: {lista('Transportista')}
+- temporada: {lista('NombreTemporada')}
+
+FECHAS
+Hoy es {DIAS[hoy.weekday()]} {hoy.isoformat()}. Hay datos desde {rango['min']} hasta {rango['max']}.
+Rangos ya calculados (úsalos tal cual):
+{_fechas_de_referencia(hoy)}
+Un mes nombrado sin año corresponde a:
+{_meses_con_datos(rango)}
+Si nombra el mes con año, usa ese año. Formatos como 05-12-2025 o 5/12/25 son día-mes-año.
+
+En el paso 1 responde solo con el JSON."""
+
+
+# ---------- llamada a Ollama ----------
+
+_sin_think: set[str] = set()  # modelos que no aceptan el parámetro "think"
+
+_estado = {"ok_hasta": 0.0, "caida_hasta": 0.0}
+
+
+def _disponible() -> bool:
+    """Prueba corta de conexión, para no dejar al usuario esperando si Ollama no está."""
+    ahora = time.monotonic()
+    if ahora < _estado["ok_hasta"]:
+        return True
+    if ahora < _estado["caida_hasta"]:
+        return False
+    url = urllib.parse.urlsplit(_env("OLLAMA_URL"))
+    try:
+        socket.create_connection((url.hostname, url.port or 80), timeout=2).close()
+    except OSError as err:
+        log.warning("Ollama no responde en %s (%s): se usa el motor por reglas por 60 s", _env("OLLAMA_URL"), err)
+        _estado["caida_hasta"] = ahora + 60
+        return False
+    _estado["ok_hasta"] = ahora + 30
+    return True
+
+
+def _post(payload: dict) -> dict:
+    req = urllib.request.Request(
+        _env("OLLAMA_URL").rstrip("/") + "/api/chat",
+        data=json.dumps(payload).encode(),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=_timeout()) as res:
+        return json.loads(res.read())
+
+
+def _llamar(mensajes: list, esquema: dict, ctx: int) -> dict:
+    payload = {
+        "model": modelo(),
+        "messages": mensajes,
+        "stream": False,
+        "format": esquema,
+        **({} if modelo() in _sin_think else {"think": False}),
+        "keep_alive": _env("OLLAMA_KEEP_ALIVE", "30m"),
+        "options": {"temperature": 0, "num_ctx": ctx},
+    }
+    try:
+        res = _post(payload)
+    except urllib.error.HTTPError as err:
+        if err.code != 400 or "think" not in payload:
+            raise
+        # Modelos sin modo de razonamiento rechazan el parámetro "think"
+        _sin_think.add(modelo())
+        payload.pop("think")
+        res = _post(payload)
+    datos = json.loads(res["message"]["content"])
+    if not isinstance(datos, dict):
+        raise ValueError("la respuesta no es un objeto JSON")
+    return datos
+
+
+def _ctx(sistema: str) -> int:
+    """Tamaño de contexto. Debe ser el mismo en todas las llamadas: si cambia, Ollama recarga el modelo.
+    Con catálogos largos (muchos productores) las instrucciones necesitan más espacio."""
+    return 6144 if len(sistema) < 11000 else 8192
+
+
+def redaccion_activa() -> bool:
+    return _env("IA_REDACCION", "si").lower() not in ("no", "0", "false")
+
+
+PEDIR_LADOS = (
+    "Es una comparación. Entrega ahora sus dos lados: comparar_a es lo PRIMERO que nombró el usuario y comparar_b "
+    "lo SEGUNDO (en «noviembre versus octubre», comparar_a es noviembre y comparar_b es octubre). Para los meses "
+    "usa exactamente los rangos de la tabla de meses de las instrucciones.Cada lado lleva sus propias fechas y filtros, con las mismas reglas de antes; lo que no aplique va "
+    'en "". Si compara fechas (dos meses, dos semanas), las fechas van dentro de cada lado. Lo que vale para '
+    "ambos lados (por ejemplo «en diciembre») se repite en los dos."
+)
+
+
+def interpretar(mensaje: str, contexto: dict, cats: dict, rango: dict) -> dict | None:
+    """Devuelve la consulta estructurada, o None si la IA no está disponible."""
+    if not activo() or not _disponible():
+        return None
+    previos = {k: v for k, v in (contexto or {}).items() if not k.startswith("_") and v}
+    # Lo que el modelo necesita saber del chat: la pregunta y respuesta anteriores y los filtros vigentes
+    lineas = []
+    # Turnos más antiguos (el último va aparte, como pregunta y respuesta anterior)
+    antes = [x for x in ((contexto or {}).get("_turnos") or [])[:-1] if isinstance(x, dict) and x.get("pregunta")]
+    if antes:
+        lineas.append("Antes en este chat (de la más antigua a la más reciente):")
+        for i, x in enumerate(antes, 1):
+            filtros = json.dumps(x.get("filtros") or {}, ensure_ascii=False)
+            lineas.append(f"{i}. «{x['pregunta']}» → {x.get('titulo', '')}. Filtros: {filtros}")
+    ultimo = (contexto or {}).get("_ultimo") or {}
+    if ultimo.get("pregunta"):
+        d = ultimo.get("datos") or {}
+        lineas.append(f"Pregunta anterior: {ultimo['pregunta']}")
+        lineas.append(f"Respuesta anterior: {d.get('title', '')}. {d.get('lead', '')}".strip())
+        tabla = (contexto or {}).get("_tabla") or {}
+        if tabla.get("columns"):
+            ocultas = tabla.get("ocultas") or []
+            lineas.append("Columnas de la tabla anterior: "
+                          + ", ".join(str(c) for c in tabla["columns"] if c not in ocultas)
+                          + (". Se pueden agregar: " + ", ".join(map(str, ocultas)) if ocultas else ""))
+        else:
+            lineas.append("La respuesta anterior no tiene tabla.")
+    elif not previos:
+        lineas.append("No hay respuesta anterior.")
+    if previos:
+        lineas.append(f"Filtros anteriores del chat: {json.dumps(previos, ensure_ascii=False)}")
+    if (contexto or {}).get("_compare"):
+        lineas.append("La respuesta anterior fue una comparación.")
+    pendiente = (contexto or {}).get("_pendiente") or {}
+    if pendiente.get("pregunta"):
+        # El chat hizo una contrapregunta: ahora llega la respuesta, y hay que consultar la pregunta original
+        lineas.append(f"El usuario había preguntado: {pendiente['pregunta']}")
+        lineas.append(f"Tú le pediste aclarar: {pendiente.get('aclaracion', '')}")
+        lineas.append(f"Su respuesta a la aclaración: {mensaje.strip()}")
+        lineas.append("Interpreta la pregunta original completa usando esa respuesta. No vuelvas a pedir aclaración.")
+        usuario = "\n".join(lineas)
+    else:
+        usuario = "\n".join([*lineas, f"Pregunta: {mensaje.strip()}"])
+
+    sistema = instrucciones(cats, rango)
+    ctx = _ctx(sistema)
+    mensajes = [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}]
+    inicio = time.monotonic()
+    try:
+        plan = _llamar(mensajes, ESQUEMA, ctx)
+        if plan.get("intencion") == "resumen" and plan.get("agrupar_por") in GRUPOS[1:]:
+            plan["intencion"] = "ranking"  # pidió un desglose: es un ranking aunque lo llame resumen
+        if plan.get("intencion") not in INTENCIONES:
+            raise ValueError("intención desconocida")
+        if plan["intencion"] == "comparar":
+            # Los lados se piden aparte: escribirlos (vacíos) en cada respuesta triplicaba la espera
+            lados = _llamar(
+                [*mensajes, {"role": "assistant", "content": json.dumps(plan, ensure_ascii=False)},
+                 {"role": "user", "content": PEDIR_LADOS}],
+                ESQUEMA_LADOS, ctx,
+            )
+            plan["comparar_a"], plan["comparar_b"] = lados.get("comparar_a"), lados.get("comparar_b")
+    except Exception as err:
+        log.warning("IA no disponible (%s): se responde con el motor por reglas", err)
+        return None
+    log.info("IA %s en %.1fs: %s", modelo(), time.monotonic() - inicio, json.dumps(plan, ensure_ascii=False))
+    # La conversación con el modelo se guarda para el paso 2 (redactar): al continuar la misma
+    # conversación, Ollama reutiliza lo ya procesado y no relee las instrucciones
+    plan["_mensajes"] = [*mensajes, {"role": "assistant", "content": json.dumps(plan, ensure_ascii=False)}]
+    plan["_ctx"] = ctx
+    return plan
+
+
+# ---------- paso 2: redactar en lenguaje natural ----------
+
+ESTILO = (
+    "Escribe en español de Chile, cercano y directo, en 2 a 4 frases seguidas, sin listas, sin markdown y sin "
+    "saludar. Parte por lo que el usuario preguntó. Copia las cifras tal como vienen en los datos (con punto de "
+    "miles); puedes sumar o restar entre ellas, pero no calcules porcentajes nuevos (usa solo los que vienen, respetando "
+    "a qué se refieren y su signo) y nunca inventes una cifra ni un "
+    "nombre que no esté en los datos. Para pasar kilos a toneladas divide por mil y escribe solo el resultado con "
+    "coma decimal (512.704 kg son 512,7 toneladas), sin explicar la cuenta. No agregues juicios ni comparaciones "
+    "que no estén en los datos (como «bajo el promedio» o «más de la mitad») y no nombres una temporada, un mes "
+    "ni un filtro que no aparezca en los filtros de los datos."
+)
+
+PEDIR_REDACCION = (
+    "PASO 2. Estos son los DATOS obtenidos de la base para la pregunta del usuario:\n{datos}\n\n"
+    "Redacta la respuesta usando solo esos datos. " + ESTILO + " Si hay un ranking, destaca los primeros lugares. "
+    "No repitas la lista de filtros: el usuario ya la ve."
+)
+
+PEDIR_CONVERSACION = (
+    "PASO 2. El usuario está comentando o preguntando sobre la respuesta anterior. Estos son los DATOS de esa "
+    "respuesta:\n{datos}\n\n"
+    "Respóndele usando solo esos datos. " + ESTILO + " En la tabla, la columna N° es la posición de cada fila. "
+    "Si lo que pide no se puede contestar con estos datos, "
+    "díselo y sugiérele cómo preguntarlo (por ejemplo, pidiendo otro desglose, otra fecha u otro filtro). "
+    "Si solo agradece o se despide, responde breve y amable."
+)
+
+
+def _escribir(plan: dict, pedido: str, datos: dict) -> str | None:
+    mensajes = plan.get("_mensajes")
+    if not mensajes or not activo():
+        return None
+    payload = {
+        "model": modelo(),
+        "messages": [*mensajes, {"role": "user",
+                                 "content": pedido.format(datos=json.dumps(datos, ensure_ascii=False))}],
+        "stream": False,
+        **({} if modelo() in _sin_think else {"think": False}),
+        "keep_alive": _env("OLLAMA_KEEP_ALIVE", "30m"),
+        "options": {"temperature": 0.2, "num_ctx": plan.get("_ctx") or 6144, "num_predict": 260},
+    }
+    inicio = time.monotonic()
+    try:
+        texto = (_post(payload)["message"]["content"] or "").strip()
+    except Exception as err:
+        log.warning("La IA no pudo redactar (%s): se usa el texto de plantilla", err)
+        return None
+    log.info("IA redactó en %.1fs: %s", time.monotonic() - inicio, texto.replace("\n", " "))
+    return texto or None
+
+
+def redactar(plan: dict, datos: dict) -> str | None:
+    """Respuesta en lenguaje natural a partir de los datos ya calculados."""
+    return _escribir(plan, PEDIR_REDACCION, datos)
+
+
+def conversar(plan: dict, datos: dict) -> str | None:
+    """Respuesta a un comentario o pregunta sobre la respuesta anterior."""
+    return _escribir(plan, PEDIR_CONVERSACION, datos)
+
+
+# Lo único que el chat puede ofrecer: la ayuda y los rechazos se redactan a partir de esta lista
+CAPACIDADES = {
+    "datos_disponibles": "Recepción de fruta en las plantas de Tuniche: kilos, bins, envases y planillas.",
+    "consultas": [
+        "Totales de kilos, bins, envases y planillas.",
+        "Rankings y desgloses por planta, grupo productor, productor, huerto, CSG, especie, variedad, "
+        "transportista, lote, día, semana o mes.",
+        "Filtros por fechas (hoy, ayer, la semana pasada, un mes, un rango), planta, grupo productor, productor, "
+        "huerto, CSG, especie, variedad, temporada, transportista, lote o número de semana. Se pueden nombrar "
+        "varios a la vez (cerezas y ciruelas) o excluir alguno (todo menos cerezas).",
+        "Listas con condición: productores con más de 50 toneladas, variedades con menos de 100 bins.",
+        "Promedios ya calculados: kilos por bin, por planilla, por día con recepción y por cada elemento de un "
+        "desglose.",
+        "Comparaciones entre dos especies, plantas, productores, meses o períodos.",
+        "El detalle de una planilla por su número, o la última planilla recibida.",
+        "Seguir conversando sobre una respuesta: pedir otro desglose, sumar, pasar a toneladas, preguntar quién "
+        "quedó segundo o en cualquier otro puesto.",
+        "Ajustar la tabla de una respuesta: dejar solo algunas columnas, quitar columnas, ordenarla por otra "
+        "columna o de menor a mayor, dejar solo las primeras filas o las que cumplen una condición, agregar "
+        "las columnas kilos por bin, por planilla o por envase, o volver a la tabla completa.",
+        "Descargar a Excel la tabla de una respuesta, con el botón de descarga que aparece junto a la tabla "
+        "(se hace con ese botón, no se pide por chat).",
+    ],
+    "origen_de_los_datos": "Las planillas de recepción registradas en el sistema de Tuniche. Cada respuesta se "
+                           "calcula consultando esa base en el momento de la pregunta; el chat no estima ni "
+                           "inventa cifras.",
+    "no_disponible_todavia": "Precios, ventas, pagos, liquidaciones, cuenta corriente, despachos, embarques, "
+                             "calidad, proceso y packing.",
+}
+
+PEDIR_AYUDA = (
+    "PASO 2. El usuario saluda o pregunta por el propio chat. Esto es TODO lo que el chat puede hacer:\n{datos}\n\n"
+    "Respóndele en primera persona, en español de Chile, cercano y directo, en 2 a 4 frases, sin listas ni "
+    "markdown. {saludo} Contesta primero lo que preguntó, usando esa lista, y si viene al caso dale 2 o 3 ejemplos "
+    "concretos de preguntas que puede hacerte, entre comillas. No ofrezcas nada que no esté en esa lista."
+)
+
+PEDIR_RECHAZO = (
+    "PASO 2. El usuario pidió algo que este chat no puede responder. Esto es TODO lo que el chat puede hacer:\n"
+    "{datos}\n\n"
+    "Dile en 1 a 3 frases, en español de Chile, amable y directo, sin listas ni markdown, que eso no lo tienes, "
+    "y qué sí puedes ver relacionado con lo que busca, con un ejemplo de pregunta entre comillas. No inventes "
+    "datos ni prometas funciones futuras."
+)
+
+PEDIR_ACLARACION = (
+    "PASO 2. A la pregunta del usuario le falta algo para poder consultarla. Escribe UNA sola pregunta breve, en "
+    "español de Chile, para que lo aclare. Si la duda es entre opciones concretas, nómbralas tal como aparecen "
+    "en los VALORES VÁLIDOS. No respondas nada más, no expliques y no des cifras."
+)
+
+
+def ayudar(plan: dict, saluda: bool) -> str | None:
+    """Respuesta a un saludo o a "¿qué puedes hacer?"."""
+    saludo = "Devuelve el saludo brevemente." if saluda else "No saludes: ve directo a la respuesta."
+    return _escribir(plan, PEDIR_AYUDA.replace("{saludo}", saludo), CAPACIDADES)
+
+
+def rechazar(plan: dict) -> str | None:
+    """Respuesta a algo que el chat no tiene."""
+    return _escribir(plan, PEDIR_RECHAZO, CAPACIDADES)
+
+
+def aclarar(plan: dict) -> str | None:
+    """Contrapregunta cuando a la pregunta le falta algo."""
+    return _escribir(plan, PEDIR_ACLARACION, {})

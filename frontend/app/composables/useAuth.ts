@@ -1,0 +1,81 @@
+// Sesión real: el backend valida rut y contraseña contra sistuniche y deja una cookie
+// firmada (HttpOnly, el navegador la envía sola). Aquí solo se guarda el nombre para mostrarlo.
+
+const SESSION_KEY = 'pwa-ai-session'
+
+export interface Session {
+  rut: string
+  name: string
+}
+
+const session = ref<Session | null>(null)
+const checked = ref(false)
+// true entre que el usuario ingresa con su clave y que la app termina de abrir sus chats
+const justLoggedIn = ref(false)
+
+function remember(value: Session | null) {
+  session.value = value
+  try {
+    if (value) localStorage.setItem(SESSION_KEY, JSON.stringify(value))
+    else localStorage.removeItem(SESSION_KEY)
+  } catch {
+    // Sin almacenamiento no pasa nada: la cookie sigue mandando
+  }
+}
+
+export function useAuth() {
+  const { public: { apiBase } } = useRuntimeConfig()
+
+  // Pregunta al backend si la cookie sigue vigente
+  async function init() {
+    let cached: Session | null = null
+    try {
+      const raw = localStorage.getItem(SESSION_KEY)
+      cached = raw ? JSON.parse(raw) : null
+    } catch {
+      cached = null
+    }
+    try {
+      remember(await $fetch<Session>('/api/auth/me', { baseURL: apiBase }))
+    } catch (err: any) {
+      // 401: no hay sesión. Sin conexión: se deja entrar a ver los chats guardados;
+      // cualquier consulta nueva volverá a pedir el ingreso si la sesión venció.
+      remember(err?.response ? null : cached)
+    }
+    checked.value = true
+  }
+
+  // Devuelve un mensaje de error, o null si entró
+  async function login(rut: string, password: string): Promise<string | null> {
+    try {
+      const user = await $fetch<Session>('/api/auth/login', {
+        baseURL: apiBase,
+        method: 'POST',
+        body: { rut: rut.trim(), password }
+      })
+      justLoggedIn.value = true
+      remember(user)
+      return null
+    } catch (err: any) {
+      if (!err?.response) return 'No pude conectar con el servidor. Revisa tu conexión.'
+      const detail = err?.data?.detail
+      return typeof detail === 'string' ? detail : 'No se pudo iniciar sesión. Intenta de nuevo.'
+    }
+  }
+
+  async function logout() {
+    try {
+      await $fetch('/api/auth/logout', { baseURL: apiBase, method: 'POST' })
+    } catch {
+      // Aunque falle la red, se sale igual de esta pantalla
+    }
+    remember(null)
+  }
+
+  // El backend respondió 401 a una consulta: la sesión venció
+  function expire() {
+    remember(null)
+  }
+
+  return { session, checked, justLoggedIn, init, login, logout, expire }
+}

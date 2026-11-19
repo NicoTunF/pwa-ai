@@ -1,0 +1,298 @@
+"""Consultas sobre [cloudf].[dbo].[View_Recepcion_fruta]."""
+
+import time
+from datetime import date, datetime
+
+from app.db import get_connection
+
+VIEW = "dbo.View_Recepcion_fruta_GrupoTuniche"
+FECHA = "LEFT(FechaRecepcion, 10)"
+# El número de planilla se repite entre facilities y temporadas
+PLANILLA_KEY = "CONCAT(CodFacilitie, '-', CodigoTemporada, '-', Planilla)"
+
+# Columnas por las que se puede filtrar (lista blanca: se usan en el SQL)
+FILTER_COLUMNS = ["Facilitie", "NombreGrupoProductor", "Productor", "NomPredio", "CSG", "Especie", "Variedad",
+                  "NombreTemporada", "Transportista", "Lote", "Semana"]
+# Las que tienen pocos valores y se reconocen por nombre (Lote y Semana se escriben directo)
+CATALOG_COLUMNS = [c for c in FILTER_COLUMNS if c not in ("Lote", "Semana")]
+
+MES = "LEFT(FechaRecepcion, 7)"
+# Semana con su año, para que la 47 de una temporada no se mezcle con la 47 de otra
+SEMANA = "CONCAT(LEFT(FechaRecepcion, 4), '-S', RIGHT('0' + CAST(CAST(Semana AS INT) AS VARCHAR(2)), 2))"
+
+# Columnas por las que se puede agrupar → (expresión SQL, título)
+GROUP_COLUMNS = {
+    "Facilitie": ("Facilitie", "Facilitie"),
+    "GrupoProductor": ("NombreGrupoProductor", "Grupo productor"),
+    "Productor": ("Productor", "Productor"),
+    "NomPredio": ("NomPredio", "Huerto"),
+    "CSG": ("CSG", "CSG"),
+    "Especie": ("Especie", "Especie"),
+    "Variedad": ("Variedad", "Variedad"),
+    "Transportista": ("Transportista", "Transportista"),
+    "Lote": ("Lote", "Lote"),
+    "Fecha": (FECHA, "Fecha"),
+    "Semana": (SEMANA, "Semana"),
+    "Mes": (MES, "Mes"),
+}
+# Agrupaciones de tiempo: se ordenan por fecha, no por kilos
+TIME_GROUPS = ("Fecha", "Semana", "Mes")
+MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+         "septiembre", "octubre", "noviembre", "diciembre"]
+
+# Cómo se nombra cada filtro dentro de una frase
+FILTER_LABELS = {
+    "Facilitie": "en la facility",
+    "NombreGrupoProductor": "del grupo",
+    "Productor": "del productor",
+    "NomPredio": "del huerto",
+    "CSG": "del CSG",
+    "Especie": "de la especie",
+    "Variedad": "de la variedad",
+    "NombreTemporada": "en la temporada",
+    "Transportista": "con el transportista",
+    "Lote": "del lote",
+    "Semana": "en la semana",
+}
+
+
+# ---------- utilidades ----------
+
+def clean(value):
+    if isinstance(value, float) and value.is_integer():
+        return int(value)
+    if isinstance(value, datetime):
+        return value.isoformat(sep=" ")
+    if isinstance(value, date):
+        return value.isoformat()
+    return value
+
+
+def fmt_int(n) -> str:
+    return f"{int(round(n or 0)):,}".replace(",", ".")
+
+
+def fmt_date(iso: str | None) -> str:
+    if not iso:
+        return "—"
+    y, m, d = iso[:10].split("-")
+    return f"{d}-{m}-{y}"
+
+
+def run(sql: str, params=()):
+    with get_connection() as conn:
+        cur = conn.cursor()
+        cur.execute(sql, *params)
+        columns = [col[0] for col in cur.description]
+        rows = [[clean(v) for v in row] for row in cur.fetchall()]
+    return columns, rows
+
+
+def where(filters: dict) -> tuple[str, list]:
+    clauses, params = [], []
+    if filters.get("desde"):
+        clauses.append(f"{FECHA} >= ?")
+        params.append(filters["desde"])
+    if filters.get("hasta"):
+        clauses.append(f"{FECHA} <= ?")
+        params.append(filters["hasta"])
+    for col in FILTER_COLUMNS:
+        # Un valor, o una lista ("cerezas y ciruelas")
+        valores = _lista(filters.get(col))
+        if len(valores) == 1:
+            clauses.append(f"{col} = ?")
+            params.append(valores[0])
+        elif valores:
+            clauses.append(f"{col} IN ({', '.join('?' * len(valores))})")
+            params.extend(valores)
+        # Exclusión ("todo menos cerezas"): viaja con la clave "!Columna"
+        fuera = _lista(filters.get("!" + col))
+        if fuera:
+            clauses.append(f"({col} NOT IN ({', '.join('?' * len(fuera))}) OR {col} IS NULL)")
+            params.extend(fuera)
+    return (" WHERE " + " AND ".join(clauses)) if clauses else "", params
+
+
+def _lista(valor) -> list:
+    if valor is None or valor == "" or valor == []:
+        return []
+    return list(valor) if isinstance(valor, (list, tuple)) else [valor]
+
+
+def describe_filters(filters: dict) -> str:
+    parts = []
+    desde, hasta = filters.get("desde"), filters.get("hasta")
+    if desde and hasta:
+        parts.append(f"el {fmt_date(desde)}" if desde == hasta else f"entre el {fmt_date(desde)} y el {fmt_date(hasta)}")
+    elif desde:
+        parts.append(f"desde el {fmt_date(desde)}")
+    elif hasta:
+        parts.append(f"hasta el {fmt_date(hasta)}")
+    for col in FILTER_COLUMNS:
+        if filters.get(col):
+            parts.append(f"{FILTER_LABELS[col]} {' o '.join(map(str, _lista(filters[col])))}")
+        if filters.get("!" + col):
+            parts.append(f"sin contar {' ni '.join(map(str, _lista(filters['!' + col])))}")
+    return " ".join(parts)
+
+
+# ---------- catálogos (para reconocer nombres en el chat) ----------
+
+_catalog_cache: dict = {"at": 0.0, "data": None}
+
+
+def catalogs() -> dict:
+    """Valores distintos de las columnas filtrables, cacheados 10 minutos."""
+    if _catalog_cache["data"] and time.time() - _catalog_cache["at"] < 600:
+        return _catalog_cache["data"]
+    data = {}
+    for col in CATALOG_COLUMNS:
+        _, rows = run(f"SELECT DISTINCT {col} FROM {VIEW} WHERE {col} IS NOT NULL AND {col} <> ''")
+        data[col] = [r[0] for r in rows]
+    _, rows = run(f"SELECT TOP 1 NombreTemporada FROM {VIEW} ORDER BY FechaRecepcion DESC")
+    data["temporada_actual"] = rows[0][0] if rows else None
+    _catalog_cache.update(at=time.time(), data=data)
+    return data
+
+
+def rango() -> dict:
+    _, rows = run(f"SELECT MIN({FECHA}), MAX({FECHA}) FROM {VIEW}")
+    return {"min": rows[0][0], "max": rows[0][1]}
+
+
+# ---------- consultas ----------
+
+def listado(limit: int, offset: int) -> dict:
+    _, total_rows = run(f"SELECT COUNT(*) FROM {VIEW}")
+    columns, rows = run(
+        f"""
+        SELECT * FROM {VIEW}
+        ORDER BY FechaRecepcion DESC, HoraRecepcion DESC, Planilla DESC, CorrelativoBin DESC
+        OFFSET ? ROWS FETCH NEXT ? ROWS ONLY
+        """,
+        (offset, limit),
+    )
+    return {"columns": columns, "rows": rows, "total": total_rows[0][0]}
+
+
+def resumen(filters: dict) -> dict:
+    w, params = where(filters)
+    _, rows = run(
+        f"""
+        SELECT COUNT(DISTINCT {PLANILLA_KEY}), COUNT(*), SUM(CantidadEnvasesContenidosBin),
+               SUM(KilosBin), MIN({FECHA}), MAX({FECHA}), COUNT(DISTINCT {FECHA})
+        FROM {VIEW}{w}
+        """,
+        params,
+    )
+    planillas, bins, envases, kilos, desde, hasta, dias = rows[0]
+    return {"planillas": planillas, "bins": bins, "envases": envases or 0, "kilos": kilos or 0,
+            "desde": desde, "hasta": hasta, "dias": dias}
+
+
+def meses() -> list[str]:
+    """Meses con recepción, del más reciente al más antiguo (ej. 'noviembre 2025')."""
+    _, rows = run(f"SELECT DISTINCT LEFT(FechaRecepcion, 7) FROM {VIEW} WHERE FechaRecepcion IS NOT NULL")
+    nombres = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
+               "septiembre", "octubre", "noviembre", "diciembre"]
+    out = []
+    for (ym,) in sorted(rows, reverse=True):
+        y, m = ym.split("-")
+        out.append(f"{nombres[int(m) - 1]} {y}")
+    return out
+
+
+def agrupado(group: str, filters: dict, limit: int = 50) -> dict:
+    expr, title = GROUP_COLUMNS[group]
+    w, params = where(filters)
+    order = f"{expr}" if group in TIME_GROUPS else "SUM(KilosBin) DESC"
+    columns, rows = run(
+        f"""
+        SELECT {expr} AS [{title}],
+               COUNT(DISTINCT {PLANILLA_KEY}) AS Planillas,
+               COUNT(*) AS Bins,
+               SUM(CantidadEnvasesContenidosBin) AS Envases,
+               SUM(KilosBin) AS Kilos,
+               CAST(100.0 * SUM(KilosBin) / NULLIF(SUM(SUM(KilosBin)) OVER (), 0) AS DECIMAL(5, 1)) AS [% Kilos]
+        FROM {VIEW}{w}
+        GROUP BY {expr}
+        ORDER BY {order}
+        """,
+        params,
+    )
+    if group == "Fecha":
+        rows = [[fmt_date(r[0]), *r[1:]] for r in rows]
+    elif group == "Mes":
+        rows = [[f"{MESES[int(r[0][5:7]) - 1].capitalize()} {r[0][:4]}" if r[0] else "—", *r[1:]] for r in rows]
+    elif group == "Semana":
+        rows = [[f"Semana {int(r[0][6:])} ({r[0][:4]})" if r[0] and r[0][6:].isdigit() else "—", *r[1:]] for r in rows]
+    for r in rows:
+        r[-1] = float(r[-1]) if r[-1] is not None else None
+    total = len(rows)
+    return {"columns": columns, "rows": rows[:limit], "total": total,
+            "measures": ["Planillas", "Bins", "Envases", "Kilos", "% Kilos"]}
+
+
+def ultima_planilla_key():
+    _, rows = run(
+        f"""
+        SELECT TOP 1 CodFacilitie, CodigoTemporada, Planilla FROM {VIEW}
+        ORDER BY FechaRecepcion DESC, HoraRecepcion DESC, Modificacion DESC, Planilla DESC
+        """
+    )
+    return tuple(rows[0]) if rows else None
+
+
+def buscar_planilla(numero: int, filters: dict) -> list:
+    w, params = where({k: v for k, v in filters.items() if k in ("Facilitie", "NombreTemporada")})
+    w = (w + " AND " if w else " WHERE ") + "Planilla = ?"
+    _, rows = run(
+        f"""
+        SELECT CodFacilitie, CodigoTemporada, Planilla, Facilitie, NombreTemporada, MAX(FechaRecepcion)
+        FROM {VIEW}{w}
+        GROUP BY CodFacilitie, CodigoTemporada, Planilla, Facilitie, NombreTemporada
+        ORDER BY MAX(FechaRecepcion) DESC
+        """,
+        [*params, numero],
+    )
+    return rows
+
+
+def planilla_detalle(cod_facilitie, temporada, planilla) -> dict:
+    columns, rows = run(
+        f"""
+        SELECT CorrelativoBin AS Bin, Lote, Productor, NomPredio AS Predio, NomCuartel AS Cuartel,
+               Especie, Variedad, Envase, CantidadEnvasesContenidosBin AS Envases, KilosBin AS Kilos,
+               TipoFruta AS [Tipo fruta], FechaCosecha AS [Fecha cosecha],
+               Facilitie, NombreTemporada, FechaRecepcion, HoraRecepcion, GuiaSII, Transportista, Patente
+        FROM {VIEW}
+        WHERE CodFacilitie = ? AND CodigoTemporada = ? AND Planilla = ?
+        ORDER BY CorrelativoBin
+        """,
+        (cod_facilitie, temporada, planilla),
+    )
+    visible = 12  # el resto son datos de cabecera, iguales en todas las filas
+    head = dict(zip(columns[visible:], rows[0][visible:])) if rows else {}
+
+    # Columnas con el mismo valor en todos los bins: van a la ficha, no a la tabla
+    always = {"Bin", "Envases", "Kilos"}
+    keep, constant = [], {}
+    for j, col in enumerate(columns[:visible]):
+        values = {r[j] for r in rows}
+        if col in always or len(values) > 1:
+            keep.append(j)
+        elif rows and rows[0][j] not in (None, ""):
+            constant[col] = rows[0][j]
+
+    return {
+        "head": head,
+        "constant": constant,
+        "planilla": clean(planilla),
+        "bins": len(rows),
+        "envases": sum(r[8] or 0 for r in rows),
+        "kilos": sum(r[9] or 0 for r in rows),
+        "productores": sorted({r[2] for r in rows if r[2]}),
+        "variedades": sorted({f"{r[5]} {r[6]}" for r in rows if r[6]}),
+        "table": {"columns": [columns[j] for j in keep], "rows": [[r[j] for j in keep] for r in rows],
+                  "total": len(rows), "measures": ["Envases", "Kilos"]},
+    }

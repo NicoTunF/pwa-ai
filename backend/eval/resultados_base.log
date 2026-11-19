@@ -1,0 +1,137 @@
+ok    b01     4.2s  ¿Cuántos kilos se recibieron en total?
+ok    b02     5.0s  ¿Cuántos kilos de cerezas se recibieron en diciembre?
+ok    b03     5.0s  kilos de ciruelas en enero
+ok    b04     4.5s  Productores con más kilos esta temporada
+ok    b05     4.3s  Kilos por variedad de ciruelas
+ok    b06     4.2s  top 5 transportistas
+ok    b07     4.8s  ¿qué se recibió ayer?
+ok    b08     4.9s  recepción de hoy
+ok    b09     4.9s  kilos de esta semana
+ok    b10     4.9s  ¿cuánto se recibió la semana pasada?
+ok    b11     4.9s  kilos por especie este mes
+ok    b12     5.2s  Dame los facilities entre 19-10-2026 y 18-11-2026
+ok    b13     5.0s  kilos día a día de cerezas en diciembre
+ok    b14     4.5s  kilos por semana de la planta tuniche
+ok    b15     4.2s  kilos recibidos mes a mes
+ok    b16     4.6s  ¿cuánto entregó santa rosa?
+ok    b17     4.5s  kilos del grupo santa rosa
+ok    b18     4.6s  kilos recibidos en puquillay por especie
+ok    b19     4.4s  ¿cuántos bins recibió la planta persica?
+ok    b20     4.3s  muéstrame el detalle de la planilla número 2726
+ok    b21     4.3s  ¿cuál fue la última recepción registrada?
+ok    b22     8.6s  compara cerezas con ciruelas
+ok    b23    10.3s  noviembre versus octubre
+ok    b24     9.9s  compara tuniche y puquillay por especie
+ok    b25    11.8s  compara cerezas y ciruelas en diciembre
+ok    b26     4.7s  hola, buenas tardes
+ok    b27     4.8s  ¿en qué me puedes ayudar?
+ok    b28     4.7s  ¿de dónde sacas los datos?
+ok    b29     4.7s  ¿a qué precio se vendieron las cerezas?
+ok    b30     4.8s  ¿cuándo me pagan la liquidación?
+ok    b31     4.2s  ¿quién ganó el partido de anoche?
+ok    b32     4.3s  compara
+ok    b33     4.8s  muéstrame la planilla
+ok    b34     4.3s  kilos de lapins
+ok    b35     5.3s  cuántos kilos de santina recibió tuniche en diciembre
+ok    b36     4.5s  kilos que trajo el transportista hernan trujillo
+ok    b37     4.4s  kilos del lote T00137
+ok    b38     5.0s  kilos de la semana 46
+ok    b39     4.4s  kilos del huerto la granja
+ok    b40     4.5s  kilos de la temporada pasada
+ok    b41     4.6s  kilos recibidos desde el 01-10-2026
+ok    b42     4.3s  kilos por huerto de nectarines
+ok    b43     4.3s  ¿qué variedad de cerezas se recibió más?
+ok    b44     4.4s  los 3 mayores productores de duraznos
+ok    b45     4.2s  kilos por csg
+ok    b46     4.3s  kilos por lote de damascos
+ok    b47     4.2s  kilos de cada grupo productor
+ok    b48     5.0s  cuantos kilos de serezas en disiembre
+ok    b49     0.0s  kilos de cerezas en diciembre → ¿y por variedad?
+ok    b50     5.7s  kilos de cerezas en diciembre → ¿y en enero?
+ok    b51     4.5s  kilos por variedad → ahora solo cerezas
+ok    b52     4.6s  kilos de cerezas en diciembre → ¿qué productor entregó más esta temporada?
+ok    b53     4.5s  kilos por variedad de cerezas → ¿cuál fue el segundo?
+ok    b54     4.8s  kilos de cerezas en diciembre → ¿cuánto es eso en toneladas?
+ok    b55     4.3s  kilos de cerezas en diciembre → sin filtros, ¿cuántos kilos en total?
+FALLA b56     4.7s  compara cerezas con ciruelas → ¿y eso por variedad?
+        lados [] (esperaba [{'Especie': 'CEREZAS'}, {'Especie': 'CIRUELAS'}])
+        desglose de la comparación ninguno (esperaba Variedad)
+        plan: {"intencion": "conversar", "agrupar_por": "variedad", "usa_filtros_anteriores": true}
+ok    b57     4.6s  kilos por productor → solo las de tuniche
+FALLA b58    10.0s  compara → cerezas y ciruelas
+        lados [{'desde': '2026-11-01', 'hasta': '2026-11-30', 'Especie': 'CEREZAS'}, {'desde': '2026-11-01', 'hasta': '2026-11-30', 'Especie': 'CIRUELAS'}] (esperaba [{'Especie': 'CEREZAS'}, {'Especie': 'CIRUELAS'}])
+        plan: {"intencion": "comparar", "agrupar_por": "especie", "comparar_a": {"desde": "2026-11-01", "hasta": "2026-11-30", "facility": "", "grupo_productor": "", "productor": "", "huerto": "", "especie": "CEREZAS", "variedad": "", "temporada": ""}, "comparar_b": {"desde": "2026-11-01", "hasta": "2026-11-30", "facility": "", "grupo_productor": "", "productor": "", "huerto": "", "especie": "CIRUELAS", "variedad": "", "temporada": ""}}
+ok    b59     0.0s  kilos de cerezas en diciembre → ¿qué puedes hacer? → ¿y por variedad?
+ok    b60     5.3s  kilos por transportista en noviembre → ¿y de dónde sale ese número?
+FALLA a01     4.5s  kilos por variedad de cerezas → muéstrame solo los kilos y los bins
+        columnas sin tabla (esperaba ['Variedad', 'Kilos', 'Bins'])
+        plan: {"intencion": "conversar", "especie": "CEREZAS", "usa_filtros_anteriores": true}
+FALLA a02     4.5s  kilos por variedad de cerezas → quita los envases
+        consultó la base: [('resumen', {'Especie': 'CEREZAS'})]
+        columnas ['Variedad', 'Planillas', 'Bins', 'Envases', 'Kilos', '% Kilos'] (esperaba ['Variedad', 'Planillas', 'Bins', 'Kilos', '% Kilos'])
+        plan: {"intencion": "ranking", "agrupar_por": "variedad", "especie": "CEREZAS", "usa_filtros_anteriores": true}
+FALLA a03     4.5s  kilos por variedad de cerezas → sin el porcentaje ni las planillas
+        consultó la base: [('resumen', {'Especie': 'CEREZAS'})]
+        columnas ['Variedad', 'Planillas', 'Bins', 'Envases', 'Kilos', '% Kilos'] (esperaba ['Variedad', 'Bins', 'Envases', 'Kilos'])
+        plan: {"intencion": "ranking", "agrupar_por": "variedad", "especie": "CEREZAS", "usa_filtros_anteriores": true}
+FALLA a04     4.4s  kilos por variedad de cerezas → ordénala de menor a mayor
+        consultó la base: [('resumen', {'Especie': 'CEREZAS'})]
+        primera fila SWEET ARYANA (esperaba ANDES ROYAL)
+        plan: {"intencion": "ranking", "agrupar_por": "variedad", "especie": "CEREZAS", "usa_filtros_anteriores": true}
+FALLA a05     4.5s  kilos por variedad de cerezas → ordena la tabla por bins
+        consultó la base: [('resumen', {'Especie': 'CEREZAS'})]
+        primera fila SWEET ARYANA (esperaba BLUE GUSTO)
+        plan: {"intencion": "ranking", "agrupar_por": "variedad", "especie": "CEREZAS", "usa_filtros_anteriores": true}
+FALLA a06     4.6s  kilos por variedad de cerezas → déjame solo los 5 primeros
+        consultó la base: [('resumen', {'Especie': 'CEREZAS'})]
+        plan: {"intencion": "ranking", "agrupar_por": "variedad", "especie": "CEREZAS", "top": 5, "usa_filtros_anteriores": true}
+FALLA a07     4.4s  kilos por variedad de cerezas → solo kilos → ahora ordénala alfabéticamente
+        consultó la base: [('resumen', {'Especie': 'CEREZAS'})]
+        columnas ['Variedad', 'Planillas', 'Bins', 'Envases', 'Kilos', '% Kilos'] (esperaba ['Variedad', 'Kilos'])
+        primera fila SWEET ARYANA (esperaba ANDES ROYAL)
+        plan: {"intencion": "ranking", "agrupar_por": "variedad", "especie": "CEREZAS", "usa_filtros_anteriores": true}
+FALLA a08     4.4s  kilos por variedad de cerezas → solo kilos y bins → vuelve a mostrar todas las columnas
+        consultó la base: [('resumen', {'Especie': 'CEREZAS'})]
+        columnas sin tabla (esperaba ['Variedad', 'Planillas', 'Bins', 'Envases', 'Kilos', '% Kilos'])
+        plan: {"intencion": "resumen", "especie": "CEREZAS", "usa_filtros_anteriores": true}
+FALLA a09     4.3s  kilos por productor → dame la misma tabla pero solo con kilos y porcentaje
+        columnas sin tabla (esperaba ['Productor', 'Kilos', '% Kilos'])
+        plan: {"intencion": "conversar", "agrupar_por": "productor", "usa_filtros_anteriores": true}
+FALLA a10     9.4s  compara cerezas con ciruelas por variedad → quita la columna de variación
+        consultó la base: [('resumen', {'Especie': 'CEREZAS'})]
+        columnas ['Variedad', 'CEREZAS (kg)', 'CIRUELAS (kg)', 'Diferencia', 'Var. %'] (esperaba ['Variedad', 'CEREZAS (kg)', 'CIRUELAS (kg)', 'Diferencia'])
+        plan: {"intencion": "comparar", "agrupar_por": "variedad", "usa_filtros_anteriores": true, "comparar_a": {"desde": "", "hasta": "", "facility": "", "grupo_productor": "", "productor": "", "huerto": "", "especie": "CEREZAS", "variedad": "", "temporada": ""}, "comparar_b": {"desde": "", "hasta": "", "facility": "", "grupo_productor": "", "productor": "", "huerto": "", "especie": "CIRUELAS", "variedad": "", "temporada": ""}}
+FALLA a11     4.2s  dame una tabla por variedad solo con kilos y bins
+        columnas ['Variedad', 'Planillas', 'Bins', 'Envases', 'Kilos', '% Kilos'] (esperaba ['Variedad', 'Kilos', 'Bins'])
+        plan: {"intencion": "ranking", "agrupar_por": "variedad"}
+ok    a12     4.5s  kilos por variedad de cerezas → solo las lapins
+FALLA a13     4.4s  kilos por variedad → ¿quién está en el puesto 20?
+        al modelo no le llegó la fila 20 (SUPECH 17)
+        plan: {"intencion": "conversar", "agrupar_por": "variedad", "top": 20, "usa_filtros_anteriores": true}
+FALLA a14     4.3s  kilos de cerezas en diciembre → kilos de ciruelas en enero → kilos por productor esta temporada → vuelve a la primera consulta
+        filtros [{}] (esperaba {'Especie': 'CEREZAS', 'desde': '2025-12-01', 'hasta': '2025-12-31'})
+        plan: {"intencion": "resumen"}
+FALLA a15     4.3s  kilos por transportista → ordénala por planillas y deja solo los 10 primeros
+        consultó la base: [('resumen', {})]
+        primera fila HERNAN TRUJILLO (esperaba LUIS FARIÑA)
+        plan: {"intencion": "ranking", "agrupar_por": "transportista", "top": 10, "usa_filtros_anteriores": true}
+FALLA a16     4.4s  kilos por variedad de cerezas → ordénala por kilos de menor a mayor y deja solo la columna de kilos
+        consultó la base: [('resumen', {'Especie': 'CEREZAS'})]
+        columnas ['Variedad', 'Planillas', 'Bins', 'Envases', 'Kilos', '% Kilos'] (esperaba ['Variedad', 'Kilos'])
+        primera fila SWEET ARYANA (esperaba ANDES ROYAL)
+        plan: {"intencion": "ranking", "agrupar_por": "variedad", "especie": "CEREZAS", "usa_filtros_anteriores": true}
+FALLA a17     4.2s  ¿qué transportistas trajeron menos kilos?
+        primera fila HERNAN TRUJILLO (esperaba VICTOR ORTEGA)
+        plan: {"intencion": "ranking", "agrupar_por": "transportista", "top": 5}
+ok    a18     4.4s  kilos por variedad → solo kilos y bins → ¿y solo de cerezas?
+FALLA a19     4.9s  kilos por variedad → ¿cuántos kilos tuvo la variedad boreal?
+        al modelo no le llegó la fila 29 (BOREAL)
+        plan: {"intencion": "conversar", "variedad": "BOREAL", "usa_filtros_anteriores": true}
+FALLA a20     4.5s  kilos por variedad de cerezas → tabla completa
+        consultó la base: [('resumen', {'Especie': 'CEREZAS'})]
+        plan: {"intencion": "ranking", "agrupar_por": "variedad", "especie": "CEREZAS", "usa_filtros_anteriores": true}
+
+Etapa 0: 58/60 correctos (97%)
+Etapa 1: 2/20 correctos (10%)
+Último turno de cada caso: mediana 4.5s, máximo 11.8s
+Guardado en C:\Claude\IA productores\PWA-AI\backend\eval\resultados\base.json

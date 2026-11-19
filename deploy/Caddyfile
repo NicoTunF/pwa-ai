@@ -1,0 +1,26 @@
+# Proxy HTTPS de producción. Única puerta de entrada a la app (puerto 4430).
+# SITE_HOST = dirección con la que los usuarios abren la app (IP o nombre DNS).
+{
+	# Los navegadores no envían SNI cuando se entra por IP: este es el certificado por defecto
+	default_sni {$SITE_HOST:20.0.1.220}
+	auto_https disable_redirects
+}
+
+https://{$SITE_HOST:20.0.1.220}:4430 {
+	# Certificado emitido por la CA interna de Caddy (se guarda en el volumen caddy_data)
+	tls internal
+	encode gzip
+
+	# Telegram funciona en modo polling: sus rutas no se publican en la red
+	handle /api/telegram/* {
+		respond 404
+	}
+
+	handle /api/* {
+		reverse_proxy backend:4000
+	}
+
+	handle {
+		reverse_proxy frontend:3000
+	}
+}
