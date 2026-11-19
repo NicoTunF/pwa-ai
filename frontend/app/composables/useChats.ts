@@ -247,8 +247,7 @@ function reset() {
   activeId.value = null
 }
 
-// startFresh: el usuario acaba de iniciar sesión (no es una recarga con la sesión ya abierta)
-async function load(rut: string, startFresh = false) {
+async function load(rut: string) {
   if (ready.value && owner === rut) return
   reset()
   owner = rut
@@ -291,12 +290,12 @@ async function load(rut: string, startFresh = false) {
   activeId.value = list.some(c => c.id === wanted) ? wanted! : [...list].sort((a, b) => b.updatedAt - a.updatedAt)[0]?.id ?? null
   sidebarOpen.value = local?.sidebarOpen ?? true
   if (window.matchMedia('(max-width: 768px)').matches) sidebarOpen.value = false
-  // Recién iniciada la sesión se parte en la pantalla principal (un chat vacío), no en el último chat.
+  // Al abrir o recargar la app siempre se parte en la pantalla principal (un chat vacío), no en el último chat.
   // Se reutiliza uno vacío si ya existe, para no acumularlos
-  const empty = startFresh ? chats.value.find(c => !c.messages.length) : undefined
+  const empty = chats.value.find(c => !c.messages.length)
   if (empty) {
     activeId.value = empty.id
-  } else if (startFresh || !chats.value.length) {
+  } else {
     const chat = createChat()
     chats.value.push(chat)
     activeId.value = chat.id

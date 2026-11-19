@@ -27,7 +27,7 @@ const { theme, init: initTheme, toggle: toggleTheme } = useTheme()
 const { canInstall, install } = usePwaInstall()
 
 // Sesión (cookie del backend, validada contra sistuniche)
-const { session, checked, justLoggedIn, init: initAuth, logout } = useAuth()
+const { session, checked, init: initAuth, logout } = useAuth()
 const { confirm, choose } = useConfirm()
 const userName = computed(() => session.value?.name ?? '')
 
@@ -89,10 +89,8 @@ watch(session, async (s) => {
     reset()
     return
   }
-  // Con ingreso recién hecho se abre la pantalla principal; al recargar se vuelve al chat que estaba abierto
-  const fresh = justLoggedIn.value
-  justLoggedIn.value = false
-  await load(s.rut, fresh)
+  // Al ingresar, recargar o volver a abrir la app se parte en la pantalla principal
+  await load(s.rut)
   scrollToBottom(false)
   nextTick(() => input.value?.focus())
 })

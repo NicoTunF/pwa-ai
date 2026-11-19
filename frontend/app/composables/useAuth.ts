@@ -10,9 +10,6 @@ export interface Session {
 
 const session = ref<Session | null>(null)
 const checked = ref(false)
-// true entre que el usuario ingresa con su clave y que la app termina de abrir sus chats
-const justLoggedIn = ref(false)
-
 function remember(value: Session | null) {
   session.value = value
   try {
@@ -53,7 +50,6 @@ export function useAuth() {
         method: 'POST',
         body: { rut: rut.trim(), password }
       })
-      justLoggedIn.value = true
       remember(user)
       return null
     } catch (err: any) {
@@ -77,5 +73,5 @@ export function useAuth() {
     remember(null)
   }
 
-  return { session, checked, justLoggedIn, init, login, logout, expire }
+  return { session, checked, init, login, logout, expire }
 }
