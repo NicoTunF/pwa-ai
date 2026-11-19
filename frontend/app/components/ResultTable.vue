@@ -11,6 +11,7 @@ const props = defineProps<{
 const emit = defineEmits<{
   more: []
   export: []
+  pdf: []
 }>()
 
 const partial = computed(() => props.table.rows.length < props.table.total)
@@ -39,6 +40,18 @@ const partial = computed(() => props.table.rows.length < props.table.total)
             <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
           </svg>
           {{ exporting ? 'Exportando…' : 'Excel' }}
+        </button>
+        <button
+          type="button"
+          class="pdf"
+          :disabled="exporting"
+          title="Descarga esta respuesta como informe PDF"
+          @click="emit('pdf')"
+        >
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+          </svg>
+          PDF
         </button>
       </div>
     </div>
@@ -94,6 +107,16 @@ button:hover:not(:disabled) {
 button.excel {
   color: #2e9e5b;
   border-color: color-mix(in srgb, #2e9e5b 55%, var(--border-strong));
+}
+
+button.pdf {
+  color: #c4514d;
+  border-color: color-mix(in srgb, #c4514d 55%, var(--border-strong));
+}
+
+button.pdf:hover:not(:disabled) {
+  background: color-mix(in srgb, #c4514d 12%, transparent);
+  border-color: #c4514d;
 }
 
 button.excel:hover:not(:disabled) {

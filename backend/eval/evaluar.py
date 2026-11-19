@@ -308,6 +308,11 @@ def main() -> int:
     resultados, tiempos = {}, []
     for caso in casos:
         r = correr(caso)
+        if not ia._disponible():
+            # Sin el modelo todo cae al motor por reglas y la medición no vale: mejor cortar que informar fallas falsas
+            print()
+            print(f"Se perdió la conexión con Ollama en el caso {caso['id']}. Medición interrumpida: no se guarda nada.")
+            return 2
         r["fallas"] = revisar(caso["espera"], r)
         r["ok"] = not r["fallas"]
         resultados[caso["id"]] = {**r, "etapa": caso["etapa"], "turnos": caso["turnos"]}

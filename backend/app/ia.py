@@ -488,10 +488,12 @@ CAPACIDADES = {
     "datos_disponibles": "Recepción de fruta en las plantas de Tuniche: kilos, bins, envases y planillas.",
     "consultas": [
         "Totales de kilos, bins, envases y planillas.",
-        "Rankings y desgloses por planta, grupo productor, productor, huerto, CSG, especie, variedad, "
-        "transportista, lote, día, semana o mes.",
+        "Rankings y desgloses por planta, grupo productor, productor, huerto, cuartel, CSG, especie, grupo de "
+        "variedad, variedad, transportista, lote, tipo de envase, tipo de fruta (exportación o comercial), tipo de "
+        "recepción, día, semana o mes.",
         "Filtros por fechas (hoy, ayer, la semana pasada, un mes, un rango), planta, grupo productor, productor, "
-        "huerto, CSG, especie, variedad, temporada, transportista, lote o número de semana. Se pueden nombrar "
+        "huerto, cuartel, CSG, especie, variedad, temporada, transportista, lote, número de semana, tipo de envase "
+        "(totes, cajas plásticas, smart pick), fruta comercial o de exportación, o solo traslados. Se pueden nombrar "
         "varios a la vez (cerezas y ciruelas) o excluir alguno (todo menos cerezas).",
         "Listas con condición: productores con más de 50 toneladas, variedades con menos de 100 bins.",
         "Promedios ya calculados: kilos por bin, por planilla, por día con recepción y por cada elemento de un "
@@ -506,8 +508,9 @@ CAPACIDADES = {
         "Ajustar la tabla de una respuesta: dejar solo algunas columnas, quitar columnas, ordenarla por otra "
         "columna o de menor a mayor, dejar solo las primeras filas o las que cumplen una condición, agregar "
         "las columnas kilos por bin, por planilla o por envase, o volver a la tabla completa.",
-        "Descargar a Excel la tabla de una respuesta, con el botón de descarga que aparece junto a la tabla "
-        "(se hace con ese botón, no se pide por chat).",
+        "Descargar la tabla de una respuesta a Excel, o la respuesta completa (texto, cifras y tabla) como "
+        "informe PDF, con los botones que aparecen junto a la tabla (se hace con esos botones, no se pide "
+        "por chat).",
     ],
     "origen_de_los_datos": "Las planillas de recepción registradas en el sistema de Tuniche. Cada respuesta se "
                            "calcula consultando esa base en el momento de la pregunta; el chat no estima ni "

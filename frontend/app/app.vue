@@ -265,6 +265,19 @@ async function download(msg: ChatMessage) {
   }
 }
 
+// El PDF lleva la respuesta tal como se ve en el chat: texto, cifras y las filas mostradas
+async function downloadPdf(msg: ChatMessage) {
+  if (exportingId.value || !msg.table) return
+  exportingId.value = msg.id
+  try {
+    await exportTable(msg, 'shown', 'pdf')
+  } catch {
+    window.alert('No se pudo generar el PDF. Revisa que el backend esté disponible.')
+  } finally {
+    exportingId.value = null
+  }
+}
+
 // ---------- formulario de fechas ----------
 
 function shift(iso: string, days: number) {
@@ -412,6 +425,7 @@ watch(() => chat.value?.compareForm, (form) => {
                     :page-size="PAGE_SIZE"
                     @more="loadMore(chat, msg)"
                     @export="download(msg)"
+                    @pdf="downloadPdf(msg)"
                   />
                 </ChatAnswer>
                 <!-- Mensajes guardados antes de las respuestas ordenadas -->
@@ -454,6 +468,7 @@ watch(() => chat.value?.compareForm, (form) => {
                     :page-size="PAGE_SIZE"
                     @more="loadMore(chat, msg)"
                     @export="download(msg)"
+                    @pdf="downloadPdf(msg)"
                   />
                 </div>
                 <!-- Bajo la última respuesta: corregir la pregunta o pedir la respuesta de nuevo -->

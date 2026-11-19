@@ -91,6 +91,8 @@ Varias cosas se leen del texto con reglas, sin pasar por el modelo, para no carg
 - Varios valores de un campo ("kilos de cerezas y ciruelas") y exclusiones ("todo menos cerezas", "sin contar Tuniche").
 - Columnas calculadas: cada tabla guarda Kg por bin, Kg por planilla y Kg por envase sin mostrarlas; aparecen al pedirlas ("agrega los kilos por bin") o al ordenar por ellas. Los resúmenes traen además los promedios por bin, por planilla y por día con recepción.
 
+- Campos de la recepción que el modelo no conoce (`SPECIAL_COLUMNS` en `recepcion.py`): tipo de envase ("totes", "cajas plásticas", "smart pick"), tipo de fruta ("comercial", "de exportación"), cuartel (solo después de la palabra "cuartel"), grupo de variedad ("cerezas bicolor") y traslados entre plantas. Sirven de filtro y de desglose ("kilos por envase", "por cuartel", "por tipo de recepción"). No se agregaron a las instrucciones del modelo porque ya no caben.
+
 Además de las cifras, el backend descarta la redacción del modelo si usa palabras como "promedio", "mitad" o "temporada" sin que estén en los datos o en la pregunta (`_afirma_de_mas` en `chat.py`).
 
 La respuesta llega por partes (`POST /api/chat/stream`, eventos SSE): primero en qué va ("Entendiendo la pregunta…"), después las cifras y la tabla, y el texto a medida que el modelo lo escribe. Al terminar llega la respuesta definitiva, que reemplaza lo mostrado: si la redacción no pasa la verificación, el texto que se vio escribir se cambia por el de plantilla. Si la respuesta en vivo no parte (un proxy que no la deja pasar), el frontend pide la respuesta completa a `/api/chat`, como antes. El texto admite negritas y listas con guion; se muestran con `RichText.vue`, que arma nodos y nunca inserta HTML del modelo.
@@ -100,6 +102,8 @@ Bajo la última respuesta hay dos botones: "Editar pregunta" (al enviar, la corr
 Un mensaje puede traer varias consultas ("kilos de cerezas en diciembre y además el top 5 de transportistas", "kilos por especie; kilos por productor"). `_partir` en `chat.py` lo separa solo con separadores fuertes ("y además", "también", punto y coma, dos preguntas seguidas) y solo si cada trozo se entiende como consulta; hasta 3. Cada una se responde en orden, con su propio paso por el modelo, así que el tiempo se multiplica. La respuesta de `/api/chat` es la última, con las anteriores en `antes`; en vivo, cada una cierra con un evento `parte`.
 
 Las preguntas abiertas ("¿cómo viene la temporada?", "¿algo llamativo esta semana?") usan la intención `panorama`: `_panorama` arma un paquete fijo de consultas (totales, últimos 7 días contra los 7 anteriores, principales especies y productores, día de mayor recepción) y el modelo lo comenta. Las variaciones las calcula el código.
+
+Junto a cada tabla hay dos descargas: Excel (la tabla) y PDF (`POST /api/export/pdf`, armado en `backend/app/pdf.py` con fpdf2): un informe con el logo, el título, los filtros, el texto de la respuesta, las cifras y la tabla, hasta 2.000 filas. El PDF usa las fuentes incluidas en el formato, que solo cubren Latin-1; los caracteres fuera de eso se reemplazan. El logo está en `backend/app/assets/logo.png`.
 
 Las instrucciones del modelo deben quedar bajo 11.000 caracteres: sobre eso el contexto sube de 6144 a 8192 tokens y el modelo puede no caber en la tarjeta de video. Hoy miden cerca de 10.400 con el catálogo actual; si crece la lista de productores o variedades, hay que recortar texto.
 

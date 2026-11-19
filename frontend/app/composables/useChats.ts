@@ -566,18 +566,18 @@ export function useChats() {
     return api<Record<string, string[]>>('/api/recepcion-fruta/catalogos', { baseURL: apiBase })
   }
 
-  // Descarga en Excel la tabla de un mensaje.
-  // scope 'all': en tablas paginadas pide al backend todos los registros.
+  // Descarga la tabla de un mensaje en Excel, o la respuesta completa (texto, cifras y tabla) en PDF.
+  // scope 'all': en tablas paginadas pide al backend todos los registros (solo Excel).
   // scope 'shown': solo las filas que ya están cargadas en el chat.
-  async function exportTable(msg: ChatMessage, scope: 'all' | 'shown' = 'all') {
+  async function exportTable(msg: ChatMessage, scope: 'all' | 'shown' = 'all', format: 'xlsx' | 'pdf' = 'xlsx') {
     const table = msg.table
     if (!table) return
     const title = msg.answer?.title ?? 'Datos'
     const filters = msg.answer?.filters ?? []
     const partial = table.rows.length < table.total
-    const blob = table.page && scope === 'all'
+    const blob = table.page && scope === 'all' && format === 'xlsx'
       ? await api<Blob>(`${table.page.endpoint}/export`, { baseURL: apiBase, responseType: 'blob' })
-      : await api<Blob>('/api/export/xlsx', {
+      : await api<Blob>(`/api/export/${format}`, {
         baseURL: apiBase,
         method: 'POST',
         responseType: 'blob',
@@ -592,7 +592,16 @@ export function useChats() {
           ],
           columns: table.columns,
           rows: table.rows,
-          measures: table.measures ?? []
+          measures: table.measures ?? [],
+          // El PDF lleva además lo que acompaña a la tabla en el chat
+          ...(format === 'pdf'
+            ? {
+                lead: msg.answer?.lead ?? msg.text ?? '',
+                stats: msg.answer?.stats ?? [],
+                details: msg.answer?.details ?? [],
+                points: msg.answer?.points ?? []
+              }
+            : {})
         }
       })
     // Nombre del archivo: título sin acentos ni símbolos + fecha
@@ -601,7 +610,7 @@ export function useChats() {
     const url = URL.createObjectURL(blob)
     const a = document.createElement('a')
     a.href = url
-    a.download = `${slug || 'datos'}-${new Date().toISOString().slice(0, 10)}.xlsx`
+    a.download = `${slug || 'datos'}-${new Date().toISOString().slice(0, 10)}.${format}`
     a.click()
     URL.revokeObjectURL(url)
   }

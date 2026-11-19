@@ -12,7 +12,10 @@ PLANILLA_KEY = "CONCAT(CodFacilitie, '-', CodigoTemporada, '-', Planilla)"
 
 # Columnas por las que se puede filtrar (lista blanca: se usan en el SQL)
 FILTER_COLUMNS = ["Facilitie", "NombreGrupoProductor", "Productor", "NomPredio", "CSG", "Especie", "Variedad",
-                  "NombreTemporada", "Transportista", "Lote", "Semana"]
+                  "NombreTemporada", "Transportista", "Lote", "Semana",
+                  "Envase", "TipoFruta", "NomCuartel", "NomGrupoVariedad", "TipoRecepcion"]
+# Campos que el modelo no conoce: se reconocen en el texto con reglas propias (ver chat.find_entities)
+SPECIAL_COLUMNS = ("Envase", "TipoFruta", "NomCuartel", "NomGrupoVariedad", "TipoRecepcion")
 # Las que tienen pocos valores y se reconocen por nombre (Lote y Semana se escriben directo)
 CATALOG_COLUMNS = [c for c in FILTER_COLUMNS if c not in ("Lote", "Semana")]
 
@@ -31,6 +34,11 @@ GROUP_COLUMNS = {
     "Variedad": ("Variedad", "Variedad"),
     "Transportista": ("Transportista", "Transportista"),
     "Lote": ("Lote", "Lote"),
+    "Envase": ("Envase", "Envase"),
+    "TipoFruta": ("TipoFruta", "Tipo de fruta"),
+    "Cuartel": ("NomCuartel", "Cuartel"),
+    "GrupoVariedad": ("NomGrupoVariedad", "Grupo de variedad"),
+    "TipoRecepcion": ("TipoRecepcion", "Tipo de recepción"),
     "Fecha": (FECHA, "Fecha"),
     "Semana": (SEMANA, "Semana"),
     "Mes": (MES, "Mes"),
@@ -53,6 +61,11 @@ FILTER_LABELS = {
     "Transportista": "con el transportista",
     "Lote": "del lote",
     "Semana": "en la semana",
+    "Envase": "en el envase",
+    "TipoFruta": "de tipo",
+    "NomCuartel": "del cuartel",
+    "NomGrupoVariedad": "del grupo de variedad",
+    "TipoRecepcion": "del tipo de recepción",
 }
 
 

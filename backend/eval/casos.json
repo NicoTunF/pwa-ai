@@ -116,5 +116,17 @@
  {"id": "d11", "etapa": 4, "turnos": ["dame los kilos de tuniche y también los de puquillay"], "espera": {"respuestas": 2, "resumen": {"Facilitie": "CENTRAL FRUTICOLA TUNICHE"}}},
  {"id": "d12", "etapa": 4, "turnos": ["kilos por variedad de cerezas", "¿y cómo viene la tendencia?"], "espera": {"alguna": [{"titulo": "Panorama", "resumen": {"Especie": "CEREZAS"}}, {"intencion": "conversar", "sin_consulta": true}]}},
  {"id": "d13", "etapa": 4, "turnos": ["¿cómo viene la temporada?", "¿y por productor?"], "espera": {"agrupado": {"grupo": "Productor", "filtros": {"NombreTemporada": "2026-2027"}}}},
- {"id": "d14", "etapa": 4, "turnos": ["kilos de cerezas y ciruelas"], "espera": {"respuestas": 1, "resumen": {"Especie": ["CEREZAS", "CIRUELAS"]}}}
+ {"id": "d14", "etapa": 4, "turnos": ["kilos de cerezas y ciruelas"], "espera": {"respuestas": 1, "resumen": {"Especie": ["CEREZAS", "CIRUELAS"]}}},
+ {"id": "e01", "etapa": 5, "turnos": ["kilos por envase"], "espera": {"agrupado": {"grupo": "Envase", "filtros": {}}}},
+ {"id": "e02", "etapa": 5, "turnos": ["¿cuántos kilos de cerezas llegaron en totes?"], "espera": {"resumen": {"Especie": "CEREZAS", "Envase": "TOPL0001 TOTE PLASTICO GENERICO"}}},
+ {"id": "e03", "etapa": 5, "turnos": ["kilos por tipo de fruta esta temporada"], "espera": {"agrupado": {"grupo": "TipoFruta", "filtros": {"NombreTemporada": "2026-2027"}}}},
+ {"id": "e04", "etapa": 5, "turnos": ["¿cuántos kilos de fruta comercial se recibieron?"], "espera": {"resumen": {"TipoFruta": "Comercial"}}},
+ {"id": "e05", "etapa": 5, "turnos": ["kilos por cuartel de cerezas"], "espera": {"agrupado": {"grupo": "Cuartel", "filtros": {"Especie": "CEREZAS"}}}},
+ {"id": "e06", "etapa": 5, "turnos": ["kilos por grupo de variedad"], "espera": {"agrupado": {"grupo": "GrupoVariedad", "filtros": {}}}},
+ {"id": "e07", "etapa": 5, "turnos": ["kilos de cerezas bicolor"], "espera": {"resumen": {"NomGrupoVariedad": "CEREZAS BICOLOR"}}},
+ {"id": "e08", "etapa": 5, "turnos": ["kilos por planta sin contar los traslados"], "espera": {"agrupado": {"grupo": "Facilitie", "filtros": {"!TipoRecepcion": ["TRASLADO INTER FRIGORIFICO"]}}}},
+ {"id": "e09", "etapa": 5, "turnos": ["kilos por tipo de recepción"], "espera": {"agrupado": {"grupo": "TipoRecepcion", "filtros": {}}}},
+ {"id": "e10", "etapa": 5, "turnos": ["kilos por variedad", "agrega los kilos por envase"], "espera": {"sin_consulta": true, "columnas": ["Variedad", "Planillas", "Bins", "Envases", "Kilos", "% Kilos", "Kg por envase"]}},
+ {"id": "e11", "etapa": 5, "turnos": ["kilos del cuartel CE LAPINS MI"], "espera": {"resumen": {"NomCuartel": "CE LAPINS MI"}}},
+ {"id": "e12", "etapa": 5, "turnos": ["kilos de cerezas en diciembre", "¿y solo en totes?"], "espera": {"resumen": {"Especie": "CEREZAS", "desde": "@mes:12:ini", "hasta": "@mes:12:fin", "Envase": "TOPL0001 TOTE PLASTICO GENERICO"}}}
 ]

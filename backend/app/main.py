@@ -18,6 +18,7 @@ from app import recepcion as rf
 from app import telegram_bot
 from app.db import get_connection, is_db_configured
 from app.export import build_xlsx, build_xlsx_large
+from app.pdf import build_pdf
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s - %(message)s")
 
@@ -160,6 +161,23 @@ def export_xlsx(body: ExportRequest):
     """Convierte una tabla del chat en un archivo Excel."""
     content = build_xlsx(body.title, body.columns, body.rows, body.measures, body.info)
     return _xlsx_response(content, "export.xlsx")
+
+
+class PdfRequest(ExportRequest):
+    # Lo que acompaña a la tabla en la respuesta del chat
+    lead: str = ""
+    stats: list[dict] = []
+    details: list[dict] = []
+    points: list[str] = []
+
+
+@app.post("/api/export/pdf", dependencies=[Depends(auth.exigir_sesion)])
+def export_pdf(body: PdfRequest):
+    """Convierte una respuesta del chat (texto, cifras y tabla) en un informe PDF."""
+    content = build_pdf(body.title, body.columns, body.rows, body.measures, body.info,
+                        lead=body.lead, stats=body.stats, details=body.details, points=body.points)
+    return Response(content=content, media_type="application/pdf",
+                    headers={"Content-Disposition": 'attachment; filename="informe.pdf"'})
 
 
 @app.get("/api/recepcion-fruta/export", dependencies=[Depends(auth.exigir_sesion)])

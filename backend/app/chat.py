@@ -32,10 +32,15 @@ STOP_TOKENS = {
 
 # Palabra clave → agrupación. Las formas fuertes (plural o "por X") pesan más.
 GROUP_KEYWORDS = [
-    (r"\bgrupos? (?:de )?productor(?:es)?\b|\bpor grupos?\b", "GrupoProductor", True),
+    (r"\bgrupos? (?:de )?productor(?:es)?\b|\bpor grupos?\b(?! de variedad)", "GrupoProductor", True),
     (r"\bhuertos\b|\bpor huerto\b", "NomPredio", True),
     (r"\bpor csg\b|\bcsgs\b", "CSG", True),
     (r"\blotes\b|\bpor lote\b", "Lote", True),
+    (r"\bpor (?:tipo de )?envases?\b|\btipos? de envases?\b", "Envase", True),
+    (r"\bpor tipo de fruta\b|\btipos? de fruta\b", "TipoFruta", True),
+    (r"\bpor cuartel(?:es)?\b|\bcuarteles\b", "Cuartel", True),
+    (r"\bpor grupos? de variedad(?:es)?\b|\bgrupos? de variedad(?:es)?\b", "GrupoVariedad", True),
+    (r"\bpor tipo de recepcion\b|\btipos? de recepcion\b", "TipoRecepcion", True),
     (r"\bpor semana\b|\bsemanal(?:es|mente)?\b|\bcada semana\b|\bsemana a semana\b", "Semana", True),
     (r"\bpor mes\b|\bmensual(?:es|mente)?\b|\bcada mes\b|\bmes a mes\b", "Mes", True),
     (r"\bfacilit(?:ies|ys|is)\b|\bplantas\b|\bcentrales\b|\bpackings\b", "Facilitie", True),
@@ -64,6 +69,11 @@ GROUP_NAMES = {
     "GrupoProductor": ("grupo productor", "grupos productores"),
     "CSG": ("CSG", "CSG"),
     "Lote": ("lote", "lotes"),
+    "Envase": ("envase", "envases"),
+    "TipoFruta": ("tipo de fruta", "tipos de fruta"),
+    "Cuartel": ("cuartel", "cuarteles"),
+    "GrupoVariedad": ("grupo de variedad", "grupos de variedad"),
+    "TipoRecepcion": ("tipo de recepción", "tipos de recepción"),
     "Semana": ("semana", "semanas"),
     "Mes": ("mes", "meses"),
 }
@@ -173,7 +183,7 @@ def find_entities(t: str, cats: dict) -> dict:
 
     # 1) Nombres completos (el más largo primero)
     candidates = sorted(
-        ((col, v, norm(v)) for col in rf.FILTER_COLUMNS for v in cats.get(col, [])),
+        ((col, v, norm(v)) for col in rf.FILTER_COLUMNS if col not in rf.SPECIAL_COLUMNS for v in cats.get(col, [])),
         key=lambda c: -len(c[2]),
     )
     for col, value, n in candidates:
@@ -206,7 +216,71 @@ def find_entities(t: str, cats: dict) -> dict:
 
     if re.search(r"\b(temporada actual|esta temporada|la temporada)\b", t) and "NombreTemporada" not in found:
         found["NombreTemporada"] = cats.get("temporada_actual")
+    found.update(_entidades_especiales(t, cats, found))
     return found
+
+
+# Palabras que no distinguen un envase de otro
+ENVASE_GENERICAS = {"plastico", "plastica", "generico", "generica", "envase"}
+
+
+def _entidades_especiales(t: str, cats: dict, found: dict) -> dict:
+    """Campos de la recepción que el modelo no conoce y cuyos valores no se escriben tal cual:
+    tipo de envase ("totes"), tipo de fruta ("comercial"), cuartel, grupo de variedad y traslados."""
+    out: dict = {}
+    tokens = set(re.findall(r"[a-z0-9]+", t))
+
+    # Envase: "TOPL0001 TOTE PLASTICO GENERICO" se nombra como "totes"; vale la palabra propia de cada uno
+    envases = cats.get("Envase") or []
+    palabras = {v: {w for w in re.findall(r"[a-z]+", norm(v)) if len(w) >= 4 and w not in ENVASE_GENERICAS}
+                for v in envases}
+    for v, propias in palabras.items():
+        unicas = {w for w in propias if not any(w in otras for o, otras in palabras.items() if o != v)}
+        if any(w in tokens or w + "s" in tokens for w in unicas):
+            out["Envase"] = v
+            break
+
+    # Tipo de fruta: "fruta comercial", "de exportación"
+    for v in cats.get("TipoFruta") or []:
+        n = norm(v)
+        if re.search(r"\b(fruta|tipo|kilos|bins|envases)( de)? " + re.escape(n) + r"\b|\b(de|para) " + re.escape(n) + r"\b", t):
+            out["TipoFruta"] = v
+            break
+
+    # Cuartel: solo después de la palabra "cuartel" (sus nombres repiten los de las variedades)
+    m = re.search(r"\bcuartel\s+(.+)", t)
+    if m:
+        resto = m[1]
+        for v in sorted(cats.get("NomCuartel") or [], key=lambda x: -len(norm(x))):
+            n = norm(v).strip(" .")
+            if resto.startswith(n) and (len(resto) == len(n) or not resto[len(n)].isalnum()):
+                out["NomCuartel"] = v
+                # El nombre del cuartel trae el de la variedad: ese no es un filtro aparte
+                if found.get("Variedad") and norm(found["Variedad"]) in n:
+                    found.pop("Variedad")
+                break
+
+    # Grupo de variedad: solo los que no se llaman igual que una especie ("duraznos blancos", "cerezas bicolor")
+    especies = {norm(e) for e in cats.get("Especie") or []}
+    for v in sorted(cats.get("NomGrupoVariedad") or [], key=lambda x: -len(norm(x))):
+        n = norm(v)
+        if n not in especies and _phrase_in(n, t):
+            out["NomGrupoVariedad"] = v
+            # "cerezas bicolor" no es además la especie cerezas
+            if found.get("Especie") and norm(found["Especie"]) in n:
+                found.pop("Especie")
+            break
+
+    # Traslados entre plantas
+    if re.search(r"\btraslad\w+", t):
+        traslado = next((v for v in cats.get("TipoRecepcion") or [] if "traslad" in norm(v)), None)
+        if traslado:
+            out["TipoRecepcion"] = traslado
+    return out
+
+
+KILOS_POR_ENVASE_RE = re.compile(r"\b(kilos?|kg|peso|promedio) por envases?\b")
+COLUMNA_PEDIDA_RE = re.compile(r"\b(agreg\w+|anad\w+|inclu[iy]\w*|orden\w*|columnas?|solo|quit\w+|sac\w+|mas|mayor(es)?|menos|menor(es)?)\b")
 
 
 def detect_group(t: str, entities: dict) -> str | None:
@@ -217,6 +291,9 @@ def detect_group(t: str, entities: dict) -> str | None:
             continue
         # "productor X" con nombre reconocido es un filtro, no una agrupación
         if not strong and group in entities:
+            continue
+        # "agrega los kilos por envase" o "¿cuál tiene más kilos por envase?" piden la columna calculada
+        if group == "Envase" and KILOS_POR_ENVASE_RE.search(t) and COLUMNA_PEDIDA_RE.search(t):
             continue
         hits.append((not strong, m.start(), group))
     return sorted(hits)[0][2] if hits else None
@@ -269,7 +346,9 @@ def _filter_chips(filters: dict) -> list[str]:
         chips.append(f"Hasta {fmt_date(hasta)}")
     names = {"Facilitie": "Facility", "Productor": "Productor", "Especie": "Especie", "Variedad": "Variedad",
              "NombreTemporada": "Temporada", "Transportista": "Transportista",
-             "NombreGrupoProductor": "Grupo", "NomPredio": "Huerto", "CSG": "CSG", "Lote": "Lote", "Semana": "Semana"}
+             "NombreGrupoProductor": "Grupo", "NomPredio": "Huerto", "CSG": "CSG", "Lote": "Lote", "Semana": "Semana",
+             "Envase": "Envase", "TipoFruta": "Tipo de fruta", "NomCuartel": "Cuartel",
+             "NomGrupoVariedad": "Grupo de variedad", "TipoRecepcion": "Tipo de recepción"}
     for col in rf.FILTER_COLUMNS:
         if filters.get(col):
             chips.append(f"{names[col]}: {' o '.join(map(str, _varios(filters[col])))}")
@@ -1605,6 +1684,7 @@ PLAN_COLUMNS = {
 }
 # Columna de la base → nombre del campo en el JSON del modelo
 CAMPO_DE_COLUMNA = {**{col: campo for campo, col in PLAN_COLUMNS.items()}, "Lote": "lote", "Semana": "semana"}
+GRUPOS_ESPECIALES = ("Envase", "TipoFruta", "Cuartel", "GrupoVariedad", "TipoRecepcion")
 PLAN_GROUPS = {
     "facility": "Facilitie", "productor": "Productor", "especie": "Especie", "variedad": "Variedad",
     "transportista": "Transportista", "huerto": "NomPredio", "dia": "Fecha",
@@ -1795,6 +1875,18 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
             if not _mencionado(own[col], t):
                 log.info("Filtro descartado (la pregunta no lo nombra): %s = %s", col, own[col])
                 own.pop(col)
+    # Campos y desgloses que el modelo no conoce (envase, tipo de fruta, cuartel, grupo de variedad,
+    # tipo de recepción): se leen del texto
+    for col, valor in find_entities(t, cats).items():
+        if col in rf.SPECIAL_COLUMNS:
+            own[col] = valor
+            # si el nombre del cuartel o del grupo trae el de una variedad o especie, ese no es otro filtro
+            for otra in ("Variedad", "Especie"):
+                if isinstance(own.get(otra), str) and norm(own[otra]) in norm(str(valor)) and col != "Envase":
+                    own.pop(otra)
+    escrito_grupo = detect_group(t, {})
+    if escrito_grupo in GRUPOS_ESPECIALES and intent in ("resumen", "ranking", "conversar", "panorama", "aclarar", "otro"):
+        intent, group = "ranking", escrito_grupo
     # Varios valores de un campo ("cerezas y ciruelas") y exclusiones ("todo menos cerezas") se leen
     # del texto: el modelo anota uno solo
     if intent != "comparar" and not COMPARE_RE.search(t):
