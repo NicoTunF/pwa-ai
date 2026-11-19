@@ -92,6 +92,7 @@ type StreamEvent =
   | { tipo: 'estado', paso: string }
   | { tipo: 'datos', respuesta: ChatResponse }
   | { tipo: 'texto', delta: string }
+  | { tipo: 'parte', respuesta: ChatResponse }
   | { tipo: 'fin', respuesta: ChatResponse }
   | { tipo: 'error', detalle?: string }
 
@@ -106,7 +107,12 @@ interface ChatResponse {
   answer?: Answer
   table?: TableData
   context?: Record<string, unknown>
+  // Si el mensaje traía varias consultas: las respuestas anteriores a esta, en orden
+  antes?: ChatResponse[]
 }
+
+// Cierra la respuesta que se estaba mostrando con `done` y abre la siguiente (mensajes con varias consultas)
+type Advance = (done: ChatResponse) => ChatMessage
 
 const STORAGE_KEY = 'chat-state-v1'
 const PAGE_SIZE = 50
@@ -376,7 +382,7 @@ export function useChats() {
 
   // Pide la respuesta por partes y la va mostrando en `reply`: primero el estado, después las cifras
   // y la tabla, y el texto a medida que se escribe. Devuelve la respuesta definitiva.
-  async function streamChat(body: { message: string, context: Record<string, unknown> }, reply: ChatMessage) {
+  async function streamChat(body: { message: string, context: Record<string, unknown> }, reply: ChatMessage, advance: Advance) {
     let received = 0
     try {
       const res = await fetch(`${apiBase}/api/chat/stream`, {
@@ -403,6 +409,9 @@ export function useChats() {
           // El texto va a la respuesta ordenada si ya llegaron sus cifras; si no, es un mensaje simple
           if (reply.answer) reply.answer.lead = (reply.answer.lead ?? '') + event.delta
           else reply.text = (reply.text ?? '') + event.delta
+        } else if (event.tipo === 'parte') {
+          // Terminó una de varias consultas del mismo mensaje: lo que siga va en una respuesta nueva
+          reply = advance(event.respuesta)
         } else if (event.tipo === 'fin') {
           final = event.respuesta
         } else if (event.tipo === 'error') {
@@ -425,11 +434,13 @@ export function useChats() {
     } catch (err: any) {
       // Si la respuesta en vivo no alcanzó a partir (proxy o red que no la permite), se pide completa
       if (received || err?.status === 401 || err?.data) throw err
-      return api<ChatResponse>('/api/chat', { baseURL: apiBase, method: 'POST', body })
+      const res = await api<ChatResponse>('/api/chat', { baseURL: apiBase, method: 'POST', body })
+      for (const previous of res.antes ?? []) advance(previous)
+      return res
     }
   }
 
-  async function request(chat: Chat, question: string, call: (reply: ChatMessage) => Promise<ChatResponse>, attachments: Attachment[] = []) {
+  async function request(chat: Chat, question: string, call: (reply: ChatMessage, advance: Advance) => Promise<ChatResponse>, attachments: Attachment[] = []) {
     pushMessage(chat, { role: 'user', text: question, ...(attachments.length ? { attachments } : {}) })
     if (attachments.length) {
       // El backend todavía no lee archivos: se avisa en vez de ignorarlos en silencio
@@ -443,9 +454,18 @@ export function useChats() {
       })
       if (!question) return
     }
-    const reply = pushMessage(chat, { role: 'bot', loading: true })
+    let reply = pushMessage(chat, { role: 'bot', loading: true })
+    const advance: Advance = (done) => {
+      reply.text = done.text
+      reply.answer = done.answer
+      reply.table = done.table
+      reply.loading = false
+      delete reply.status
+      reply = pushMessage(chat, { role: 'bot', loading: true })
+      return reply
+    }
     try {
-      const res = await call(reply)
+      const res = await call(reply, advance)
       reply.text = res.text
       reply.answer = res.answer
       reply.table = res.table
@@ -470,7 +490,7 @@ export function useChats() {
     // Se guarda cómo estaba el chat antes de preguntar, para poder editar o regenerar
     chat.lastTurn = question ? { question, context: JSON.parse(JSON.stringify(context)) } : null
     chat.editing = false
-    return request(chat, question, reply => streamChat({ message: question, context }, reply), attachments)
+    return request(chat, question, (reply, advance) => streamChat({ message: question, context }, reply, advance), attachments)
   }
 
   // ¿Se puede editar o regenerar? Solo la última pregunta, y si su respuesta ya terminó

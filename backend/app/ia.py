@@ -20,7 +20,8 @@ from datetime import date, timedelta
 
 log = logging.getLogger("ia")
 
-INTENCIONES = ["resumen", "ranking", "planilla", "ultima_planilla", "comparar", "conversar", "ajustar", "aclarar",
+INTENCIONES = ["resumen", "ranking", "planilla", "ultima_planilla", "comparar", "panorama", "conversar", "ajustar",
+               "aclarar",
                "ayuda", "otro"]
 GRUPOS = ["ninguno", "facility", "grupo_productor", "productor", "huerto", "csg", "especie", "variedad",
           "transportista", "lote", "dia", "semana", "mes"]
@@ -148,6 +149,7 @@ Todos los campos van siempre; lo que no aplique va en "" (o 0).
   - "planilla": detalle de una planilla por su número. Pon el número en "planilla".
   - "ultima_planilla": la última planilla o recepción registrada.
   - "comparar": comparar dos cosas (dos especies, dos meses, dos plantas...). Solo marca la intención y el agrupar_por si pide desglose; los dos lados se te pedirán después. Solo si pide comparar ("compara", "versus", "contra", "diferencia entre"): "kilos de cerezas y ciruelas" NO es comparar, es un resumen de ambas juntas.
+  - "panorama": pregunta abierta, que no pide una cifra sino cómo van las cosas ("¿cómo viene la temporada?", "¿cómo vamos esta semana?", "¿algo llamativo en noviembre?", "dame un panorama de las cerezas"). Anota las fechas y filtros que nombre.
   - "conversar": el usuario comenta, cuestiona o pregunta algo sobre la RESPUESTA ANTERIOR que se contesta con esos mismos datos, sin consultar de nuevo ("¿cuál fue el segundo?", "¿y eso es mucho?", "¿cuánto es en toneladas?", "explícame eso", "¿estás seguro?", "¿de dónde sale ese número?", "no me calza"). Solo si hay respuesta anterior. Si pide datos distintos (otra fecha, otro filtro, otro desglose), NO es conversar: es resumen, ranking o comparar.
   - "ajustar": pide cambiar la TABLA de la respuesta anterior, con los mismos datos: ver solo algunas columnas ("solo kilos y bins"), quitar columnas ("sin los envases", "quita el porcentaje"), ordenarla ("ordénala por bins", "de menor a mayor", "alfabéticamente"), dejar menos filas ("solo los 5 primeros", "solo los que tienen más de 1.000 kilos"), agregar una columna calculada ("agrega los kilos por bin") o volver a la tabla completa ("todas las columnas"). Solo si la respuesta anterior tiene tabla. "Solo cerezas", "solo las de Tuniche" o "solo diciembre" NO es ajustar: nombran un filtro, no una columna.
   - "aclarar": la pregunta SÍ trata de la recepción de fruta, pero no se puede consultar sin preguntarle algo antes, porque le falta lo esencial o tiene dos lecturas muy distintas: "compara" sin decir qué, "muéstrame la planilla" sin número, "dame el detalle" sin decir de qué, o un nombre que calza con dos cosas distintas y no dice cuál. Úsalo poco: si hay una lectura razonable, consulta con esa y no preguntes. Una pregunta sin fechas ni filtros NO necesita aclaración: se responde con todo el registro. Si pide datos que el chat no tiene (pagos, precios, ventas, despachos, calidad), es "otro", no "aclarar".
@@ -457,6 +459,20 @@ def _escribir(plan: dict, pedido: str, datos: dict) -> str | None:
     return texto or None
 
 
+PEDIR_PANORAMA = (
+    "PASO 2. El usuario hizo una pregunta abierta sobre cómo va la recepción. Estos son los DATOS obtenidos de la "
+    "base, con las comparaciones ya calculadas:\n{datos}\n\n"
+    "Coméntale lo más relevante usando solo esos datos, en 3 a 5 frases: cuánto se ha recibido, cómo viene la "
+    "tendencia reciente (si los datos la traen) y quiénes pesan más. " + ESTILO + " No repitas la lista de "
+    "filtros: el usuario ya la ve."
+)
+
+
+def comentar(plan: dict, datos: dict) -> str | None:
+    """Comentario de un panorama (pregunta abierta) a partir del paquete de datos ya calculado."""
+    return _escribir(plan, PEDIR_PANORAMA, datos)
+
+
 def redactar(plan: dict, datos: dict) -> str | None:
     """Respuesta en lenguaje natural a partir de los datos ya calculados."""
     return _escribir(plan, PEDIR_REDACCION, datos)
@@ -481,6 +497,9 @@ CAPACIDADES = {
         "Promedios ya calculados: kilos por bin, por planilla, por día con recepción y por cada elemento de un "
         "desglose.",
         "Comparaciones entre dos especies, plantas, productores, meses o períodos.",
+        "Preguntas abiertas («¿cómo viene la temporada?», «¿algo llamativo esta semana?»): un panorama con los "
+        "totales, la tendencia de los últimos días, quiénes pesan más y el día de mayor recepción.",
+        "Varias consultas en un mismo mensaje, separadas por «y además», «también» o punto y coma.",
         "El detalle de una planilla por su número, o la última planilla recibida.",
         "Seguir conversando sobre una respuesta: pedir otro desglose, sumar, pasar a toneladas, preguntar quién "
         "quedó segundo o en cualquier otro puesto.",

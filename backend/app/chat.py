@@ -353,6 +353,65 @@ def _planilla_answer(key, lead: str, context: dict, extra: list[str] | None = No
 
 
 def answer(message: str, context: dict | None) -> dict:
+    """Responde un mensaje. Si trae varias consultas ("kilos de cerezas y además el top 5 de
+    productores"), responde cada una en orden: la última es la respuesta y las anteriores van en `antes`."""
+    partes = _partir(message, context or {})
+    if len(partes) <= 1:
+        return _answer_una(message, context)
+    antes: list = []
+    ctx = context
+    out: dict = {}
+    for i, parte in enumerate(partes):
+        out = _answer_una(parte, ctx)
+        ctx = out.get("context") or {}
+        if i == len(partes) - 1 or ctx.get("_pendiente"):
+            break  # una contrapregunta corta la cadena: lo que sigue depende de su respuesta
+        previa = {k: v for k, v in out.items() if k != "context"}
+        antes.append(previa)
+        ia.emitir("parte", respuesta=previa)
+    out["antes"] = antes
+    return out
+
+
+# ---------- varias consultas en un mensaje ----------
+
+# Solo separadores fuertes: un "y" suelto no separa ("cerezas y ciruelas" es una sola consulta)
+PARTIR_RE = re.compile(
+    r"\s*;\s*|\?+\s*¿?\s*(?=\S)"
+    r"|,?\s+y\s+(?:adem[aá]s|tambi[eé]n|despu[eé]s|luego|aparte)\s*,?\s+(?:de\s+eso\s*,?\s+)?"
+    r"|[,.]?\s+(?:adem[aá]s|aparte\s+de\s+eso|por\s+otro\s+lado)\s*,?\s+", re.IGNORECASE)
+CONSULTA_RE = re.compile(r"\b(kilos?|kg|cuant\w*|total\w*|resumen|bins?|envases?|recib\w*|recepcion\w*|planillas?"
+                         r"|plantillas?|top|ranking|compar\w*|versus|vs)\b")
+MAX_PARTES = 3
+
+
+def _parece_consulta(t: str, cats: dict, data_max: date) -> bool:
+    return bool(CONSULTA_RE.search(t) or PANORAMA_RE.search(t) or detect_group(t, {})
+                or find_entities(t, cats) or parse_dates(t, data_max))
+
+
+def _partir(message: str, context: dict) -> list[str]:
+    """Las consultas que trae el mensaje. Se separa solo si cada trozo se entiende como consulta;
+    ante la duda, el mensaje va entero."""
+    if context.get("_pendiente") or not PARTIR_RE.search(message):
+        return [message]
+    trozos = [p.strip(" ¿?¡!.,") for p in PARTIR_RE.split(message)]
+    trozos = [p for p in trozos if p]
+    if not 2 <= len(trozos) <= MAX_PARTES:
+        return [message]
+    cats = rf.catalogs()
+    data_max = date.fromisoformat(rf.rango()["max"])
+    t = _corregir_meses(norm(message))
+    # Un ajuste de la tabla anterior con varias instrucciones es un solo pedido
+    tabla = context.get("_tabla")
+    if tabla and _hay_ajuste(_leer_ajuste(t, tabla)) and not find_entities(t, cats) and not detect_group(t, {}):
+        return [message]
+    if not all(_parece_consulta(_corregir_meses(norm(p)), cats, data_max) for p in trozos):
+        return [message]
+    return trozos
+
+
+def _answer_una(message: str, context: dict | None) -> dict:
     """Entiende la pregunta (con la IA local si está activa; si no, por reglas) y responde con datos."""
     t = _corregir_meses(norm(message))
     context = {k: v for k, v in (context or {}).items() if v}
@@ -449,6 +508,7 @@ def _recordar(out: dict, message: str, context: dict, plan: dict | None = None) 
     a = out.get("answer") or {}
     completa = out.pop("_tabla_completa", None)
     es_ajuste = out.pop("_ajuste", False)
+    es_panorama = out.pop("_panorama", False)
     ctx = out.get("context")
     if not isinstance(ctx, dict):
         return out
@@ -482,7 +542,7 @@ def _recordar(out: dict, message: str, context: dict, plan: dict | None = None) 
         # ya trae un ajuste de columnas u orden
         # ("menos" no pide orden si en esta consulta se usó para excluir: "todo menos cerezas")
         ajuste = _leer_ajuste(norm(message), tabla, consulta_nueva=True,
-                              menos_excluye=any(k.startswith("!") for k in ctx)) if completa else {}
+                              menos_excluye=any(k.startswith("!") for k in ctx)) if completa and not es_panorama else {}
         if ajuste.get("filtro") and not _filtrar(tabla["rows"], tabla["columns"], ajuste["filtro"]):
             a["points"] = [*a.get("points", []), f"Ninguna fila tiene {_condicion(ajuste['filtro'])}: "
                                                  "la tabla va completa."]
@@ -514,7 +574,7 @@ def _recordar(out: dict, message: str, context: dict, plan: dict | None = None) 
     if plan and ia.redaccion_activa() and not con_condicion:
         # En vivo: las cifras y la tabla se entregan ya; el texto llega después, a medida que se escribe
         ia.emitir("datos", respuesta={"answer": {k: v for k, v in a.items() if k != "lead"}, "table": out.get("table")})
-        texto = ia.redactar(plan, datos)
+        texto = ia.comentar(plan, datos) if es_panorama else ia.redactar(plan, datos)
         if texto and cifras_ok(texto, datos) and not _afirma_de_mas(texto, datos, norm(message)):
             a["lead"] = texto
             out["text"] = _to_text(a)
@@ -776,6 +836,13 @@ def _leer_ajuste(t: str, tabla, consulta_nueva: bool = False, menos_excluye: boo
         ajuste["sentido"] = "asc"  # "los que menos entregaron"
     if consulta_nueva and not (ajuste.get("sentido") or ORDEN_RE.search(t)):
         ajuste.pop("orden", None)
+    # "¿cuál tiene más kilos por bin?": preguntar por el mayor o el menor de una columna calculada
+    # es pedir la tabla ordenada por ella
+    if consulta_nueva and "orden" not in ajuste:
+        calculada = next((col for _, _, col in _menciones(t, columns) if col in ocultas), None)
+        if calculada and re.search(r"\b(mas|mayor(es)?|mejor(es)?|menos|menor(es)?|peor(es)?)\b", t):
+            ajuste["orden"] = calculada
+            ajuste.setdefault("sentido", "desc" if re.search(r"\b(mas|mayor(es)?|mejor(es)?)\b", t) else "asc")
 
     top = TOP_RE.search(t)
     if top and not consulta_nueva:  # en una consulta nueva el top ya se aplicó al consultar
@@ -1090,6 +1157,10 @@ def _answer_reglas(t: str, context: dict, cats: dict, data_max: date) -> dict:
         if _hay_ajuste(ajuste):
             return _ajustar(context, ajuste)
 
+    # Pregunta abierta ("¿cómo viene la temporada?"): el panorama con los filtros que haya
+    if PANORAMA_RE.search(t) and not detect_group(t, entities) and not COMPARE_RE.search(t):
+        return _panorama(filters)
+
     # Saludo / ayuda
     if re.search(r"^(hola|buenas|buenos dias|buenas tardes|hey)\b|\bayuda\b|\bque puedes\b|\bque sabes\b|\bcomo funciona", t) \
             and not dates and not entities:
@@ -1215,6 +1286,108 @@ def _totales(filters: dict, group: str | None, limit: int = 50) -> dict:
         "suggestions": _suggestions(group, filters),
     }, filters, table)
     out["_tabla_completa"] = _con_calculadas({**completa, "tiempo": group in rf.TIME_GROUPS})
+    return out
+
+
+# ---------- panorama: preguntas abiertas ("¿cómo viene la temporada?") ----------
+
+PANORAMA_RE = re.compile(
+    r"\b(panorama|resumen general|vision general|balance general|como (viene|vienen|va|van|vamos|anda|andamos|estamos)"
+    r"|que tal (va|viene|vamos|estuvo|anduvo|van)|algo (raro|llamativo|destacable|especial|relevante|importante)"
+    r"|novedades|lo mas (importante|relevante|destacado))\b")
+
+
+def _panorama(filters: dict) -> dict:
+    """Una pregunta abierta no pide una cifra: pide lo relevante. Aquí se arma un paquete fijo de
+    consultas (totales, tendencia reciente, principales y día más alto) y el modelo lo comenta.
+    Todas las cifras y variaciones salen calculadas de aquí."""
+    s = rf.resumen(filters)
+    chips = _filter_chips(filters)
+    if not s["bins"]:
+        return _reply({"title": "Sin resultados", "lead": "No encontré recepciones con estos filtros.", "filters": chips,
+                       "suggestions": [{"label": "Quitar filtros", "question": "sin filtros, resumen"}]}, filters)
+
+    kilos, dias = s["kilos"] or 0, s["dias"] or 0
+    periodo = f"{fmt_date(s['desde'])} al {fmt_date(s['hasta'])}"
+    stats = [
+        {"label": "Kilos", "value": f"{fmt_int(kilos)} kg"},
+        {"label": "Bins", "value": fmt_int(s["bins"])},
+        {"label": "Planillas", "value": fmt_int(s["planillas"])},
+        {"label": "Días con recepción", "value": fmt_int(dias)},
+    ]
+    details = [{"label": "Período con datos", "value": periodo}]
+    if dias:
+        details.append({"label": "Promedio por día con recepción", "value": f"{fmt_int(kilos / dias)} kg"})
+    points = []
+
+    # Tendencia: los últimos 7 días del período contra los 7 anteriores; en períodos cortos,
+    # el período completo contra el anterior del mismo largo
+    desde, hasta = date.fromisoformat(s["desde"][:10]), date.fromisoformat(s["hasta"][:10])
+    largo = (hasta - desde).days + 1
+
+    def tramo(a: date, b: date) -> float:
+        return rf.resumen({**filters, "desde": a.isoformat(), "hasta": b.isoformat()})["kilos"] or 0
+
+    sin_fechas = {k: v for k, v in filters.items() if k not in ("desde", "hasta")}
+    if largo >= 14:
+        actual = tramo(hasta - timedelta(days=6), hasta)
+        previo = tramo(hasta - timedelta(days=13), hasta - timedelta(days=7))
+        nombre_a, nombre_b = "los últimos 7 días", "los 7 días anteriores"
+        etiqueta = f"Últimos 7 días ({fmt_date((hasta - timedelta(days=6)).isoformat())} al {fmt_date(hasta.isoformat())})"
+    elif filters.get("desde") and filters.get("hasta"):
+        actual = kilos
+        b = desde - timedelta(days=1)
+        a = b - timedelta(days=largo - 1)
+        previo = rf.resumen({**sin_fechas, "desde": a.isoformat(), "hasta": b.isoformat()})["kilos"] or 0
+        nombre_a, nombre_b = "este período", f"el período anterior ({fmt_date(a.isoformat())} al {fmt_date(b.isoformat())})"
+        etiqueta = "Este período"
+    else:
+        actual = previo = None
+    if actual is not None:
+        details.append({"label": etiqueta, "value": f"{fmt_int(actual)} kg"})
+        details.append({"label": nombre_b[0].upper() + nombre_b[1:], "value": f"{fmt_int(previo)} kg"})
+        v = _var(actual, previo)
+        if v is None:
+            points.append(f"En {nombre_b} no hubo recepción.")
+        elif v == 0:
+            points.append(f"En {nombre_a} se recibió lo mismo que en {nombre_b}.")
+        else:
+            points.append(f"En {nombre_a} se recibieron {fmt_int(actual)} kg: {_pct(abs(v))} "
+                          f"{'más' if v > 0 else 'menos'} que en {nombre_b} ({fmt_int(previo)} kg).")
+
+    # Quiénes pesan más: los dos primeros desgloses que no estén ya fijados por un filtro
+    completa = None
+    grupos = [g for g in ("Especie", "Productor", "Variedad", "Facilitie")
+              if not isinstance(filters.get(rf.GROUP_COLUMNS[g][0]), str)][:2]
+    for g in grupos:
+        tabla = rf.agrupado(g, filters, MAX_FILAS_TABLA)
+        if not tabla["rows"]:
+            continue
+        if completa is None:
+            completa = (g, tabla)
+        singular, plural = GROUP_NAMES[g]
+        primeros = [f"{r[0]} con {fmt_int(r[4])} kg ({_pct(r[5])})" for r in tabla["rows"][:3]]
+        points.append(f"{'Principales ' + plural if len(primeros) > 1 else singular.capitalize()}: "
+                      + _lista(primeros) + ".")
+
+    por_dia = rf.agrupado("Fecha", filters, MAX_FILAS_TABLA)
+    if len(por_dia["rows"]) > 1:
+        mayor = max(por_dia["rows"], key=lambda r: r[4] or 0)
+        points.append(f"Día de mayor recepción: {mayor[0]}, con {fmt_int(mayor[4])} kg.")
+
+    opciones = [g for g in ("Productor", "Especie", "Variedad", "Fecha") if not completa or g != completa[0]][:3]
+    out = _reply({
+        "title": "Panorama de la recepción",
+        "lead": f"Se recibieron {fmt_int(kilos)} kg en {fmt_int(dias)} {'días' if dias != 1 else 'día'} con recepción.",
+        "stats": stats,
+        "details": details,
+        "points": points,
+        "filters": chips or [f"Todo el registro ({periodo})"],
+        "suggestions": [{"label": f"Por {GROUP_NAMES[g][0]}", "question": f"por {GROUP_NAMES[g][0]}"} for g in opciones],
+    }, filters, {**completa[1], "rows": completa[1]["rows"][:50]} if completa else None)
+    if completa:
+        out["_tabla_completa"] = _con_calculadas({**completa[1], "tiempo": False})
+    out["_panorama"] = True
     return out
 
 
@@ -1616,6 +1789,12 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
     # Si el usuario pide volver a una consulta anterior, el modelo repite sus filtros a propósito
     if not VOLVER_RE.search(t):
         _sin_copias(own, context, t)
+        # Tampoco vale un filtro que la pregunta no nombra con ninguna de sus palabras: el modelo a veces
+        # agrega una planta o un productor por su cuenta
+        for col in [c for c in own if c in rf.CATALOG_COLUMNS and c != "NombreTemporada" and isinstance(own[c], str)]:
+            if not _mencionado(own[col], t):
+                log.info("Filtro descartado (la pregunta no lo nombra): %s = %s", col, own[col])
+                own.pop(col)
     # Varios valores de un campo ("cerezas y ciruelas") y exclusiones ("todo menos cerezas") se leen
     # del texto: el modelo anota uno solo
     if intent != "comparar" and not COMPARE_RE.search(t):
@@ -1687,6 +1866,20 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
     elif (_hay_ajuste(escrito) and not own and not detect_group(t, {})
           and intent not in ("comparar", "planilla", "ultima_planilla")):
         return _ajustar(context, escrito)
+
+    # Pregunta abierta ("¿cómo viene la temporada?", "¿algo llamativo esta semana?"): no pide una cifra
+    # sino lo relevante. Lo marca el modelo o la forma de la pregunta
+    # (si además anotó un desglose y la pregunta no tiene forma de abierta, es un desglose: "kilos mes a mes")
+    if intent == "panorama" and group and not PANORAMA_RE.search(t):
+        intent = "ranking"
+    if intent == "panorama" or (PANORAMA_RE.search(t) and not group and not detect_group(t, {})
+                                and intent in ("resumen", "ayuda", "otro", "aclarar", "conversar")):
+        filters = {} if reset else {k: v for k, v in context.items() if not k.startswith("_")}
+        if "desde" in own or "hasta" in own:
+            filters.pop("desde", None)
+            filters.pop("hasta", None)
+        _fusionar(filters, own)
+        return _panorama(filters)
 
     # Saludos, "¿qué puedes hacer?" y preguntas fuera de alcance: los redacta la IA a partir de la
     # lista fija de capacidades; si no puede, queda el texto de plantilla

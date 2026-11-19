@@ -97,7 +97,11 @@ La respuesta llega por partes (`POST /api/chat/stream`, eventos SSE): primero en
 
 Bajo la última respuesta hay dos botones: "Editar pregunta" (al enviar, la corrección reemplaza a la pregunta anterior y a su respuesta) y "Regenerar". Funcionan solo sobre el último intercambio: el chat guarda los filtros que había antes de esa pregunta (`lastTurn`).
 
-Las instrucciones del modelo deben quedar bajo 11.000 caracteres: sobre eso el contexto sube de 6144 a 8192 tokens y el modelo puede no caber en la tarjeta de video. Hoy miden cerca de 10.200 con el catálogo actual; si crece la lista de productores o variedades, hay que recortar texto.
+Un mensaje puede traer varias consultas ("kilos de cerezas en diciembre y además el top 5 de transportistas", "kilos por especie; kilos por productor"). `_partir` en `chat.py` lo separa solo con separadores fuertes ("y además", "también", punto y coma, dos preguntas seguidas) y solo si cada trozo se entiende como consulta; hasta 3. Cada una se responde en orden, con su propio paso por el modelo, así que el tiempo se multiplica. La respuesta de `/api/chat` es la última, con las anteriores en `antes`; en vivo, cada una cierra con un evento `parte`.
+
+Las preguntas abiertas ("¿cómo viene la temporada?", "¿algo llamativo esta semana?") usan la intención `panorama`: `_panorama` arma un paquete fijo de consultas (totales, últimos 7 días contra los 7 anteriores, principales especies y productores, día de mayor recepción) y el modelo lo comenta. Las variaciones las calcula el código.
+
+Las instrucciones del modelo deben quedar bajo 11.000 caracteres: sobre eso el contexto sube de 6144 a 8192 tokens y el modelo puede no caber en la tarjeta de video. Hoy miden cerca de 10.400 con el catálogo actual; si crece la lista de productores o variedades, hay que recortar texto.
 
 Para apagar la IA o cambiar de modelo, crear `~/pwa-ai/.env` con `IA_MODO=reglas` u `OLLAMA_MODELO=otro-modelo` y volver a levantar. En los logs del backend queda cada consulta interpretada y cuánto demoró.
 
@@ -125,6 +129,10 @@ python eval/test_ajuste.py
 
 ```bash
 python eval/test_etapa2.py
+```
+
+```bash
+python eval/test_etapa4.py
 ```
 
 La respuesta en vivo se prueba con el modelo real (necesita el túnel):

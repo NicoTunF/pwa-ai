@@ -77,8 +77,10 @@ def _resumen(filters):
     llamadas.append(("resumen", dict(filters)))
     # Cifras distintas según los filtros, para que una comparación no dé "lo mismo"
     k = 1_000_000 + 1000 * (sum(map(ord, json.dumps(filters, sort_keys=True, default=str))) % 900)
-    return {"planillas": 120, "bins": 3400, "envases": 51000, "kilos": k, "desde": RANGO["min"],
-            "hasta": RANGO["max"], "dias": 40}
+    # Igual que la base real, el período con datos queda dentro de las fechas pedidas
+    return {"planillas": 120, "bins": 3400, "envases": 51000, "kilos": k,
+            "desde": max(filters.get("desde") or RANGO["min"], RANGO["min"]),
+            "hasta": min(filters.get("hasta") or RANGO["max"], RANGO["max"]), "dias": 40}
 
 
 def _agrupado(group, filters, limit=50):
@@ -152,7 +154,8 @@ def fecha(token):
     lunes = hoy - timedelta(days=hoy.weekday())
     fijos = {"@hoy": hoy, "@ayer": hoy - timedelta(days=1), "@lunes": lunes,
              "@lunes_pasado": lunes - timedelta(days=7), "@domingo_pasado": lunes - timedelta(days=1),
-             "@mes_ini": hoy.replace(day=1)}
+             "@mes_ini": hoy.replace(day=1),
+             "@mes_fin": (hoy.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)}
     if token in fijos:
         return fijos[token].isoformat()
     _, mes, extremo = token.split(":")
@@ -201,8 +204,9 @@ def revisar(espera: dict, r: dict) -> list[str]:
             fallas.append(f"filtros {resumenes[:1] or 'sin consulta'} (esperaba {f})")
     if "agrupado" in espera:
         e = espera["agrupado"]
-        f = filtros(e.get("filtros", {}))
-        ok = [c for c in agrupados if c[1] == e["grupo"] and c[2] == f]
+        # Sin "filtros" en lo esperado, basta con que se haya desglosado por ese grupo
+        f = filtros(e["filtros"]) if "filtros" in e else None
+        ok = [c for c in agrupados if c[1] == e["grupo"] and (f is None or c[2] == f)]
         if not ok:
             visto = [(c[1], c[2]) for c in agrupados] or resumenes[:1] or "sin consulta"
             fallas.append(f"desglose {visto} (esperaba {e['grupo']} con {f})")
@@ -224,6 +228,10 @@ def revisar(espera: dict, r: dict) -> list[str]:
         fallas.append("no hizo una contrapregunta")
     if espera.get("contrapregunta") is False and r["pendiente"]:
         fallas.append("hizo una contrapregunta en vez de responder")
+    if "titulo" in espera and espera["titulo"] not in (r["titulo"] or ""):
+        fallas.append(f"título «{r['titulo']}» (esperaba «{espera['titulo']}»)")
+    if "respuestas" in espera and r["respuestas"] != espera["respuestas"]:
+        fallas.append(f"{r['respuestas']} respuestas (esperaba {espera['respuestas']})")
     if espera.get("sin_consulta") and r["llamadas"]:
         fallas.append(f"consultó la base: {r['llamadas'][:1]}")
     tabla = r["tabla"]
@@ -266,6 +274,7 @@ def correr(caso: dict) -> dict:
         "tabla": {"columns": tabla["columns"], "rows": tabla["rows"]} if tabla else None,
         "titulo": (out.get("answer") or {}).get("title"),
         "pendiente": bool(context.get("_pendiente")),
+        "respuestas": 1 + len(out.get("antes") or []),
         "texto": (out.get("text") or "")[:300],
         "escritos": list(escritos),
         "ms": ms,
