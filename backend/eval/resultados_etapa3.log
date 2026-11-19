@@ -1,0 +1,113 @@
+ok    b01     5.2s  ¿Cuántos kilos se recibieron en total?
+ok    b02     6.0s  ¿Cuántos kilos de cerezas se recibieron en diciembre?
+ok    b03     6.0s  kilos de ciruelas en enero
+ok    b04     6.2s  Productores con más kilos esta temporada
+ok    b05     5.3s  Kilos por variedad de ciruelas
+ok    b06     5.1s  top 5 transportistas
+ok    b07     5.4s  ¿qué se recibió ayer?
+ok    b08     5.7s  recepción de hoy
+ok    b09     5.9s  kilos de esta semana
+ok    b10     6.3s  ¿cuánto se recibió la semana pasada?
+ok    b11     5.9s  kilos por especie este mes
+ok    b12     6.4s  Dame los facilities entre 19-10-2026 y 18-11-2026
+ok    b13     6.1s  kilos día a día de cerezas en diciembre
+ok    b14     5.5s  kilos por semana de la planta tuniche
+ok    b15     5.1s  kilos recibidos mes a mes
+ok    b16     5.5s  ¿cuánto entregó santa rosa?
+ok    b17     5.6s  kilos del grupo santa rosa
+ok    b18     5.6s  kilos recibidos en puquillay por especie
+ok    b19     5.3s  ¿cuántos bins recibió la planta persica?
+ok    b20     5.6s  muéstrame el detalle de la planilla número 2726
+ok    b21     5.2s  ¿cuál fue la última recepción registrada?
+ok    b22     9.9s  compara cerezas con ciruelas
+ok    b23    11.3s  noviembre versus octubre
+ok    b24    10.7s  compara tuniche y puquillay por especie
+ok    b25    12.9s  compara cerezas y ciruelas en diciembre
+ok    b26     5.7s  hola, buenas tardes
+ok    b27     5.8s  ¿en qué me puedes ayudar?
+ok    b28     5.8s  ¿de dónde sacas los datos?
+ok    b29     5.9s  ¿a qué precio se vendieron las cerezas?
+ok    b30     5.8s  ¿cuándo me pagan la liquidación?
+ok    b31     5.8s  ¿quién ganó el partido de anoche?
+ok    b32     5.9s  compara
+ok    b33     5.1s  muéstrame la planilla
+ok    b34     5.3s  kilos de lapins
+ok    b35     6.4s  cuántos kilos de santina recibió tuniche en diciembre
+ok    b36     5.5s  kilos que trajo el transportista hernan trujillo
+ok    b37     5.4s  kilos del lote T00137
+ok    b38     5.9s  kilos de la semana 46
+ok    b39     5.3s  kilos del huerto la granja
+ok    b40     5.6s  kilos de la temporada pasada
+ok    b41     5.6s  kilos recibidos desde el 01-10-2026
+ok    b42     5.3s  kilos por huerto de nectarines
+ok    b43     5.5s  ¿qué variedad de cerezas se recibió más?
+ok    b44     5.3s  los 3 mayores productores de duraznos
+ok    b45     5.2s  kilos por csg
+ok    b46    10.1s  kilos por lote de damascos
+ok    b47     8.5s  kilos de cada grupo productor
+ok    b48     5.3s  cuantos kilos de serezas en disiembre
+ok    b49     0.0s  kilos de cerezas en diciembre → ¿y por variedad?
+ok    b50     6.0s  kilos de cerezas en diciembre → ¿y en enero?
+ok    b51     6.0s  kilos por variedad → ahora solo cerezas
+ok    b52     5.4s  kilos de cerezas en diciembre → ¿qué productor entregó más esta temporada?
+ok    b53     5.6s  kilos por variedad de cerezas → ¿cuál fue el segundo?
+ok    b54     5.3s  kilos de cerezas en diciembre → ¿cuánto es eso en toneladas?
+ok    b55     5.2s  kilos de cerezas en diciembre → sin filtros, ¿cuántos kilos en total?
+ok    b56    13.9s  compara cerezas con ciruelas → ¿y eso por variedad?
+ok    b57     6.2s  kilos por productor → solo las de tuniche
+ok    b58    10.0s  compara → cerezas y ciruelas
+ok    b59     0.0s  kilos de cerezas en diciembre → ¿qué puedes hacer? → ¿y por variedad?
+ok    b60     6.1s  kilos por transportista en noviembre → ¿y de dónde sale ese número?
+ok    a01     6.0s  kilos por variedad de cerezas → muéstrame solo los kilos y los bins
+ok    a02     6.1s  kilos por variedad de cerezas → quita los envases
+ok    a03     6.3s  kilos por variedad de cerezas → sin el porcentaje ni las planillas
+ok    a04     6.2s  kilos por variedad de cerezas → ordénala de menor a mayor
+ok    a05     6.2s  kilos por variedad de cerezas → ordena la tabla por bins
+ok    a06     6.1s  kilos por variedad de cerezas → déjame solo los 5 primeros
+ok    a07     6.2s  kilos por variedad de cerezas → solo kilos → ahora ordénala alfabéticamente
+ok    a08     5.3s  kilos por variedad de cerezas → solo kilos y bins → vuelve a mostrar todas las columnas
+ok    a09     6.0s  kilos por productor → dame la misma tabla pero solo con kilos y porcentaje
+ok    a10     6.3s  compara cerezas con ciruelas por variedad → quita la columna de variación
+ok    a11     5.3s  dame una tabla por variedad solo con kilos y bins
+ok    a12     6.2s  kilos por variedad de cerezas → solo las lapins
+ok    a13     6.2s  kilos por variedad → ¿quién está en el puesto 20?
+FALLA a14     6.6s  kilos de cerezas en diciembre → kilos de ciruelas en enero → kilos por productor esta temporada → vuelve a la primera consulta  ← REGRESIÓN
+        filtros [{'NombreTemporada': '2026-2027', 'desde': '2025-12-01', 'hasta': '2025-12-31', 'Especie': 'CEREZAS'}] (esperaba {'Especie': 'CEREZAS', 'desde': '2025-12-01', 'hasta': '2025-12-31'})
+        plan: {"intencion": "resumen", "desde": "2025-12-01", "hasta": "2025-12-31", "especie": "CEREZAS", "usa_filtros_anteriores": true, "columnas": ["Kilos", "Bins", "Planillas", "Envases"]}
+ok    a15     6.1s  kilos por transportista → ordénala por planillas y deja solo los 10 primeros
+ok    a16     6.1s  kilos por variedad de cerezas → ordénala por kilos de menor a mayor y deja solo la columna de kilos
+ok    a17     5.4s  ¿qué transportistas trajeron menos kilos?
+ok    a18     5.9s  kilos por variedad → solo kilos y bins → ¿y solo de cerezas?
+ok    a19     5.4s  kilos por variedad → ¿cuántos kilos tuvo la variedad boreal?
+ok    a20     0.0s  kilos por variedad de cerezas → tabla completa
+ok    a21     5.9s  kilos por productor esta temporada → kilos por transportista → vuelve a la primera consulta
+ok    a22     6.4s  kilos de cerezas en diciembre → kilos por variedad de ciruelas → repite la primera pregunta
+ok    c01     6.2s  kilos de cerezas y ciruelas en diciembre
+ok    c02     5.6s  kilos por variedad de cerezas y ciruelas
+ok    c03     5.2s  ¿cuántos kilos se recibieron de todo menos cerezas?
+ok    c04     5.3s  kilos por especie sin contar tuniche
+ok    c05     5.9s  kilos de tuniche y puquillay por especie
+ok    c06     5.4s  transportistas con más de 20 toneladas
+ok    c07     6.0s  kilos por variedad → solo las que tienen más de 10.000 kilos
+ok    c08     5.9s  kilos por transportista → deja los que tienen menos de 5 planillas
+ok    c09     6.3s  kilos por variedad de cerezas → agrega los kilos por bin
+ok    c10     6.0s  kilos por variedad → ordénala por kilos por bin
+ok    c11     5.5s  ¿cuántos kilos por bin se recibieron de cerezas?
+ok    c12     5.8s  kilos por variedad → ¿cuál es el promedio por variedad?
+ok    c13     5.9s  kilos de santa rosa y libertad
+ok    c14     5.8s  kilos de cerezas → ahora todo menos cerezas
+ok    c15     5.5s  variedades de cerezas con menos de 5 toneladas
+ok    c16     5.3s  kilos por variedad → solo las que tienen más de 10.000 kilos → muéstrame todas las filas
+ok    c17     6.5s  productores con al menos 3 planillas esta temporada
+ok    c18     5.7s  kilos de cerezas, ciruelas y duraznos por planta
+ok    c19     5.8s  kilos por productor excepto santa rosa
+ok    c20     6.2s  kilos por variedad → agrega los kilos por planilla y quita los envases
+ok    c21     6.1s  kilos por variedad de cerezas → ¿cuál tiene más kilos por bin?
+ok    c22     6.0s  ¿cuál es el promedio de kilos por planilla en diciembre?
+
+Etapa 0: 60/60 correctos (100%)
+Etapa 1: 21/22 correctos (95%)
+Etapa 2: 22/22 correctos (100%)
+Último turno de cada caso: mediana 5.9s, máximo 13.9s
+Contra «etapa2»: 1 regresiones ['a14'], 0 mejoras []
+Guardado en C:\Claude\IA productores\PWA-AI\backend\eval\resultados\etapa3.json

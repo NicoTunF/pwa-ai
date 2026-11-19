@@ -508,7 +508,10 @@ def _recordar(out: dict, message: str, context: dict, plan: dict | None = None) 
         ctx["_tabla"] = tabla
 
     datos = _datos(out)
-    if plan and ia.redaccion_activa():
+    # Con una condición sobre las filas, las cifras destacadas siguen siendo las del total y el modelo
+    # las atribuye a las filas filtradas: ahí se deja la frase de plantilla ("8 de 31 tienen más de…")
+    con_condicion = bool(((ctx.get("_tabla") or {}).get("vista") or {}).get("filtro")) and bool(out.get("table"))
+    if plan and ia.redaccion_activa() and not con_condicion:
         # En vivo: las cifras y la tabla se entregan ya; el texto llega después, a medida que se escribe
         ia.emitir("datos", respuesta={"answer": {k: v for k, v in a.items() if k != "lead"}, "table": out.get("table")})
         texto = ia.redactar(plan, datos)
@@ -1470,9 +1473,16 @@ def _plan_filters(src, cats: dict) -> dict:
     if hasta:
         f["hasta"] = hasta
     for campo, col in PLAN_COLUMNS.items():
-        value = _resolve(src.get(campo), cats.get(col))
+        crudo = src.get(campo)
+        value = _resolve(crudo, cats.get(col))
         if value:
             f[col] = value
+        elif isinstance(crudo, str) and re.search(r"[;,]", crudo):
+            # El modelo a veces anota varios valores juntos ("CEREZAS; CIRUELAS")
+            varios = [v for v in (_resolve(parte, cats.get(col)) for parte in re.split(r"[;,]", crudo)) if v]
+            varios = list(dict.fromkeys(varios))
+            if varios:
+                f[col] = varios[0] if len(varios) == 1 else varios
     lote = src.get("lote")
     if isinstance(lote, str) and re.fullmatch(r"[A-Za-z]{0,2}\d{3,}", lote.strip()):
         f["Lote"] = lote.strip().upper()
@@ -1487,6 +1497,8 @@ DUDA_RE = re.compile(r"\b(de donde (sale|sacas|salio|viene)|(ese|esa|eso|esos|es
 # Palabras con las que una pregunta nombra una fecha o un período
 FECHA_RE = re.compile(r"\d{1,2}[-/.]\d{1,2}|\b20\d{2}\b|\b(hoy|ayer|anteayer|semanas?|mes|meses|ano|anos|dias?|quincena|fechas?|trimestre|semestre"
                       r"|ultim\w+|pasad\w+|recient\w+|actual|" + "|".join(MONTHS) + r")\b")
+VOLVER_A_RE = re.compile(r"\b(vuelve a|volver a|volvamos a|repite|repiteme)\b.*\b(consulta|pregunta|lo de|la de|el de)\b"
+                         r"|\b(primera|segunda|tercera) (consulta|pregunta)\b")
 VOLVER_RE = re.compile(r"\b(vuelve|volver|volvamos|repite|repiteme|otra vez|de nuevo|de antes|como antes"
                        r"|(primera|segunda|tercera|anterior) (consulta|pregunta)|(consulta|pregunta) (anterior|inicial|de antes))\b")
 pregunta_nueva_re = re.compile(r"\b(sin filtros?|limpia\w*|todo el registro|todas las fechas|desde cero|en general)\b")
@@ -1645,6 +1657,9 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
             own.pop("desde", None)
             own.pop("hasta", None)
             own.update({k: v for k, v in zip(("desde", "hasta"), dates) if v})
+    # Volver a una consulta anterior es siempre una pregunta nueva: no arrastra los filtros de la última
+    if VOLVER_A_RE.search(t):
+        reset = True
     # 2) "¿y en enero?", "ahora solo cerezas": por cómo empieza, continúa la pregunta anterior
     if reset and not pregunta_nueva_re.search(t) and re.match(r"(y|ahora|solo|pero|tambien|entonces)\b", t):
         reset = False
