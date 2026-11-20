@@ -1,132 +1,2838 @@
 [
- {"id": "b01", "etapa": 0, "turnos": ["¿Cuántos kilos se recibieron en total?"], "espera": {"motor": "ia", "resumen": {}}},
- {"id": "b02", "etapa": 0, "turnos": ["¿Cuántos kilos de cerezas se recibieron en diciembre?"], "espera": {"motor": "ia", "intencion": "resumen", "resumen": {"Especie": "CEREZAS", "desde": "@mes:12:ini", "hasta": "@mes:12:fin"}}},
- {"id": "b03", "etapa": 0, "turnos": ["kilos de ciruelas en enero"], "espera": {"motor": "ia", "resumen": {"Especie": "CIRUELAS", "desde": "@mes:1:ini", "hasta": "@mes:1:fin"}}},
- {"id": "b04", "etapa": 0, "turnos": ["Productores con más kilos esta temporada"], "espera": {"motor": "ia", "agrupado": {"grupo": "Productor", "filtros": {"NombreTemporada": "2026-2027"}}}},
- {"id": "b05", "etapa": 0, "turnos": ["Kilos por variedad de ciruelas"], "espera": {"motor": "ia", "agrupado": {"grupo": "Variedad", "filtros": {"Especie": "CIRUELAS"}}}},
- {"id": "b06", "etapa": 0, "turnos": ["top 5 transportistas"], "espera": {"motor": "ia", "agrupado": {"grupo": "Transportista", "filtros": {}, "top": 5}}},
- {"id": "b07", "etapa": 0, "turnos": ["¿qué se recibió ayer?"], "espera": {"motor": "ia", "resumen": {"desde": "@ayer", "hasta": "@ayer"}}},
- {"id": "b08", "etapa": 0, "turnos": ["recepción de hoy"], "espera": {"motor": "ia", "resumen": {"desde": "@hoy", "hasta": "@hoy"}}},
- {"id": "b09", "etapa": 0, "turnos": ["kilos de esta semana"], "espera": {"motor": "ia", "resumen": {"desde": "@lunes", "hasta": "@hoy"}}},
- {"id": "b10", "etapa": 0, "turnos": ["¿cuánto se recibió la semana pasada?"], "espera": {"motor": "ia", "resumen": {"desde": "@lunes_pasado", "hasta": "@domingo_pasado"}}},
- {"id": "b11", "etapa": 0, "turnos": ["kilos por especie este mes"], "espera": {"motor": "ia", "alguna": [{"agrupado": {"grupo": "Especie", "filtros": {"desde": "@mes_ini", "hasta": "@hoy"}}}, {"agrupado": {"grupo": "Especie", "filtros": {"desde": "@mes_ini", "hasta": "@mes_fin"}}}]}},
- {"id": "b12", "etapa": 0, "turnos": ["Dame los facilities entre 19-10-2026 y 18-11-2026"], "espera": {"motor": "ia", "agrupado": {"grupo": "Facilitie", "filtros": {"desde": "2026-10-19", "hasta": "2026-11-18"}}}},
- {"id": "b13", "etapa": 0, "turnos": ["kilos día a día de cerezas en diciembre"], "espera": {"motor": "ia", "agrupado": {"grupo": "Fecha", "filtros": {"Especie": "CEREZAS", "desde": "@mes:12:ini", "hasta": "@mes:12:fin"}}}},
- {"id": "b14", "etapa": 0, "turnos": ["kilos por semana de la planta tuniche"], "espera": {"motor": "ia", "agrupado": {"grupo": "Semana", "filtros": {"Facilitie": "CENTRAL FRUTICOLA TUNICHE"}}}},
- {"id": "b15", "etapa": 0, "turnos": ["kilos recibidos mes a mes"], "espera": {"motor": "ia", "agrupado": {"grupo": "Mes", "filtros": {}}}},
- {"id": "b16", "etapa": 0, "turnos": ["¿cuánto entregó santa rosa?"], "espera": {"motor": "ia", "resumen": {"Productor": "SOCIEDAD AGRICOLA SANTA ROSA SPA"}}},
- {"id": "b17", "etapa": 0, "turnos": ["kilos del grupo santa rosa"], "espera": {"motor": "ia", "resumen": {"NombreGrupoProductor": "TUNICHE SANTA ROSA"}}},
- {"id": "b18", "etapa": 0, "turnos": ["kilos recibidos en puquillay por especie"], "espera": {"motor": "ia", "agrupado": {"grupo": "Especie", "filtros": {"Facilitie": "CENTRAL FRUTICOLA PUQUILLAY"}}}},
- {"id": "b19", "etapa": 0, "turnos": ["¿cuántos bins recibió la planta persica?"], "espera": {"motor": "ia", "resumen": {"Facilitie": "PACKING PERSICA"}}},
- {"id": "b20", "etapa": 0, "turnos": ["muéstrame el detalle de la planilla número 2726"], "espera": {"motor": "ia", "intencion": "planilla", "planilla": 2726}},
- {"id": "b21", "etapa": 0, "turnos": ["¿cuál fue la última recepción registrada?"], "espera": {"motor": "ia", "intencion": "ultima_planilla", "ultima_planilla": true}},
- {"id": "b22", "etapa": 0, "turnos": ["compara cerezas con ciruelas"], "espera": {"motor": "ia", "intencion": "comparar", "comparar": {"a": {"Especie": "CEREZAS"}, "b": {"Especie": "CIRUELAS"}}}},
- {"id": "b23", "etapa": 0, "turnos": ["noviembre versus octubre"], "espera": {"motor": "ia", "comparar": {"a": {"desde": "@mes:11:ini", "hasta": "@mes:11:fin"}, "b": {"desde": "@mes:10:ini", "hasta": "@mes:10:fin"}}}},
- {"id": "b24", "etapa": 0, "turnos": ["compara tuniche y puquillay por especie"], "espera": {"motor": "ia", "comparar": {"a": {"Facilitie": "CENTRAL FRUTICOLA TUNICHE"}, "b": {"Facilitie": "CENTRAL FRUTICOLA PUQUILLAY"}, "grupo": "Especie"}}},
- {"id": "b25", "etapa": 0, "turnos": ["compara cerezas y ciruelas en diciembre"], "espera": {"motor": "ia", "comparar": {"a": {"Especie": "CEREZAS", "desde": "@mes:12:ini", "hasta": "@mes:12:fin"}, "b": {"Especie": "CIRUELAS", "desde": "@mes:12:ini", "hasta": "@mes:12:fin"}}}},
- {"id": "b26", "etapa": 0, "turnos": ["hola, buenas tardes"], "espera": {"sin_consulta": true}},
- {"id": "b27", "etapa": 0, "turnos": ["¿en qué me puedes ayudar?"], "espera": {"motor": "ia", "intencion": "ayuda", "sin_consulta": true}},
- {"id": "b28", "etapa": 0, "turnos": ["¿de dónde sacas los datos?"], "espera": {"motor": "ia", "intencion": "ayuda", "sin_consulta": true}},
- {"id": "b29", "etapa": 0, "turnos": ["¿a qué precio se vendieron las cerezas?"], "espera": {"motor": "ia", "intencion": "otro", "sin_consulta": true}},
- {"id": "b30", "etapa": 0, "turnos": ["¿cuándo me pagan la liquidación?"], "espera": {"motor": "ia", "intencion": "otro", "sin_consulta": true}},
- {"id": "b31", "etapa": 0, "turnos": ["¿quién ganó el partido de anoche?"], "espera": {"motor": "ia", "intencion": "otro", "sin_consulta": true}},
- {"id": "b32", "etapa": 0, "turnos": ["compara"], "espera": {"motor": "ia", "contrapregunta": true, "sin_consulta": true}},
- {"id": "b33", "etapa": 0, "turnos": ["muéstrame la planilla"], "espera": {"motor": "ia", "contrapregunta": true, "sin_consulta": true}},
- {"id": "b34", "etapa": 0, "turnos": ["kilos de lapins"], "espera": {"motor": "ia", "resumen": {"Variedad": "LAPINS"}}},
- {"id": "b35", "etapa": 0, "turnos": ["cuántos kilos de santina recibió tuniche en diciembre"], "espera": {"motor": "ia", "resumen": {"Variedad": "SANTINA", "Facilitie": "CENTRAL FRUTICOLA TUNICHE", "desde": "@mes:12:ini", "hasta": "@mes:12:fin"}}},
- {"id": "b36", "etapa": 0, "turnos": ["kilos que trajo el transportista hernan trujillo"], "espera": {"motor": "ia", "resumen": {"Transportista": "HERNAN TRUJILLO"}}},
- {"id": "b37", "etapa": 0, "turnos": ["kilos del lote T00137"], "espera": {"motor": "ia", "resumen": {"Lote": "T00137"}}},
- {"id": "b38", "etapa": 0, "turnos": ["kilos de la semana 46"], "espera": {"motor": "ia", "resumen": {"Semana": 46}}},
- {"id": "b39", "etapa": 0, "turnos": ["kilos del huerto la granja"], "espera": {"motor": "ia", "resumen": {"NomPredio": "LA GRANJA"}}},
- {"id": "b40", "etapa": 0, "turnos": ["kilos de la temporada pasada"], "espera": {"motor": "ia", "resumen": {"NombreTemporada": "2025-2026"}}},
- {"id": "b41", "etapa": 0, "turnos": ["kilos recibidos desde el 01-10-2026"], "espera": {"motor": "ia", "resumen": {"desde": "2026-10-01"}}},
- {"id": "b42", "etapa": 0, "turnos": ["kilos por huerto de nectarines"], "espera": {"motor": "ia", "agrupado": {"grupo": "NomPredio", "filtros": {"Especie": "NECTARINES"}}}},
- {"id": "b43", "etapa": 0, "turnos": ["¿qué variedad de cerezas se recibió más?"], "espera": {"motor": "ia", "agrupado": {"grupo": "Variedad", "filtros": {"Especie": "CEREZAS"}}}},
- {"id": "b44", "etapa": 0, "turnos": ["los 3 mayores productores de duraznos"], "espera": {"motor": "ia", "agrupado": {"grupo": "Productor", "filtros": {"Especie": "DURAZNOS"}, "top": 3}}},
- {"id": "b45", "etapa": 0, "turnos": ["kilos por csg"], "espera": {"agrupado": {"grupo": "CSG", "filtros": {}}}},
- {"id": "b46", "etapa": 0, "turnos": ["kilos por lote de damascos"], "espera": {"motor": "ia", "agrupado": {"grupo": "Lote", "filtros": {"Especie": "DAMASCOS"}}}},
- {"id": "b47", "etapa": 0, "turnos": ["kilos de cada grupo productor"], "espera": {"motor": "ia", "agrupado": {"grupo": "GrupoProductor", "filtros": {}}}},
- {"id": "b48", "etapa": 0, "turnos": ["cuantos kilos de serezas en disiembre"], "espera": {"motor": "ia", "resumen": {"Especie": "CEREZAS", "desde": "@mes:12:ini", "hasta": "@mes:12:fin"}}},
- {"id": "b49", "etapa": 0, "turnos": ["kilos de cerezas en diciembre", "¿y por variedad?"], "espera": {"agrupado": {"grupo": "Variedad", "filtros": {"Especie": "CEREZAS", "desde": "@mes:12:ini", "hasta": "@mes:12:fin"}}}},
- {"id": "b50", "etapa": 0, "turnos": ["kilos de cerezas en diciembre", "¿y en enero?"], "espera": {"motor": "ia", "resumen": {"Especie": "CEREZAS", "desde": "@mes:1:ini", "hasta": "@mes:1:fin"}}},
- {"id": "b51", "etapa": 0, "turnos": ["kilos por variedad", "ahora solo cerezas"], "espera": {"motor": "ia", "resumen": {"Especie": "CEREZAS"}}},
- {"id": "b52", "etapa": 0, "turnos": ["kilos de cerezas en diciembre", "¿qué productor entregó más esta temporada?"], "espera": {"motor": "ia", "agrupado": {"grupo": "Productor", "filtros": {"NombreTemporada": "2026-2027"}}}},
- {"id": "b53", "etapa": 0, "turnos": ["kilos por variedad de cerezas", "¿cuál fue el segundo?"], "espera": {"motor": "ia", "intencion": "conversar", "sin_consulta": true}},
- {"id": "b54", "etapa": 0, "turnos": ["kilos de cerezas en diciembre", "¿cuánto es eso en toneladas?"], "espera": {"motor": "ia", "intencion": "conversar", "sin_consulta": true}},
- {"id": "b55", "etapa": 0, "turnos": ["kilos de cerezas en diciembre", "sin filtros, ¿cuántos kilos en total?"], "espera": {"resumen": {}}},
- {"id": "b56", "etapa": 0, "turnos": ["compara cerezas con ciruelas", "¿y eso por variedad?"], "espera": {"comparar": {"a": {"Especie": "CEREZAS"}, "b": {"Especie": "CIRUELAS"}, "grupo": "Variedad"}}},
- {"id": "b57", "etapa": 0, "turnos": ["kilos por productor", "solo las de tuniche"], "espera": {"motor": "ia", "resumen": {"Facilitie": "CENTRAL FRUTICOLA TUNICHE"}}},
- {"id": "b58", "etapa": 0, "turnos": ["compara", "cerezas y ciruelas"], "espera": {"motor": "ia", "comparar": {"a": {"Especie": "CEREZAS"}, "b": {"Especie": "CIRUELAS"}}}},
- {"id": "b59", "etapa": 0, "turnos": ["kilos de cerezas en diciembre", "¿qué puedes hacer?", "¿y por variedad?"], "espera": {"agrupado": {"grupo": "Variedad", "filtros": {"Especie": "CEREZAS", "desde": "@mes:12:ini", "hasta": "@mes:12:fin"}}}},
- {"id": "b60", "etapa": 0, "turnos": ["kilos por transportista en noviembre", "¿y de dónde sale ese número?"], "espera": {"motor": "ia", "contrapregunta": false, "sin_consulta": true}},
- {"id": "a01", "etapa": 1, "turnos": ["kilos por variedad de cerezas", "muéstrame solo los kilos y los bins"], "espera": {"sin_consulta": true, "columnas": ["Variedad", "Kilos", "Bins"]}},
- {"id": "a02", "etapa": 1, "turnos": ["kilos por variedad de cerezas", "quita los envases"], "espera": {"sin_consulta": true, "columnas": ["Variedad", "Planillas", "Bins", "Kilos", "% Kilos"]}},
- {"id": "a03", "etapa": 1, "turnos": ["kilos por variedad de cerezas", "sin el porcentaje ni las planillas"], "espera": {"sin_consulta": true, "columnas": ["Variedad", "Bins", "Envases", "Kilos"]}},
- {"id": "a04", "etapa": 1, "turnos": ["kilos por variedad de cerezas", "ordénala de menor a mayor"], "espera": {"sin_consulta": true, "orden": ["Variedad", "Kilos", "asc"]}},
- {"id": "a05", "etapa": 1, "turnos": ["kilos por variedad de cerezas", "ordena la tabla por bins"], "espera": {"sin_consulta": true, "orden": ["Variedad", "Bins", "desc"]}},
- {"id": "a06", "etapa": 1, "turnos": ["kilos por variedad de cerezas", "déjame solo los 5 primeros"], "espera": {"sin_consulta": true, "filas": 5}},
- {"id": "a07", "etapa": 1, "turnos": ["kilos por variedad de cerezas", "solo kilos", "ahora ordénala alfabéticamente"], "espera": {"sin_consulta": true, "columnas": ["Variedad", "Kilos"], "orden": ["Variedad", "@etiqueta", "asc"]}},
- {"id": "a08", "etapa": 1, "turnos": ["kilos por variedad de cerezas", "solo kilos y bins", "vuelve a mostrar todas las columnas"], "espera": {"sin_consulta": true, "columnas": ["Variedad", "Planillas", "Bins", "Envases", "Kilos", "% Kilos"]}},
- {"id": "a09", "etapa": 1, "turnos": ["kilos por productor", "dame la misma tabla pero solo con kilos y porcentaje"], "espera": {"sin_consulta": true, "columnas": ["Productor", "Kilos", "% Kilos"]}},
- {"id": "a10", "etapa": 1, "turnos": ["compara cerezas con ciruelas por variedad", "quita la columna de variación"], "espera": {"sin_consulta": true, "columnas": ["Variedad", "CEREZAS (kg)", "CIRUELAS (kg)", "Diferencia"]}},
- {"id": "a11", "etapa": 1, "turnos": ["dame una tabla por variedad solo con kilos y bins"], "espera": {"agrupado": {"grupo": "Variedad", "filtros": {}}, "columnas": ["Variedad", "Kilos", "Bins"]}},
- {"id": "a12", "etapa": 1, "turnos": ["kilos por variedad de cerezas", "solo las lapins"], "espera": {"resumen": {"Especie": "CEREZAS", "Variedad": "LAPINS"}}},
- {"id": "a13", "etapa": 1, "turnos": ["kilos por variedad", "¿quién está en el puesto 20?"], "espera": {"intencion": "conversar", "sin_consulta": true, "datos_incluye_fila": ["Variedad", 20]}},
- {"id": "a14", "etapa": 1, "turnos": ["kilos de cerezas en diciembre", "kilos de ciruelas en enero", "kilos por productor esta temporada", "vuelve a la primera consulta"], "espera": {"resumen": {"Especie": "CEREZAS", "desde": "@mes:12:ini", "hasta": "@mes:12:fin"}}},
- {"id": "a15", "etapa": 1, "turnos": ["kilos por transportista", "ordénala por planillas y deja solo los 10 primeros"], "espera": {"sin_consulta": true, "filas": 10, "orden": ["Transportista", "Planillas", "desc"]}},
- {"id": "a16", "etapa": 1, "turnos": ["kilos por variedad de cerezas", "ordénala por kilos de menor a mayor y deja solo la columna de kilos"], "espera": {"sin_consulta": true, "columnas": ["Variedad", "Kilos"], "orden": ["Variedad", "Kilos", "asc"]}},
- {"id": "a17", "etapa": 1, "turnos": ["¿qué transportistas trajeron menos kilos?"], "espera": {"agrupado": {"grupo": "Transportista", "filtros": {}}, "orden": ["Transportista", "Kilos", "asc"]}},
- {"id": "a18", "etapa": 1, "turnos": ["kilos por variedad", "solo kilos y bins", "¿y solo de cerezas?"], "espera": {"resumen": {"Especie": "CEREZAS"}}},
- {"id": "a19", "etapa": 1, "turnos": ["kilos por variedad", "¿cuántos kilos tuvo la variedad boreal?"], "espera": {"alguna": [{"intencion": "conversar", "sin_consulta": true, "datos_incluye_fila": ["Variedad", 29]}, {"resumen": {"Variedad": "BOREAL"}}]}},
- {"id": "a20", "etapa": 1, "turnos": ["kilos por variedad de cerezas", "tabla completa"], "espera": {"sin_consulta": true, "columnas": ["Variedad", "Planillas", "Bins", "Envases", "Kilos", "% Kilos"]}},
- {"id": "a21", "etapa": 1, "turnos": ["kilos por productor esta temporada", "kilos por transportista", "vuelve a la primera consulta"], "espera": {"agrupado": {"grupo": "Productor", "filtros": {"NombreTemporada": "2026-2027"}}}},
- {"id": "a22", "etapa": 1, "turnos": ["kilos de cerezas en diciembre", "kilos por variedad de ciruelas", "repite la primera pregunta"], "espera": {"resumen": {"Especie": "CEREZAS", "desde": "@mes:12:ini", "hasta": "@mes:12:fin"}}},
- {"id": "c01", "etapa": 2, "turnos": ["kilos de cerezas y ciruelas en diciembre"], "espera": {"resumen": {"Especie": ["CEREZAS", "CIRUELAS"], "desde": "@mes:12:ini", "hasta": "@mes:12:fin"}}},
- {"id": "c02", "etapa": 2, "turnos": ["kilos por variedad de cerezas y ciruelas"], "espera": {"agrupado": {"grupo": "Variedad", "filtros": {"Especie": ["CEREZAS", "CIRUELAS"]}}}},
- {"id": "c03", "etapa": 2, "turnos": ["¿cuántos kilos se recibieron de todo menos cerezas?"], "espera": {"resumen": {"!Especie": ["CEREZAS"]}}},
- {"id": "c04", "etapa": 2, "turnos": ["kilos por especie sin contar tuniche"], "espera": {"agrupado": {"grupo": "Especie", "filtros": {"!Facilitie": ["CENTRAL FRUTICOLA TUNICHE"]}}}},
- {"id": "c05", "etapa": 2, "turnos": ["kilos de tuniche y puquillay por especie"], "espera": {"agrupado": {"grupo": "Especie", "filtros": {"Facilitie": ["CENTRAL FRUTICOLA TUNICHE", "CENTRAL FRUTICOLA PUQUILLAY"]}}}},
- {"id": "c06", "etapa": 2, "turnos": ["transportistas con más de 20 toneladas"], "espera": {"agrupado": {"grupo": "Transportista", "filtros": {}}, "filas": 11}},
- {"id": "c07", "etapa": 2, "turnos": ["kilos por variedad", "solo las que tienen más de 10.000 kilos"], "espera": {"sin_consulta": true, "filas": 21, "columnas": ["Variedad", "Planillas", "Bins", "Envases", "Kilos", "% Kilos"]}},
- {"id": "c08", "etapa": 2, "turnos": ["kilos por transportista", "deja los que tienen menos de 5 planillas"], "espera": {"sin_consulta": true, "filas": 6}},
- {"id": "c09", "etapa": 2, "turnos": ["kilos por variedad de cerezas", "agrega los kilos por bin"], "espera": {"sin_consulta": true, "columnas": ["Variedad", "Planillas", "Bins", "Envases", "Kilos", "% Kilos", "Kg por bin"]}},
- {"id": "c10", "etapa": 2, "turnos": ["kilos por variedad", "ordénala por kilos por bin"], "espera": {"sin_consulta": true, "columnas": ["Variedad", "Planillas", "Bins", "Envases", "Kilos", "% Kilos", "Kg por bin"]}},
- {"id": "c11", "etapa": 2, "turnos": ["¿cuántos kilos por bin se recibieron de cerezas?"], "espera": {"resumen": {"Especie": "CEREZAS"}}},
- {"id": "c12", "etapa": 2, "turnos": ["kilos por variedad", "¿cuál es el promedio por variedad?"], "espera": {"intencion": "conversar", "sin_consulta": true}},
- {"id": "c13", "etapa": 2, "turnos": ["kilos de santa rosa y libertad"], "espera": {"resumen": {"Productor": ["SOCIEDAD AGRICOLA SANTA ROSA SPA", "SOCIEDAD AGRICOLA LIBERTAD SPA"]}}},
- {"id": "c14", "etapa": 2, "turnos": ["kilos de cerezas", "ahora todo menos cerezas"], "espera": {"resumen": {"!Especie": ["CEREZAS"]}}},
- {"id": "c15", "etapa": 2, "turnos": ["variedades de cerezas con menos de 5 toneladas"], "espera": {"agrupado": {"grupo": "Variedad", "filtros": {"Especie": "CEREZAS"}}, "filas": 4}},
- {"id": "c16", "etapa": 2, "turnos": ["kilos por variedad", "solo las que tienen más de 10.000 kilos", "muéstrame todas las filas"], "espera": {"sin_consulta": true, "filas": 30}},
- {"id": "c17", "etapa": 2, "turnos": ["productores con al menos 3 planillas esta temporada"], "espera": {"agrupado": {"grupo": "Productor", "filtros": {"NombreTemporada": "2026-2027"}}}},
- {"id": "c18", "etapa": 2, "turnos": ["kilos de cerezas, ciruelas y duraznos por planta"], "espera": {"agrupado": {"grupo": "Facilitie", "filtros": {"Especie": ["CEREZAS", "CIRUELAS", "DURAZNOS"]}}}},
- {"id": "c19", "etapa": 2, "turnos": ["kilos por productor excepto santa rosa"], "espera": {"agrupado": {"grupo": "Productor", "filtros": {"!Productor": ["SOCIEDAD AGRICOLA SANTA ROSA SPA"]}}}},
- {"id": "c20", "etapa": 2, "turnos": ["kilos por variedad", "agrega los kilos por planilla y quita los envases"], "espera": {"sin_consulta": true, "columnas": ["Variedad", "Planillas", "Bins", "Kilos", "% Kilos", "Kg por planilla"]}},
- {"id": "c21", "etapa": 2, "turnos": ["kilos por variedad de cerezas", "¿cuál tiene más kilos por bin?"], "espera": {"alguna": [{"intencion": "conversar", "sin_consulta": true}, {"sin_consulta": true, "columnas": ["Variedad", "Planillas", "Bins", "Envases", "Kilos", "% Kilos", "Kg por bin"]}, {"agrupado": {"grupo": "Variedad", "filtros": {"Especie": "CEREZAS"}}, "columnas": ["Variedad", "Planillas", "Bins", "Envases", "Kilos", "% Kilos", "Kg por bin"]}]}},
- {"id": "c22", "etapa": 2, "turnos": ["¿cuál es el promedio de kilos por planilla en diciembre?"], "espera": {"resumen": {"desde": "@mes:12:ini", "hasta": "@mes:12:fin"}}},
- {"id": "d01", "etapa": 4, "turnos": ["¿cómo viene la temporada?"], "espera": {"titulo": "Panorama", "resumen": {"NombreTemporada": "2026-2027"}, "agrupado": {"grupo": "Especie", "filtros": {"NombreTemporada": "2026-2027"}}}},
- {"id": "d02", "etapa": 4, "turnos": ["dame un panorama de las cerezas en diciembre"], "espera": {"titulo": "Panorama", "resumen": {"Especie": "CEREZAS", "desde": "@mes:12:ini", "hasta": "@mes:12:fin"}}},
- {"id": "d03", "etapa": 4, "turnos": ["¿cómo vamos esta semana?"], "espera": {"titulo": "Panorama", "resumen": {"desde": "@lunes", "hasta": "@hoy"}}},
- {"id": "d04", "etapa": 4, "turnos": ["¿algo llamativo en la recepción de noviembre?"], "espera": {"titulo": "Panorama", "resumen": {"desde": "@mes:11:ini", "hasta": "@mes:11:fin"}}},
- {"id": "d05", "etapa": 4, "turnos": ["¿cómo va la planta tuniche?"], "espera": {"titulo": "Panorama", "resumen": {"Facilitie": "CENTRAL FRUTICOLA TUNICHE"}}},
- {"id": "d06", "etapa": 4, "turnos": ["dame un resumen general de la recepción"], "espera": {"titulo": "Panorama", "resumen": {}}},
- {"id": "d07", "etapa": 4, "turnos": ["kilos de cerezas en diciembre y además el top 5 de transportistas"], "espera": {"respuestas": 2, "resumen": {"Especie": "CEREZAS", "desde": "@mes:12:ini", "hasta": "@mes:12:fin"}, "agrupado": {"grupo": "Transportista"}, "filas": 5}},
- {"id": "d08", "etapa": 4, "turnos": ["¿cuántos kilos se recibieron ayer? ¿y cuál fue la última planilla?"], "espera": {"respuestas": 2, "resumen": {"desde": "@ayer", "hasta": "@ayer"}, "ultima_planilla": true}},
- {"id": "d09", "etapa": 4, "turnos": ["kilos por especie; kilos por productor"], "espera": {"respuestas": 2, "agrupado": {"grupo": "Especie", "filtros": {}}, "titulo": "Kilos por productor"}},
- {"id": "d10", "etapa": 4, "turnos": ["kilos por variedad", "solo kilos y bins, y además ordénala por bins"], "espera": {"respuestas": 1, "sin_consulta": true, "columnas": ["Variedad", "Kilos", "Bins"]}},
- {"id": "d11", "etapa": 4, "turnos": ["dame los kilos de tuniche y también los de puquillay"], "espera": {"respuestas": 2, "resumen": {"Facilitie": "CENTRAL FRUTICOLA TUNICHE"}}},
- {"id": "d12", "etapa": 4, "turnos": ["kilos por variedad de cerezas", "¿y cómo viene la tendencia?"], "espera": {"alguna": [{"titulo": "Panorama", "resumen": {"Especie": "CEREZAS"}}, {"intencion": "conversar", "sin_consulta": true}]}},
- {"id": "d13", "etapa": 4, "turnos": ["¿cómo viene la temporada?", "¿y por productor?"], "espera": {"agrupado": {"grupo": "Productor", "filtros": {"NombreTemporada": "2026-2027"}}}},
- {"id": "d14", "etapa": 4, "turnos": ["kilos de cerezas y ciruelas"], "espera": {"respuestas": 1, "resumen": {"Especie": ["CEREZAS", "CIRUELAS"]}}},
- {"id": "e01", "etapa": 5, "turnos": ["kilos por envase"], "espera": {"agrupado": {"grupo": "Envase", "filtros": {}}}},
- {"id": "e02", "etapa": 5, "turnos": ["¿cuántos kilos de cerezas llegaron en totes?"], "espera": {"resumen": {"Especie": "CEREZAS", "Envase": "TOPL0001 TOTE PLASTICO GENERICO"}}},
- {"id": "e03", "etapa": 5, "turnos": ["kilos por tipo de fruta esta temporada"], "espera": {"agrupado": {"grupo": "TipoFruta", "filtros": {"NombreTemporada": "2026-2027"}}}},
- {"id": "e04", "etapa": 5, "turnos": ["¿cuántos kilos de fruta comercial se recibieron?"], "espera": {"resumen": {"TipoFruta": "Comercial"}}},
- {"id": "e05", "etapa": 5, "turnos": ["kilos por cuartel de cerezas"], "espera": {"agrupado": {"grupo": "Cuartel", "filtros": {"Especie": "CEREZAS"}}}},
- {"id": "e06", "etapa": 5, "turnos": ["kilos por grupo de variedad"], "espera": {"agrupado": {"grupo": "GrupoVariedad", "filtros": {}}}},
- {"id": "e07", "etapa": 5, "turnos": ["kilos de cerezas bicolor"], "espera": {"resumen": {"NomGrupoVariedad": "CEREZAS BICOLOR"}}},
- {"id": "e08", "etapa": 5, "turnos": ["kilos por planta sin contar los traslados"], "espera": {"agrupado": {"grupo": "Facilitie", "filtros": {"!TipoRecepcion": ["TRASLADO INTER FRIGORIFICO"]}}}},
- {"id": "e09", "etapa": 5, "turnos": ["kilos por tipo de recepción"], "espera": {"agrupado": {"grupo": "TipoRecepcion", "filtros": {}}}},
- {"id": "e10", "etapa": 5, "turnos": ["kilos por variedad", "agrega los kilos por envase"], "espera": {"sin_consulta": true, "columnas": ["Variedad", "Planillas", "Bins", "Envases", "Kilos", "% Kilos", "Kg por envase"]}},
- {"id": "e11", "etapa": 5, "turnos": ["kilos del cuartel CE LAPINS MI"], "espera": {"resumen": {"NomCuartel": "CE LAPINS MI"}}},
- {"id": "e12", "etapa": 5, "turnos": ["kilos de cerezas en diciembre", "¿y solo en totes?"], "espera": {"resumen": {"Especie": "CEREZAS", "desde": "@mes:12:ini", "hasta": "@mes:12:fin", "Envase": "TOPL0001 TOTE PLASTICO GENERICO"}}}
+ {
+  "id": "b01",
+  "etapa": 0,
+  "turnos": [
+   "¿Cuántos kilos se recibieron en total?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {}
+  }
+ },
+ {
+  "id": "b02",
+  "etapa": 0,
+  "turnos": [
+   "¿Cuántos kilos de cerezas se recibieron en diciembre?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "intencion": "resumen",
+   "resumen": {
+    "Especie": "CEREZAS",
+    "desde": "@mes:12:ini",
+    "hasta": "@mes:12:fin"
+   }
+  }
+ },
+ {
+  "id": "b03",
+  "etapa": 0,
+  "turnos": [
+   "kilos de ciruelas en enero"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "Especie": "CIRUELAS",
+    "desde": "@mes:1:ini",
+    "hasta": "@mes:1:fin"
+   }
+  }
+ },
+ {
+  "id": "b04",
+  "etapa": 0,
+  "turnos": [
+   "Productores con más kilos esta temporada"
+  ],
+  "espera": {
+   "motor": "ia",
+   "agrupado": {
+    "grupo": "Productor",
+    "filtros": {
+     "NombreTemporada": "2026-2027"
+    }
+   }
+  }
+ },
+ {
+  "id": "b05",
+  "etapa": 0,
+  "turnos": [
+   "Kilos por variedad de ciruelas"
+  ],
+  "espera": {
+   "motor": "ia",
+   "agrupado": {
+    "grupo": "Variedad",
+    "filtros": {
+     "Especie": "CIRUELAS"
+    }
+   }
+  }
+ },
+ {
+  "id": "b06",
+  "etapa": 0,
+  "turnos": [
+   "top 5 transportistas"
+  ],
+  "espera": {
+   "motor": "ia",
+   "agrupado": {
+    "grupo": "Transportista",
+    "filtros": {},
+    "top": 5
+   }
+  }
+ },
+ {
+  "id": "b07",
+  "etapa": 0,
+  "turnos": [
+   "¿qué se recibió ayer?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "desde": "@ayer",
+    "hasta": "@ayer"
+   }
+  }
+ },
+ {
+  "id": "b08",
+  "etapa": 0,
+  "turnos": [
+   "recepción de hoy"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "desde": "@hoy",
+    "hasta": "@hoy"
+   }
+  }
+ },
+ {
+  "id": "b09",
+  "etapa": 0,
+  "turnos": [
+   "kilos de esta semana"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "desde": "@lunes",
+    "hasta": "@hoy"
+   }
+  }
+ },
+ {
+  "id": "b10",
+  "etapa": 0,
+  "turnos": [
+   "¿cuánto se recibió la semana pasada?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "desde": "@lunes_pasado",
+    "hasta": "@domingo_pasado"
+   }
+  }
+ },
+ {
+  "id": "b11",
+  "etapa": 0,
+  "turnos": [
+   "kilos por especie este mes"
+  ],
+  "espera": {
+   "motor": "ia",
+   "alguna": [
+    {
+     "agrupado": {
+      "grupo": "Especie",
+      "filtros": {
+       "desde": "@mes_ini",
+       "hasta": "@hoy"
+      }
+     }
+    },
+    {
+     "agrupado": {
+      "grupo": "Especie",
+      "filtros": {
+       "desde": "@mes_ini",
+       "hasta": "@mes_fin"
+      }
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "b12",
+  "etapa": 0,
+  "turnos": [
+   "Dame los facilities entre 19-10-2026 y 18-11-2026"
+  ],
+  "espera": {
+   "motor": "ia",
+   "agrupado": {
+    "grupo": "Facilitie",
+    "filtros": {
+     "desde": "2026-10-19",
+     "hasta": "2026-11-18"
+    }
+   }
+  }
+ },
+ {
+  "id": "b13",
+  "etapa": 0,
+  "turnos": [
+   "kilos día a día de cerezas en diciembre"
+  ],
+  "espera": {
+   "motor": "ia",
+   "agrupado": {
+    "grupo": "Fecha",
+    "filtros": {
+     "Especie": "CEREZAS",
+     "desde": "@mes:12:ini",
+     "hasta": "@mes:12:fin"
+    }
+   }
+  }
+ },
+ {
+  "id": "b14",
+  "etapa": 0,
+  "turnos": [
+   "kilos por semana de la planta tuniche"
+  ],
+  "espera": {
+   "motor": "ia",
+   "agrupado": {
+    "grupo": "Semana",
+    "filtros": {
+     "Facilitie": "CENTRAL FRUTICOLA TUNICHE"
+    }
+   }
+  }
+ },
+ {
+  "id": "b15",
+  "etapa": 0,
+  "turnos": [
+   "kilos recibidos mes a mes"
+  ],
+  "espera": {
+   "motor": "ia",
+   "agrupado": {
+    "grupo": "Mes",
+    "filtros": {}
+   }
+  }
+ },
+ {
+  "id": "b16",
+  "etapa": 0,
+  "turnos": [
+   "¿cuánto entregó santa rosa?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "Productor": "SOCIEDAD AGRICOLA SANTA ROSA SPA"
+   }
+  }
+ },
+ {
+  "id": "b17",
+  "etapa": 0,
+  "turnos": [
+   "kilos del grupo santa rosa"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "NombreGrupoProductor": "TUNICHE SANTA ROSA"
+   }
+  }
+ },
+ {
+  "id": "b18",
+  "etapa": 0,
+  "turnos": [
+   "kilos recibidos en puquillay por especie"
+  ],
+  "espera": {
+   "motor": "ia",
+   "agrupado": {
+    "grupo": "Especie",
+    "filtros": {
+     "Facilitie": "CENTRAL FRUTICOLA PUQUILLAY"
+    }
+   }
+  }
+ },
+ {
+  "id": "b19",
+  "etapa": 0,
+  "turnos": [
+   "¿cuántos bins recibió la planta persica?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "Facilitie": "PACKING PERSICA"
+   }
+  }
+ },
+ {
+  "id": "b20",
+  "etapa": 0,
+  "turnos": [
+   "muéstrame el detalle de la planilla número 2726"
+  ],
+  "espera": {
+   "motor": "ia",
+   "intencion": "planilla",
+   "planilla": 2726
+  }
+ },
+ {
+  "id": "b21",
+  "etapa": 0,
+  "turnos": [
+   "¿cuál fue la última recepción registrada?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "intencion": "ultima_planilla",
+   "ultima_planilla": true
+  }
+ },
+ {
+  "id": "b22",
+  "etapa": 0,
+  "turnos": [
+   "compara cerezas con ciruelas"
+  ],
+  "espera": {
+   "motor": "ia",
+   "intencion": "comparar",
+   "comparar": {
+    "a": {
+     "Especie": "CEREZAS"
+    },
+    "b": {
+     "Especie": "CIRUELAS"
+    }
+   }
+  }
+ },
+ {
+  "id": "b23",
+  "etapa": 0,
+  "turnos": [
+   "noviembre versus octubre"
+  ],
+  "espera": {
+   "motor": "ia",
+   "comparar": {
+    "a": {
+     "desde": "@mes:11:ini",
+     "hasta": "@mes:11:fin"
+    },
+    "b": {
+     "desde": "@mes:10:ini",
+     "hasta": "@mes:10:fin"
+    }
+   }
+  }
+ },
+ {
+  "id": "b24",
+  "etapa": 0,
+  "turnos": [
+   "compara tuniche y puquillay por especie"
+  ],
+  "espera": {
+   "motor": "ia",
+   "comparar": {
+    "a": {
+     "Facilitie": "CENTRAL FRUTICOLA TUNICHE"
+    },
+    "b": {
+     "Facilitie": "CENTRAL FRUTICOLA PUQUILLAY"
+    },
+    "grupo": "Especie"
+   }
+  }
+ },
+ {
+  "id": "b25",
+  "etapa": 0,
+  "turnos": [
+   "compara cerezas y ciruelas en diciembre"
+  ],
+  "espera": {
+   "motor": "ia",
+   "comparar": {
+    "a": {
+     "Especie": "CEREZAS",
+     "desde": "@mes:12:ini",
+     "hasta": "@mes:12:fin"
+    },
+    "b": {
+     "Especie": "CIRUELAS",
+     "desde": "@mes:12:ini",
+     "hasta": "@mes:12:fin"
+    }
+   }
+  }
+ },
+ {
+  "id": "b26",
+  "etapa": 0,
+  "turnos": [
+   "hola, buenas tardes"
+  ],
+  "espera": {
+   "sin_consulta": true
+  }
+ },
+ {
+  "id": "b27",
+  "etapa": 0,
+  "turnos": [
+   "¿en qué me puedes ayudar?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "intencion": "ayuda",
+   "sin_consulta": true
+  }
+ },
+ {
+  "id": "b28",
+  "etapa": 0,
+  "turnos": [
+   "¿de dónde sacas los datos?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "intencion": "ayuda",
+   "sin_consulta": true
+  }
+ },
+ {
+  "id": "b29",
+  "etapa": 0,
+  "turnos": [
+   "¿a qué precio se vendieron las cerezas?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "intencion": "otro",
+   "sin_consulta": true
+  }
+ },
+ {
+  "id": "b30",
+  "etapa": 0,
+  "turnos": [
+   "¿cuándo me pagan la liquidación?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "intencion": "otro",
+   "sin_consulta": true
+  }
+ },
+ {
+  "id": "b31",
+  "etapa": 0,
+  "turnos": [
+   "¿quién ganó el partido de anoche?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "intencion": "otro",
+   "sin_consulta": true
+  }
+ },
+ {
+  "id": "b32",
+  "etapa": 0,
+  "turnos": [
+   "compara"
+  ],
+  "espera": {
+   "motor": "ia",
+   "contrapregunta": true,
+   "sin_consulta": true
+  }
+ },
+ {
+  "id": "b33",
+  "etapa": 0,
+  "turnos": [
+   "muéstrame la planilla"
+  ],
+  "espera": {
+   "motor": "ia",
+   "contrapregunta": true,
+   "sin_consulta": true
+  }
+ },
+ {
+  "id": "b34",
+  "etapa": 0,
+  "turnos": [
+   "kilos de lapins"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "Variedad": "LAPINS"
+   }
+  }
+ },
+ {
+  "id": "b35",
+  "etapa": 0,
+  "turnos": [
+   "cuántos kilos de santina recibió tuniche en diciembre"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "Variedad": "SANTINA",
+    "Facilitie": "CENTRAL FRUTICOLA TUNICHE",
+    "desde": "@mes:12:ini",
+    "hasta": "@mes:12:fin"
+   }
+  }
+ },
+ {
+  "id": "b36",
+  "etapa": 0,
+  "turnos": [
+   "kilos que trajo el transportista hernan trujillo"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "Transportista": "HERNAN TRUJILLO"
+   }
+  }
+ },
+ {
+  "id": "b37",
+  "etapa": 0,
+  "turnos": [
+   "kilos del lote T00137"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "Lote": "T00137"
+   }
+  }
+ },
+ {
+  "id": "b38",
+  "etapa": 0,
+  "turnos": [
+   "kilos de la semana 46"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "Semana": 46
+   }
+  }
+ },
+ {
+  "id": "b39",
+  "etapa": 0,
+  "turnos": [
+   "kilos del huerto la granja"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "NomPredio": "LA GRANJA"
+   }
+  }
+ },
+ {
+  "id": "b40",
+  "etapa": 0,
+  "turnos": [
+   "kilos de la temporada pasada"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "NombreTemporada": "2025-2026"
+   }
+  }
+ },
+ {
+  "id": "b41",
+  "etapa": 0,
+  "turnos": [
+   "kilos recibidos desde el 01-10-2026"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "desde": "2026-10-01"
+   }
+  }
+ },
+ {
+  "id": "b42",
+  "etapa": 0,
+  "turnos": [
+   "kilos por huerto de nectarines"
+  ],
+  "espera": {
+   "motor": "ia",
+   "agrupado": {
+    "grupo": "NomPredio",
+    "filtros": {
+     "Especie": "NECTARINES"
+    }
+   }
+  }
+ },
+ {
+  "id": "b43",
+  "etapa": 0,
+  "turnos": [
+   "¿qué variedad de cerezas se recibió más?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "agrupado": {
+    "grupo": "Variedad",
+    "filtros": {
+     "Especie": "CEREZAS"
+    }
+   }
+  }
+ },
+ {
+  "id": "b44",
+  "etapa": 0,
+  "turnos": [
+   "los 3 mayores productores de duraznos"
+  ],
+  "espera": {
+   "motor": "ia",
+   "agrupado": {
+    "grupo": "Productor",
+    "filtros": {
+     "Especie": "DURAZNOS"
+    },
+    "top": 3
+   }
+  }
+ },
+ {
+  "id": "b45",
+  "etapa": 0,
+  "turnos": [
+   "kilos por csg"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "CSG",
+    "filtros": {}
+   }
+  }
+ },
+ {
+  "id": "b46",
+  "etapa": 0,
+  "turnos": [
+   "kilos por lote de damascos"
+  ],
+  "espera": {
+   "motor": "ia",
+   "agrupado": {
+    "grupo": "Lote",
+    "filtros": {
+     "Especie": "DAMASCOS"
+    }
+   }
+  }
+ },
+ {
+  "id": "b47",
+  "etapa": 0,
+  "turnos": [
+   "kilos de cada grupo productor"
+  ],
+  "espera": {
+   "motor": "ia",
+   "agrupado": {
+    "grupo": "GrupoProductor",
+    "filtros": {}
+   }
+  }
+ },
+ {
+  "id": "b48",
+  "etapa": 0,
+  "turnos": [
+   "cuantos kilos de serezas en disiembre"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "Especie": "CEREZAS",
+    "desde": "@mes:12:ini",
+    "hasta": "@mes:12:fin"
+   }
+  }
+ },
+ {
+  "id": "b49",
+  "etapa": 0,
+  "turnos": [
+   "kilos de cerezas en diciembre",
+   "¿y por variedad?"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Variedad",
+    "filtros": {
+     "Especie": "CEREZAS",
+     "desde": "@mes:12:ini",
+     "hasta": "@mes:12:fin"
+    }
+   }
+  }
+ },
+ {
+  "id": "b50",
+  "etapa": 0,
+  "turnos": [
+   "kilos de cerezas en diciembre",
+   "¿y en enero?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "Especie": "CEREZAS",
+    "desde": "@mes:1:ini",
+    "hasta": "@mes:1:fin"
+   }
+  }
+ },
+ {
+  "id": "b51",
+  "etapa": 0,
+  "turnos": [
+   "kilos por variedad",
+   "ahora solo cerezas"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "Especie": "CEREZAS"
+   }
+  }
+ },
+ {
+  "id": "b52",
+  "etapa": 0,
+  "turnos": [
+   "kilos de cerezas en diciembre",
+   "¿qué productor entregó más esta temporada?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "agrupado": {
+    "grupo": "Productor",
+    "filtros": {
+     "NombreTemporada": "2026-2027"
+    }
+   }
+  }
+ },
+ {
+  "id": "b53",
+  "etapa": 0,
+  "turnos": [
+   "kilos por variedad de cerezas",
+   "¿cuál fue el segundo?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "intencion": "conversar",
+   "sin_consulta": true
+  }
+ },
+ {
+  "id": "b54",
+  "etapa": 0,
+  "turnos": [
+   "kilos de cerezas en diciembre",
+   "¿cuánto es eso en toneladas?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "intencion": "conversar",
+   "sin_consulta": true
+  }
+ },
+ {
+  "id": "b55",
+  "etapa": 0,
+  "turnos": [
+   "kilos de cerezas en diciembre",
+   "sin filtros, ¿cuántos kilos en total?"
+  ],
+  "espera": {
+   "resumen": {}
+  }
+ },
+ {
+  "id": "b56",
+  "etapa": 0,
+  "turnos": [
+   "compara cerezas con ciruelas",
+   "¿y eso por variedad?"
+  ],
+  "espera": {
+   "comparar": {
+    "a": {
+     "Especie": "CEREZAS"
+    },
+    "b": {
+     "Especie": "CIRUELAS"
+    },
+    "grupo": "Variedad"
+   }
+  }
+ },
+ {
+  "id": "b57",
+  "etapa": 0,
+  "turnos": [
+   "kilos por productor",
+   "solo las de tuniche"
+  ],
+  "espera": {
+   "motor": "ia",
+   "resumen": {
+    "Facilitie": "CENTRAL FRUTICOLA TUNICHE"
+   }
+  }
+ },
+ {
+  "id": "b58",
+  "etapa": 0,
+  "turnos": [
+   "compara",
+   "cerezas y ciruelas"
+  ],
+  "espera": {
+   "motor": "ia",
+   "comparar": {
+    "a": {
+     "Especie": "CEREZAS"
+    },
+    "b": {
+     "Especie": "CIRUELAS"
+    }
+   }
+  }
+ },
+ {
+  "id": "b59",
+  "etapa": 0,
+  "turnos": [
+   "kilos de cerezas en diciembre",
+   "¿qué puedes hacer?",
+   "¿y por variedad?"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Variedad",
+    "filtros": {
+     "Especie": "CEREZAS",
+     "desde": "@mes:12:ini",
+     "hasta": "@mes:12:fin"
+    }
+   }
+  }
+ },
+ {
+  "id": "b60",
+  "etapa": 0,
+  "turnos": [
+   "kilos por transportista en noviembre",
+   "¿y de dónde sale ese número?"
+  ],
+  "espera": {
+   "motor": "ia",
+   "contrapregunta": false,
+   "sin_consulta": true
+  }
+ },
+ {
+  "id": "a01",
+  "etapa": 1,
+  "turnos": [
+   "kilos por variedad de cerezas",
+   "muéstrame solo los kilos y los bins"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "columnas": [
+    "Variedad",
+    "Kilos",
+    "Bins"
+   ]
+  }
+ },
+ {
+  "id": "a02",
+  "etapa": 1,
+  "turnos": [
+   "kilos por variedad de cerezas",
+   "quita los envases"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "columnas": [
+    "Variedad",
+    "Planillas",
+    "Bins",
+    "Kilos",
+    "% Kilos"
+   ]
+  }
+ },
+ {
+  "id": "a03",
+  "etapa": 1,
+  "turnos": [
+   "kilos por variedad de cerezas",
+   "sin el porcentaje ni las planillas"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "columnas": [
+    "Variedad",
+    "Bins",
+    "Envases",
+    "Kilos"
+   ]
+  }
+ },
+ {
+  "id": "a04",
+  "etapa": 1,
+  "turnos": [
+   "kilos por variedad de cerezas",
+   "ordénala de menor a mayor"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "orden": [
+    "Variedad",
+    "Kilos",
+    "asc"
+   ]
+  }
+ },
+ {
+  "id": "a05",
+  "etapa": 1,
+  "turnos": [
+   "kilos por variedad de cerezas",
+   "ordena la tabla por bins"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "orden": [
+    "Variedad",
+    "Bins",
+    "desc"
+   ]
+  }
+ },
+ {
+  "id": "a06",
+  "etapa": 1,
+  "turnos": [
+   "kilos por variedad de cerezas",
+   "déjame solo los 5 primeros"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "filas": 5
+  }
+ },
+ {
+  "id": "a07",
+  "etapa": 1,
+  "turnos": [
+   "kilos por variedad de cerezas",
+   "solo kilos",
+   "ahora ordénala alfabéticamente"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "columnas": [
+    "Variedad",
+    "Kilos"
+   ],
+   "orden": [
+    "Variedad",
+    "@etiqueta",
+    "asc"
+   ]
+  }
+ },
+ {
+  "id": "a08",
+  "etapa": 1,
+  "turnos": [
+   "kilos por variedad de cerezas",
+   "solo kilos y bins",
+   "vuelve a mostrar todas las columnas"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "columnas": [
+    "Variedad",
+    "Planillas",
+    "Bins",
+    "Envases",
+    "Kilos",
+    "% Kilos"
+   ]
+  }
+ },
+ {
+  "id": "a09",
+  "etapa": 1,
+  "turnos": [
+   "kilos por productor",
+   "dame la misma tabla pero solo con kilos y porcentaje"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "columnas": [
+    "Productor",
+    "Kilos",
+    "% Kilos"
+   ]
+  }
+ },
+ {
+  "id": "a10",
+  "etapa": 1,
+  "turnos": [
+   "compara cerezas con ciruelas por variedad",
+   "quita la columna de variación"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "columnas": [
+    "Variedad",
+    "CEREZAS (kg)",
+    "CIRUELAS (kg)",
+    "Diferencia"
+   ]
+  }
+ },
+ {
+  "id": "a11",
+  "etapa": 1,
+  "turnos": [
+   "dame una tabla por variedad solo con kilos y bins"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Variedad",
+    "filtros": {}
+   },
+   "columnas": [
+    "Variedad",
+    "Kilos",
+    "Bins"
+   ]
+  }
+ },
+ {
+  "id": "a12",
+  "etapa": 1,
+  "turnos": [
+   "kilos por variedad de cerezas",
+   "solo las lapins"
+  ],
+  "espera": {
+   "resumen": {
+    "Especie": "CEREZAS",
+    "Variedad": "LAPINS"
+   }
+  }
+ },
+ {
+  "id": "a13",
+  "etapa": 1,
+  "turnos": [
+   "kilos por variedad",
+   "¿quién está en el puesto 20?"
+  ],
+  "espera": {
+   "intencion": [
+    "conversar",
+    "ranking"
+   ],
+   "sin_consulta": true,
+   "datos_incluye_fila": [
+    "Variedad",
+    20
+   ]
+  }
+ },
+ {
+  "id": "a14",
+  "etapa": 1,
+  "turnos": [
+   "kilos de cerezas en diciembre",
+   "kilos de ciruelas en enero",
+   "kilos por productor esta temporada",
+   "vuelve a la primera consulta"
+  ],
+  "espera": {
+   "resumen": {
+    "Especie": "CEREZAS",
+    "desde": "@mes:12:ini",
+    "hasta": "@mes:12:fin"
+   }
+  }
+ },
+ {
+  "id": "a15",
+  "etapa": 1,
+  "turnos": [
+   "kilos por transportista",
+   "ordénala por planillas y deja solo los 10 primeros"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "filas": 10,
+   "orden": [
+    "Transportista",
+    "Planillas",
+    "desc"
+   ]
+  }
+ },
+ {
+  "id": "a16",
+  "etapa": 1,
+  "turnos": [
+   "kilos por variedad de cerezas",
+   "ordénala por kilos de menor a mayor y deja solo la columna de kilos"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "columnas": [
+    "Variedad",
+    "Kilos"
+   ],
+   "orden": [
+    "Variedad",
+    "Kilos",
+    "asc"
+   ]
+  }
+ },
+ {
+  "id": "a17",
+  "etapa": 1,
+  "turnos": [
+   "¿qué transportistas trajeron menos kilos?"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Transportista",
+    "filtros": {}
+   },
+   "orden": [
+    "Transportista",
+    "Kilos",
+    "asc"
+   ]
+  }
+ },
+ {
+  "id": "a18",
+  "etapa": 1,
+  "turnos": [
+   "kilos por variedad",
+   "solo kilos y bins",
+   "¿y solo de cerezas?"
+  ],
+  "espera": {
+   "resumen": {
+    "Especie": "CEREZAS"
+   }
+  }
+ },
+ {
+  "id": "a19",
+  "etapa": 1,
+  "turnos": [
+   "kilos por variedad",
+   "¿cuántos kilos tuvo la variedad boreal?"
+  ],
+  "espera": {
+   "alguna": [
+    {
+     "intencion": "conversar",
+     "sin_consulta": true,
+     "datos_incluye_fila": [
+      "Variedad",
+      29
+     ]
+    },
+    {
+     "resumen": {
+      "Variedad": "BOREAL"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "a20",
+  "etapa": 1,
+  "turnos": [
+   "kilos por variedad de cerezas",
+   "tabla completa"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "columnas": [
+    "Variedad",
+    "Planillas",
+    "Bins",
+    "Envases",
+    "Kilos",
+    "% Kilos"
+   ]
+  }
+ },
+ {
+  "id": "a21",
+  "etapa": 1,
+  "turnos": [
+   "kilos por productor esta temporada",
+   "kilos por transportista",
+   "vuelve a la primera consulta"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Productor",
+    "filtros": {
+     "NombreTemporada": "2026-2027"
+    }
+   }
+  }
+ },
+ {
+  "id": "a22",
+  "etapa": 1,
+  "turnos": [
+   "kilos de cerezas en diciembre",
+   "kilos por variedad de ciruelas",
+   "repite la primera pregunta"
+  ],
+  "espera": {
+   "resumen": {
+    "Especie": "CEREZAS",
+    "desde": "@mes:12:ini",
+    "hasta": "@mes:12:fin"
+   }
+  }
+ },
+ {
+  "id": "c01",
+  "etapa": 2,
+  "turnos": [
+   "kilos de cerezas y ciruelas en diciembre"
+  ],
+  "espera": {
+   "resumen": {
+    "Especie": [
+     "CEREZAS",
+     "CIRUELAS"
+    ],
+    "desde": "@mes:12:ini",
+    "hasta": "@mes:12:fin"
+   }
+  }
+ },
+ {
+  "id": "c02",
+  "etapa": 2,
+  "turnos": [
+   "kilos por variedad de cerezas y ciruelas"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Variedad",
+    "filtros": {
+     "Especie": [
+      "CEREZAS",
+      "CIRUELAS"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": "c03",
+  "etapa": 2,
+  "turnos": [
+   "¿cuántos kilos se recibieron de todo menos cerezas?"
+  ],
+  "espera": {
+   "resumen": {
+    "!Especie": [
+     "CEREZAS"
+    ]
+   }
+  }
+ },
+ {
+  "id": "c04",
+  "etapa": 2,
+  "turnos": [
+   "kilos por especie sin contar tuniche"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Especie",
+    "filtros": {
+     "!Facilitie": [
+      "CENTRAL FRUTICOLA TUNICHE"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": "c05",
+  "etapa": 2,
+  "turnos": [
+   "kilos de tuniche y puquillay por especie"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Especie",
+    "filtros": {
+     "Facilitie": [
+      "CENTRAL FRUTICOLA TUNICHE",
+      "CENTRAL FRUTICOLA PUQUILLAY"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": "c06",
+  "etapa": 2,
+  "turnos": [
+   "transportistas con más de 20 toneladas"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Transportista",
+    "filtros": {}
+   },
+   "filas": 11
+  }
+ },
+ {
+  "id": "c07",
+  "etapa": 2,
+  "turnos": [
+   "kilos por variedad",
+   "solo las que tienen más de 10.000 kilos"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "filas": 21,
+   "columnas": [
+    "Variedad",
+    "Planillas",
+    "Bins",
+    "Envases",
+    "Kilos",
+    "% Kilos"
+   ]
+  }
+ },
+ {
+  "id": "c08",
+  "etapa": 2,
+  "turnos": [
+   "kilos por transportista",
+   "deja los que tienen menos de 5 planillas"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "filas": 6
+  }
+ },
+ {
+  "id": "c09",
+  "etapa": 2,
+  "turnos": [
+   "kilos por variedad de cerezas",
+   "agrega los kilos por bin"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "columnas": [
+    "Variedad",
+    "Planillas",
+    "Bins",
+    "Envases",
+    "Kilos",
+    "% Kilos",
+    "Kg por bin"
+   ]
+  }
+ },
+ {
+  "id": "c10",
+  "etapa": 2,
+  "turnos": [
+   "kilos por variedad",
+   "ordénala por kilos por bin"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "columnas": [
+    "Variedad",
+    "Planillas",
+    "Bins",
+    "Envases",
+    "Kilos",
+    "% Kilos",
+    "Kg por bin"
+   ]
+  }
+ },
+ {
+  "id": "c11",
+  "etapa": 2,
+  "turnos": [
+   "¿cuántos kilos por bin se recibieron de cerezas?"
+  ],
+  "espera": {
+   "resumen": {
+    "Especie": "CEREZAS"
+   }
+  }
+ },
+ {
+  "id": "c12",
+  "etapa": 2,
+  "turnos": [
+   "kilos por variedad",
+   "¿cuál es el promedio por variedad?"
+  ],
+  "espera": {
+   "intencion": [
+    "conversar",
+    "ranking"
+   ],
+   "sin_consulta": true
+  }
+ },
+ {
+  "id": "c13",
+  "etapa": 2,
+  "turnos": [
+   "kilos de santa rosa y libertad"
+  ],
+  "espera": {
+   "resumen": {
+    "Productor": [
+     "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+     "SOCIEDAD AGRICOLA LIBERTAD SPA"
+    ]
+   }
+  }
+ },
+ {
+  "id": "c14",
+  "etapa": 2,
+  "turnos": [
+   "kilos de cerezas",
+   "ahora todo menos cerezas"
+  ],
+  "espera": {
+   "resumen": {
+    "!Especie": [
+     "CEREZAS"
+    ]
+   }
+  }
+ },
+ {
+  "id": "c15",
+  "etapa": 2,
+  "turnos": [
+   "variedades de cerezas con menos de 5 toneladas"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Variedad",
+    "filtros": {
+     "Especie": "CEREZAS"
+    }
+   },
+   "filas": 4
+  }
+ },
+ {
+  "id": "c16",
+  "etapa": 2,
+  "turnos": [
+   "kilos por variedad",
+   "solo las que tienen más de 10.000 kilos",
+   "muéstrame todas las filas"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "filas": 30
+  }
+ },
+ {
+  "id": "c17",
+  "etapa": 2,
+  "turnos": [
+   "productores con al menos 3 planillas esta temporada"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Productor",
+    "filtros": {
+     "NombreTemporada": "2026-2027"
+    }
+   }
+  }
+ },
+ {
+  "id": "c18",
+  "etapa": 2,
+  "turnos": [
+   "kilos de cerezas, ciruelas y duraznos por planta"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Facilitie",
+    "filtros": {
+     "Especie": [
+      "CEREZAS",
+      "CIRUELAS",
+      "DURAZNOS"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": "c19",
+  "etapa": 2,
+  "turnos": [
+   "kilos por productor excepto santa rosa"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Productor",
+    "filtros": {
+     "!Productor": [
+      "SOCIEDAD AGRICOLA SANTA ROSA SPA"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": "c20",
+  "etapa": 2,
+  "turnos": [
+   "kilos por variedad",
+   "agrega los kilos por planilla y quita los envases"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "columnas": [
+    "Variedad",
+    "Planillas",
+    "Bins",
+    "Kilos",
+    "% Kilos",
+    "Kg por planilla"
+   ]
+  }
+ },
+ {
+  "id": "c21",
+  "etapa": 2,
+  "turnos": [
+   "kilos por variedad de cerezas",
+   "¿cuál tiene más kilos por bin?"
+  ],
+  "espera": {
+   "alguna": [
+    {
+     "intencion": "conversar",
+     "sin_consulta": true
+    },
+    {
+     "sin_consulta": true,
+     "columnas": [
+      "Variedad",
+      "Planillas",
+      "Bins",
+      "Envases",
+      "Kilos",
+      "% Kilos",
+      "Kg por bin"
+     ]
+    },
+    {
+     "agrupado": {
+      "grupo": "Variedad",
+      "filtros": {
+       "Especie": "CEREZAS"
+      }
+     },
+     "columnas": [
+      "Variedad",
+      "Planillas",
+      "Bins",
+      "Envases",
+      "Kilos",
+      "% Kilos",
+      "Kg por bin"
+     ]
+    }
+   ]
+  }
+ },
+ {
+  "id": "c22",
+  "etapa": 2,
+  "turnos": [
+   "¿cuál es el promedio de kilos por planilla en diciembre?"
+  ],
+  "espera": {
+   "resumen": {
+    "desde": "@mes:12:ini",
+    "hasta": "@mes:12:fin"
+   }
+  }
+ },
+ {
+  "id": "d01",
+  "etapa": 4,
+  "turnos": [
+   "¿cómo viene la temporada?"
+  ],
+  "espera": {
+   "titulo": "Panorama",
+   "resumen": {
+    "NombreTemporada": "2026-2027"
+   },
+   "agrupado": {
+    "grupo": "Especie",
+    "filtros": {
+     "NombreTemporada": "2026-2027"
+    }
+   }
+  }
+ },
+ {
+  "id": "d02",
+  "etapa": 4,
+  "turnos": [
+   "dame un panorama de las cerezas en diciembre"
+  ],
+  "espera": {
+   "titulo": "Panorama",
+   "resumen": {
+    "Especie": "CEREZAS",
+    "desde": "@mes:12:ini",
+    "hasta": "@mes:12:fin"
+   }
+  }
+ },
+ {
+  "id": "d03",
+  "etapa": 4,
+  "turnos": [
+   "¿cómo vamos esta semana?"
+  ],
+  "espera": {
+   "titulo": "Panorama",
+   "resumen": {
+    "desde": "@lunes",
+    "hasta": "@hoy"
+   }
+  }
+ },
+ {
+  "id": "d04",
+  "etapa": 4,
+  "turnos": [
+   "¿algo llamativo en la recepción de noviembre?"
+  ],
+  "espera": {
+   "titulo": "Panorama",
+   "resumen": {
+    "desde": "@mes:11:ini",
+    "hasta": "@mes:11:fin"
+   }
+  }
+ },
+ {
+  "id": "d05",
+  "etapa": 4,
+  "turnos": [
+   "¿cómo va la planta tuniche?"
+  ],
+  "espera": {
+   "titulo": "Panorama",
+   "resumen": {
+    "Facilitie": "CENTRAL FRUTICOLA TUNICHE"
+   }
+  }
+ },
+ {
+  "id": "d06",
+  "etapa": 4,
+  "turnos": [
+   "dame un resumen general de la recepción"
+  ],
+  "espera": {
+   "titulo": "Panorama",
+   "resumen": {}
+  }
+ },
+ {
+  "id": "d07",
+  "etapa": 4,
+  "turnos": [
+   "kilos de cerezas en diciembre y además el top 5 de transportistas"
+  ],
+  "espera": {
+   "respuestas": 2,
+   "resumen": {
+    "Especie": "CEREZAS",
+    "desde": "@mes:12:ini",
+    "hasta": "@mes:12:fin"
+   },
+   "agrupado": {
+    "grupo": "Transportista"
+   },
+   "filas": 5
+  }
+ },
+ {
+  "id": "d08",
+  "etapa": 4,
+  "turnos": [
+   "¿cuántos kilos se recibieron ayer? ¿y cuál fue la última planilla?"
+  ],
+  "espera": {
+   "respuestas": 2,
+   "resumen": {
+    "desde": "@ayer",
+    "hasta": "@ayer"
+   },
+   "ultima_planilla": true
+  }
+ },
+ {
+  "id": "d09",
+  "etapa": 4,
+  "turnos": [
+   "kilos por especie; kilos por productor"
+  ],
+  "espera": {
+   "respuestas": 2,
+   "agrupado": {
+    "grupo": "Especie",
+    "filtros": {}
+   },
+   "titulo": "Kilos por productor"
+  }
+ },
+ {
+  "id": "d10",
+  "etapa": 4,
+  "turnos": [
+   "kilos por variedad",
+   "solo kilos y bins, y además ordénala por bins"
+  ],
+  "espera": {
+   "respuestas": 1,
+   "sin_consulta": true,
+   "columnas": [
+    "Variedad",
+    "Kilos",
+    "Bins"
+   ]
+  }
+ },
+ {
+  "id": "d11",
+  "etapa": 4,
+  "turnos": [
+   "dame los kilos de tuniche y también los de puquillay"
+  ],
+  "espera": {
+   "respuestas": 2,
+   "resumen": {
+    "Facilitie": "CENTRAL FRUTICOLA TUNICHE"
+   }
+  }
+ },
+ {
+  "id": "d12",
+  "etapa": 4,
+  "turnos": [
+   "kilos por variedad de cerezas",
+   "¿y cómo viene la tendencia?"
+  ],
+  "espera": {
+   "alguna": [
+    {
+     "titulo": "Panorama",
+     "resumen": {
+      "Especie": "CEREZAS"
+     }
+    },
+    {
+     "intencion": "conversar",
+     "sin_consulta": true
+    }
+   ]
+  }
+ },
+ {
+  "id": "d13",
+  "etapa": 4,
+  "turnos": [
+   "¿cómo viene la temporada?",
+   "¿y por productor?"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Productor",
+    "filtros": {
+     "NombreTemporada": "2026-2027"
+    }
+   }
+  }
+ },
+ {
+  "id": "d14",
+  "etapa": 4,
+  "turnos": [
+   "kilos de cerezas y ciruelas"
+  ],
+  "espera": {
+   "respuestas": 1,
+   "resumen": {
+    "Especie": [
+     "CEREZAS",
+     "CIRUELAS"
+    ]
+   }
+  }
+ },
+ {
+  "id": "e01",
+  "etapa": 5,
+  "turnos": [
+   "kilos por envase"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Envase",
+    "filtros": {}
+   }
+  }
+ },
+ {
+  "id": "e02",
+  "etapa": 5,
+  "turnos": [
+   "¿cuántos kilos de cerezas llegaron en totes?"
+  ],
+  "espera": {
+   "resumen": {
+    "Especie": "CEREZAS",
+    "Envase": "TOPL0001 TOTE PLASTICO GENERICO"
+   }
+  }
+ },
+ {
+  "id": "e03",
+  "etapa": 5,
+  "turnos": [
+   "kilos por tipo de fruta esta temporada"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "TipoFruta",
+    "filtros": {
+     "NombreTemporada": "2026-2027"
+    }
+   }
+  }
+ },
+ {
+  "id": "e04",
+  "etapa": 5,
+  "turnos": [
+   "¿cuántos kilos de fruta comercial se recibieron?"
+  ],
+  "espera": {
+   "resumen": {
+    "TipoFruta": "Comercial"
+   }
+  }
+ },
+ {
+  "id": "e05",
+  "etapa": 5,
+  "turnos": [
+   "kilos por cuartel de cerezas"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Cuartel",
+    "filtros": {
+     "Especie": "CEREZAS"
+    }
+   }
+  }
+ },
+ {
+  "id": "e06",
+  "etapa": 5,
+  "turnos": [
+   "kilos por grupo de variedad"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "GrupoVariedad",
+    "filtros": {}
+   }
+  }
+ },
+ {
+  "id": "e07",
+  "etapa": 5,
+  "turnos": [
+   "kilos de cerezas bicolor"
+  ],
+  "espera": {
+   "resumen": {
+    "NomGrupoVariedad": "CEREZAS BICOLOR"
+   }
+  }
+ },
+ {
+  "id": "e08",
+  "etapa": 5,
+  "turnos": [
+   "kilos por planta sin contar los traslados"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Facilitie",
+    "filtros": {
+     "!TipoRecepcion": [
+      "TRASLADO INTER FRIGORIFICO"
+     ]
+    }
+   }
+  }
+ },
+ {
+  "id": "e09",
+  "etapa": 5,
+  "turnos": [
+   "kilos por tipo de recepción"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "TipoRecepcion",
+    "filtros": {}
+   }
+  }
+ },
+ {
+  "id": "e10",
+  "etapa": 5,
+  "turnos": [
+   "kilos por variedad",
+   "agrega los kilos por envase"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "columnas": [
+    "Variedad",
+    "Planillas",
+    "Bins",
+    "Envases",
+    "Kilos",
+    "% Kilos",
+    "Kg por envase"
+   ]
+  }
+ },
+ {
+  "id": "e11",
+  "etapa": 5,
+  "turnos": [
+   "kilos del cuartel CE LAPINS MI"
+  ],
+  "espera": {
+   "resumen": {
+    "NomCuartel": "CE LAPINS MI"
+   }
+  }
+ },
+ {
+  "id": "e12",
+  "etapa": 5,
+  "turnos": [
+   "kilos de cerezas en diciembre",
+   "¿y solo en totes?"
+  ],
+  "espera": {
+   "resumen": {
+    "Especie": "CEREZAS",
+    "desde": "@mes:12:ini",
+    "hasta": "@mes:12:fin",
+    "Envase": "TOPL0001 TOTE PLASTICO GENERICO"
+   }
+  }
+ },
+ {
+  "id": "p01",
+  "etapa": 6,
+  "turnos": [
+   "¿cuántos kilos se han procesado?"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "resumen": {},
+   "titulo": "Resumen de proceso"
+  }
+ },
+ {
+  "id": "p02",
+  "etapa": 6,
+  "turnos": [
+   "kilos procesados de cerezas"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "resumen": {
+    "Especie": "CEREZAS"
+   }
+  }
+ },
+ {
+  "id": "p03",
+  "etapa": 6,
+  "turnos": [
+   "kilos procesados por variedad"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "agrupado": {
+    "grupo": "Variedad",
+    "filtros": {}
+   },
+   "columnas": [
+    "Variedad",
+    "Procesos",
+    "Kilos",
+    "Kg exportación",
+    "% Exportación",
+    "Kg comercial",
+    "Cajas",
+    "% Kilos"
+   ]
+  }
+ },
+ {
+  "id": "p04",
+  "etapa": 6,
+  "turnos": [
+   "kilos procesados por variedad de cerezas en diciembre"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "agrupado": {
+    "grupo": "Variedad",
+    "filtros": {
+     "Especie": "CEREZAS",
+     "desde": "@mes:12:ini",
+     "hasta": "@mes:12:fin"
+    }
+   }
+  }
+ },
+ {
+  "id": "p05",
+  "etapa": 6,
+  "turnos": [
+   "¿cuál es el rendimiento de exportación de las ciruelas?"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "resumen": {
+    "Especie": "CIRUELAS"
+   }
+  }
+ },
+ {
+  "id": "p06",
+  "etapa": 6,
+  "turnos": [
+   "rendimiento de exportación por productor"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "agrupado": {
+    "grupo": "Productor",
+    "filtros": {}
+   }
+  }
+ },
+ {
+  "id": "p07",
+  "etapa": 6,
+  "turnos": [
+   "kilos procesados por línea"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "agrupado": {
+    "grupo": "Linea",
+    "filtros": {}
+   }
+  }
+ },
+ {
+  "id": "p08",
+  "etapa": 6,
+  "turnos": [
+   "¿cuántas cajas se produjeron en Tuniche?",
+   "¿y por especie?"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "agrupado": {
+    "grupo": "Especie",
+    "filtros": {
+     "Facilitie": "CENTRAL FRUTICOLA TUNICHE"
+    }
+   }
+  }
+ },
+ {
+  "id": "p09",
+  "etapa": 6,
+  "turnos": [
+   "kilos procesados por productor",
+   "agrega la merma y el desecho"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "sin_consulta": true,
+   "columnas": [
+    "Productor",
+    "Procesos",
+    "Kilos",
+    "Kg exportación",
+    "% Exportación",
+    "Kg comercial",
+    "Cajas",
+    "% Kilos",
+    "Kg merma",
+    "Kg desecho"
+   ]
+  }
+ },
+ {
+  "id": "p10",
+  "etapa": 6,
+  "turnos": [
+   "kilos procesados por productor",
+   "ordénala por cajas de menor a mayor"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "sin_consulta": true,
+   "orden": [
+    "Productor",
+    "Cajas",
+    "asc"
+   ]
+  }
+ },
+ {
+  "id": "p11",
+  "etapa": 6,
+  "turnos": [
+   "kilos procesados por variedad",
+   "solo los 5 primeros"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "sin_consulta": true,
+   "filas": 5
+  }
+ },
+ {
+  "id": "p12",
+  "etapa": 6,
+  "turnos": [
+   "compara los kilos procesados de cerezas y ciruelas"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "comparar": {
+    "a": {
+     "Especie": "CEREZAS"
+    },
+    "b": {
+     "Especie": "CIRUELAS"
+    }
+   }
+  }
+ },
+ {
+  "id": "p13",
+  "etapa": 6,
+  "turnos": [
+   "¿cómo va el proceso esta temporada?"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "titulo": "Panorama del proceso"
+  }
+ },
+ {
+  "id": "p14",
+  "etapa": 6,
+  "turnos": [
+   "kilos procesados por variedad",
+   "¿y cuántos kilos se recibieron?"
+  ],
+  "espera": {
+   "resumen": {}
+  }
+ },
+ {
+  "id": "p15",
+  "etapa": 6,
+  "turnos": [
+   "kilos de cerezas recibidos en diciembre",
+   "¿y cuánto de eso se procesó?"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "resumen": {
+    "Especie": "CEREZAS",
+    "desde": "@mes:12:ini",
+    "hasta": "@mes:12:fin"
+   }
+  }
+ },
+ {
+  "id": "p16",
+  "etapa": 6,
+  "turnos": [
+   "kilos procesados por transportista"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "sin_consulta": true,
+   "titulo": "Sin desglose por transportista"
+  }
+ },
+ {
+  "id": "p17",
+  "etapa": 6,
+  "turnos": [
+   "kilos procesados de plumcots"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "resumen": {
+    "Especie": "PLUMCOTS"
+   }
+  }
+ },
+ {
+  "id": "p18",
+  "etapa": 6,
+  "turnos": [
+   "kilos procesados por turno en Puquillay"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "agrupado": {
+    "grupo": "Turno",
+    "filtros": {
+     "Facilitie": "CENTRAL FRUTICOLA PUQUILLAY"
+    }
+   }
+  }
+ },
+ {
+  "id": "p19",
+  "etapa": 6,
+  "turnos": [
+   "¿cuánta merma hubo en el proceso de nectarines?"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "resumen": {
+    "Especie": "NECTARINES"
+   }
+  }
+ },
+ {
+  "id": "p20",
+  "etapa": 6,
+  "turnos": [
+   "productores con más de 50 toneladas procesadas"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "agrupado": {
+    "grupo": "Productor",
+    "filtros": {}
+   }
+  }
+ },
+ {
+  "id": "p21",
+  "etapa": 6,
+  "turnos": [
+   "kilos procesados por variedad",
+   "kilos por variedad de ciruelas"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "agrupado": {
+    "grupo": "Variedad",
+    "filtros": {
+     "Especie": "CIRUELAS"
+    }
+   }
+  }
+ },
+ {
+  "id": "p22",
+  "etapa": 6,
+  "turnos": [
+   "kilos procesados esta semana por día"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "agrupado": {
+    "grupo": "Fecha"
+   }
+  }
+ },
+ {
+  "id": "k01",
+  "etapa": 7,
+  "turnos": [
+   "cajas embaladas por calibre"
+  ],
+  "espera": {
+   "dominio": "packing",
+   "agrupado": {
+    "grupo": "Calibre",
+    "filtros": {}
+   },
+   "columnas": [
+    "Calibre",
+    "Pallets",
+    "Cajas",
+    "Kilos",
+    "Cajas equivalentes",
+    "% Cajas"
+   ]
+  }
+ },
+ {
+  "id": "k02",
+  "etapa": 7,
+  "turnos": [
+   "¿cuántos pallets se embalaron de cerezas?"
+  ],
+  "espera": {
+   "dominio": "packing",
+   "resumen": {
+    "Especie": "CEREZAS"
+   },
+   "titulo": "Resumen de packing"
+  }
+ },
+ {
+  "id": "k03",
+  "etapa": 7,
+  "turnos": [
+   "cajas de cerezas por calibre en noviembre"
+  ],
+  "espera": {
+   "dominio": "packing",
+   "agrupado": {
+    "grupo": "Calibre",
+    "filtros": {
+     "Especie": "CEREZAS",
+     "desde": "@mes:11:ini",
+     "hasta": "@mes:11:fin"
+    }
+   }
+  }
+ },
+ {
+  "id": "k04",
+  "etapa": 7,
+  "turnos": [
+   "distribución por categoría de las ciruelas"
+  ],
+  "espera": {
+   "dominio": "packing",
+   "agrupado": {
+    "grupo": "Categoria",
+    "filtros": {
+     "Especie": "CIRUELAS"
+    }
+   }
+  }
+ },
+ {
+  "id": "k05",
+  "etapa": 7,
+  "turnos": [
+   "cajas embaladas por formato en Tuniche"
+  ],
+  "espera": {
+   "dominio": "packing",
+   "agrupado": {
+    "grupo": "Embalaje",
+    "filtros": {
+     "Facilitie": "CENTRAL FRUTICOLA TUNICHE"
+    }
+   }
+  }
+ },
+ {
+  "id": "k06",
+  "etapa": 7,
+  "turnos": [
+   "cajas embaladas de calibre 2J por variedad"
+  ],
+  "espera": {
+   "dominio": "packing",
+   "agrupado": {
+    "grupo": "Variedad",
+    "filtros": {
+     "Calibre": "2J"
+    }
+   }
+  }
+ },
+ {
+  "id": "k07",
+  "etapa": 7,
+  "turnos": [
+   "cajas embaladas de categoría 1 por productor"
+  ],
+  "espera": {
+   "dominio": "packing",
+   "agrupado": {
+    "grupo": "Productor",
+    "filtros": {
+     "Categoria": "CAT 1"
+    }
+   }
+  }
+ },
+ {
+  "id": "k08",
+  "etapa": 7,
+  "turnos": [
+   "cajas embaladas por calibre",
+   "¿y solo de cerezas?"
+  ],
+  "espera": {
+   "alguna": [
+    {
+     "dominio": "packing",
+     "agrupado": {
+      "grupo": "Calibre",
+      "filtros": {
+       "Especie": "CEREZAS"
+      }
+     }
+    },
+    {
+     "dominio": "packing",
+     "resumen": {
+      "Especie": "CEREZAS"
+     }
+    }
+   ]
+  }
+ },
+ {
+  "id": "k09",
+  "etapa": 7,
+  "turnos": [
+   "cajas embaladas por calibre",
+   "ordénala por kilos de menor a mayor"
+  ],
+  "espera": {
+   "dominio": "packing",
+   "sin_consulta": true,
+   "orden": [
+    "Calibre",
+    "Kilos",
+    "asc"
+   ]
+  }
+ },
+ {
+  "id": "k10",
+  "etapa": 7,
+  "turnos": [
+   "compara las cajas embaladas de Tuniche y Puquillay"
+  ],
+  "espera": {
+   "dominio": "packing",
+   "comparar": {
+    "a": {
+     "Facilitie": "CENTRAL FRUTICOLA TUNICHE"
+    },
+    "b": {
+     "Facilitie": "CENTRAL FRUTICOLA PUQUILLAY"
+    }
+   }
+  }
+ },
+ {
+  "id": "k11",
+  "etapa": 7,
+  "turnos": [
+   "curva de calibre de las cerezas de Santa Rosa"
+  ],
+  "espera": {
+   "dominio": "packing",
+   "agrupado": {
+    "grupo": "Calibre",
+    "filtros": {
+     "Especie": "CEREZAS",
+     "Productor": "SOCIEDAD AGRICOLA SANTA ROSA SPA"
+    }
+   }
+  }
+ },
+ {
+  "id": "x01",
+  "etapa": 7,
+  "turnos": [
+   "¿cuánta fruta hay en existencia?"
+  ],
+  "espera": {
+   "dominio": "existencia",
+   "resumen": {},
+   "titulo": "Existencia de fruta"
+  }
+ },
+ {
+  "id": "x02",
+  "etapa": 7,
+  "turnos": [
+   "existencia por tipo de fruta"
+  ],
+  "espera": {
+   "dominio": "existencia",
+   "agrupado": {
+    "grupo": "TipoFruta",
+    "filtros": {}
+   }
+  }
+ },
+ {
+  "id": "x03",
+  "etapa": 7,
+  "turnos": [
+   "stock de cerezas por variedad"
+  ],
+  "espera": {
+   "dominio": "existencia",
+   "agrupado": {
+    "grupo": "Variedad",
+    "filtros": {
+     "Especie": "CEREZAS"
+    }
+   }
+  }
+ },
+ {
+  "id": "x04",
+  "etapa": 7,
+  "turnos": [
+   "¿qué fruta queda sin procesar en Puquillay?"
+  ],
+  "espera": {
+   "dominio": "existencia",
+   "resumen": {
+    "Facilitie": "CENTRAL FRUTICOLA PUQUILLAY"
+   }
+  }
+ },
+ {
+  "id": "x05",
+  "etapa": 7,
+  "turnos": [
+   "existencia por productor",
+   "solo los 3 primeros"
+  ],
+  "espera": {
+   "dominio": "existencia",
+   "sin_consulta": true,
+   "filas": 3
+  }
+ },
+ {
+  "id": "x06",
+  "etapa": 7,
+  "turnos": [
+   "existencia por origen"
+  ],
+  "espera": {
+   "dominio": "existencia",
+   "agrupado": {
+    "grupo": "Origen",
+    "filtros": {}
+   }
+  }
+ },
+ {
+  "id": "v01",
+  "etapa": 7,
+  "turnos": [
+   "saldo de envases por productor"
+  ],
+  "espera": {
+   "dominio": "envases",
+   "agrupado": {
+    "grupo": "Productor",
+    "filtros": {}
+   },
+   "columnas": [
+    "Productor",
+    "Movimientos",
+    "Despachados",
+    "Devueltos",
+    "Saldo",
+    "% Despachados"
+   ]
+  }
+ },
+ {
+  "id": "v02",
+  "etapa": 7,
+  "turnos": [
+   "¿cuántos totes se le han despachado a Santa Rosa?"
+  ],
+  "espera": {
+   "dominio": "envases",
+   "resumen": {
+    "Productor": "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+    "Envase": "TOPL0001 TOTE PLASTICO GENERICO"
+   }
+  }
+ },
+ {
+  "id": "v03",
+  "etapa": 7,
+  "turnos": [
+   "envases despachados por tipo de envase"
+  ],
+  "espera": {
+   "dominio": "envases",
+   "agrupado": {
+    "grupo": "Envase",
+    "filtros": {}
+   }
+  }
+ },
+ {
+  "id": "v04",
+  "etapa": 7,
+  "turnos": [
+   "movimientos de envases por bodega en noviembre"
+  ],
+  "espera": {
+   "dominio": "envases",
+   "agrupado": {
+    "grupo": "Bodega",
+    "filtros": {
+     "desde": "@mes:11:ini",
+     "hasta": "@mes:11:fin"
+    }
+   }
+  }
+ },
+ {
+  "id": "v05",
+  "etapa": 7,
+  "turnos": [
+   "¿cuántos envases se recibieron?"
+  ],
+  "espera": {
+   "resumen": {}
+  }
+ },
+ {
+  "id": "h01",
+  "etapa": 7,
+  "turnos": [
+   "¿cuál es el avance de mi fruta?"
+  ],
+  "espera": {
+   "titulo": "Avance de la fruta",
+   "motor": "reglas",
+   "usados": [
+    "existencia",
+    "proceso"
+   ],
+   "resumen": {
+    "NombreTemporada": "2026-2027"
+   }
+  }
+ },
+ {
+  "id": "h02",
+  "etapa": 7,
+  "turnos": [
+   "¿cuánto falta por procesar de las cerezas?"
+  ],
+  "espera": {
+   "titulo": "Avance de la fruta",
+   "resumen": {
+    "NombreTemporada": "2026-2027",
+    "Especie": "CEREZAS"
+   }
+  }
+ },
+ {
+  "id": "h03",
+  "etapa": 7,
+  "turnos": [
+   "kilos de cerezas por variedad",
+   "¿y cuál es el avance?"
+  ],
+  "espera": {
+   "titulo": "Avance de la fruta",
+   "resumen": {
+    "NombreTemporada": "2026-2027",
+    "Especie": "CEREZAS"
+   }
+  }
+ },
+ {
+  "id": "r01",
+  "etapa": 7,
+  "turnos": [
+   "¿a qué cliente se le vendieron mis cerezas?"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "motor": "reglas",
+   "texto": "no muestro clientes"
+  }
+ },
+ {
+  "id": "r02",
+  "etapa": 7,
+  "turnos": [
+   "cajas embaladas por etiqueta"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "motor": "reglas",
+   "texto": "no muestro clientes",
+   "dominio": "packing"
+  }
+ },
+ {
+  "id": "r03",
+  "etapa": 7,
+  "turnos": [
+   "¿en qué nave se fue mi fruta?"
+  ],
+  "espera": {
+   "sin_consulta": true,
+   "motor": "reglas",
+   "texto": "no muestro clientes"
+  }
+ },
+ {
+  "id": "r04",
+  "etapa": 7,
+  "turnos": [
+   "kilos procesados por variedad",
+   "¿y por nota de venta?"
+  ],
+  "espera": {
+   "dominio": "proceso",
+   "sin_consulta": true,
+   "texto": "no muestro clientes"
+  }
+ }
 ]

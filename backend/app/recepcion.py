@@ -1,5 +1,6 @@
 """Consultas sobre [cloudf].[dbo].[View_Recepcion_fruta]."""
 
+import re
 import time
 from datetime import date, datetime
 
@@ -92,11 +93,27 @@ def fmt_date(iso: str | None) -> str:
     return f"{d}-{m}-{y}"
 
 
+# Regla del charter: nunca se muestra cliente, etiqueta, nave, nota de venta ni orden de embarque.
+# Se aplica aquí, en la única puerta a la base: ni la consulta puede nombrar esas columnas ni el
+# resultado puede traerlas (un SELECT * tampoco pasa).
+PROHIBIDO_RE = re.compile(r"etiqueta|eti\b|plu\b|client|recibidor|consignatari|\bnave|notaventa|nota_venta|ordenembarque"
+                          r"|orden_embarque|embarque|full_cargo", re.IGNORECASE)
+
+
+class DatoRestringido(Exception):
+    pass
+
+
 def run(sql: str, params=()):
+    if PROHIBIDO_RE.search(sql):
+        raise DatoRestringido("La consulta nombra una columna que el charter prohíbe mostrar")
     with get_connection() as conn:
         cur = conn.cursor()
         cur.execute(sql, *params)
         columns = [col[0] for col in cur.description]
+        vetadas = [c for c in columns if PROHIBIDO_RE.search(c)]
+        if vetadas:
+            raise DatoRestringido(f"El resultado trae columnas que el charter prohíbe mostrar: {vetadas}")
         rows = [[clean(v) for v in row] for row in cur.fetchall()]
     return columns, rows
 

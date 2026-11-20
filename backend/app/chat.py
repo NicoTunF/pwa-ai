@@ -10,10 +10,11 @@ import calendar
 import difflib
 import logging
 import re
+import threading
 import unicodedata
 from datetime import date, timedelta
 
-from app import ia
+from app import dominios, ia
 from app import recepcion as rf
 from app.recepcion import fmt_date, fmt_int
 
@@ -41,6 +42,15 @@ GROUP_KEYWORDS = [
     (r"\bpor cuartel(?:es)?\b|\bcuarteles\b", "Cuartel", True),
     (r"\bpor grupos? de variedad(?:es)?\b|\bgrupos? de variedad(?:es)?\b", "GrupoVariedad", True),
     (r"\bpor tipo de recepcion\b|\btipos? de recepcion\b", "TipoRecepcion", True),
+    (r"\bpor lineas?\b|\blineas de (?:proceso|packing)\b", "Linea", True),
+    (r"\bpor calibres?\b|\bcalibres\b|\bcurva de calibres?\b", "Calibre", True),
+    (r"\bpor categorias?\b|\bcategorias\b", "Categoria", True),
+    (r"\bpor (?:formatos?|embalajes?|tipos? de cajas?)\b|\bformatos\b|\bembalajes\b", "Embalaje", True),
+    (r"\bpor (?:tipos? de )?movimientos?\b", "Movimiento", True),
+    (r"\bpor bodegas?\b|\bbodegas\b", "Bodega", True),
+    (r"\bpor origen(?:es)?\b", "Origen", True),
+    (r"\bpor (?:turnos?|jornadas?)\b|\bturnos\b", "Turno", True),
+    (r"\bpor tipo de proceso\b|\btipos? de proceso\b", "TipoProceso", True),
     (r"\bpor semana\b|\bsemanal(?:es|mente)?\b|\bcada semana\b|\bsemana a semana\b", "Semana", True),
     (r"\bpor mes\b|\bmensual(?:es|mente)?\b|\bcada mes\b|\bmes a mes\b", "Mes", True),
     (r"\bfacilit(?:ies|ys|is)\b|\bplantas\b|\bcentrales\b|\bpackings\b", "Facilitie", True),
@@ -74,6 +84,15 @@ GROUP_NAMES = {
     "Cuartel": ("cuartel", "cuarteles"),
     "GrupoVariedad": ("grupo de variedad", "grupos de variedad"),
     "TipoRecepcion": ("tipo de recepción", "tipos de recepción"),
+    "Linea": ("línea", "líneas"),
+    "Calibre": ("calibre", "calibres"),
+    "Categoria": ("categoría", "categorías"),
+    "Embalaje": ("formato", "formatos"),
+    "Movimiento": ("tipo de movimiento", "tipos de movimiento"),
+    "Bodega": ("bodega", "bodegas"),
+    "Origen": ("origen", "orígenes"),
+    "Turno": ("turno", "turnos"),
+    "TipoProceso": ("tipo de proceso", "tipos de proceso"),
     "Semana": ("semana", "semanas"),
     "Mes": ("mes", "meses"),
 }
@@ -86,6 +105,20 @@ EXAMPLES = [
     "Kilos por variedad de ciruelas",
     "Planilla 2726",
 ]
+
+
+# Dominio de la pregunta en curso (None = recepción). Se fija al empezar cada respuesta; va por hilo
+# porque las respuestas en vivo corren cada una en el suyo
+_estado = threading.local()
+
+
+def _dom():
+    return getattr(_estado, "dom", None)
+
+
+def _col_de_grupo(group):
+    """El filtro del chat que corresponde a un desglose (None si el desglose no es un filtro)."""
+    return rf.GROUP_COLUMNS.get(group, (None,))[0]
 
 
 def norm(text: str) -> str:
@@ -276,6 +309,20 @@ def _entidades_especiales(t: str, cats: dict, found: dict) -> dict:
         traslado = next((v for v in cats.get("TipoRecepcion") or [] if "traslad" in norm(v)), None)
         if traslado:
             out["TipoRecepcion"] = traslado
+    dom = _dom()
+    if dom and "Calibre" in dom.columnas:
+        m = re.search(r"\bcalibres?\s+([a-z0-9]{1,5})\b", t)
+        calibre = next((c for c in cats.get("Calibre") or [] if m and norm(str(c)) == m[1]), None)
+        if calibre:
+            out["Calibre"] = calibre
+        m = re.search(r"\bcat(?:egoria)?\s*([12])\b", t)
+        categoria = next((c for c in cats.get("Categoria") or [] if m and norm(str(c)).endswith(m[1])), None)
+        if categoria:
+            out["Categoria"] = categoria
+    # Fuera de la recepción solo valen los campos que el dominio tiene: en proceso, "cajas" son las
+    # cajas producidas (no el envase caja plástica) y "de exportación" es una medida (no un tipo de fruta)
+    if _dom():
+        out = {col: v for col, v in out.items() if col in _dom().columnas}
     return out
 
 
@@ -349,7 +396,9 @@ def _filter_chips(filters: dict) -> list[str]:
              "NombreGrupoProductor": "Grupo", "NomPredio": "Huerto", "CSG": "CSG", "Lote": "Lote", "Semana": "Semana",
              "Envase": "Envase", "TipoFruta": "Tipo de fruta", "NomCuartel": "Cuartel",
              "NomGrupoVariedad": "Grupo de variedad", "TipoRecepcion": "Tipo de recepción"}
-    for col in rf.FILTER_COLUMNS:
+    propios = [c for c in dominios.FILTROS_PROPIOS if _dom() and c in _dom().columnas]
+    names.update(dominios.FILTROS_PROPIOS)
+    for col in [*rf.FILTER_COLUMNS, *propios]:
         if filters.get(col):
             chips.append(f"{names[col]}: {' o '.join(map(str, _varios(filters[col])))}")
         if filters.get("!" + col):
@@ -379,6 +428,11 @@ def _help(title: str, lead: str, context: dict) -> dict:
             "Totales de kilos, bins y planillas, filtrando por fechas, facility, especie, variedad o productor.",
             "Rankings: por facility, productor, especie, variedad, transportista o día.",
             "El detalle de una planilla, por número o la última guardada.",
+            "Proceso: kilos procesados, exportación, comercial, desecho, merma y cajas, con los mismos filtros "
+            "y desgloses (solo procesos cerrados).",
+            "Packing: cajas embaladas y pallets, por calibre, categoría o formato.",
+            "Existencia: la fruta que hay hoy en las plantas, y el avance entre lo recibido y lo procesado.",
+            "Envases: despachados, devueltos y saldo por productor.",
         ],
         "suggestions": [{"label": e, "question": e} for e in EXAMPLES],
     }, context)
@@ -460,6 +514,7 @@ PARTIR_RE = re.compile(
     r"|,?\s+y\s+(?:adem[aá]s|tambi[eé]n|despu[eé]s|luego|aparte)\s*,?\s+(?:de\s+eso\s*,?\s+)?"
     r"|[,.]?\s+(?:adem[aá]s|aparte\s+de\s+eso|por\s+otro\s+lado)\s*,?\s+", re.IGNORECASE)
 CONSULTA_RE = re.compile(r"\b(kilos?|kg|cuant\w*|total\w*|resumen|bins?|envases?|recib\w*|recepcion\w*|planillas?"
+                         r"|proces\w+|rendimiento|cajas|mermas?|desechos?|existencias?|stock|pallets?|calibres?|saldos?"
                          r"|plantillas?|top|ranking|compar\w*|versus|vs)\b")
 MAX_PARTES = 3
 
@@ -494,7 +549,7 @@ def _answer_una(message: str, context: dict | None) -> dict:
     """Entiende la pregunta (con la IA local si está activa; si no, por reglas) y responde con datos."""
     t = _corregir_meses(norm(message))
     context = {k: v for k, v in (context or {}).items() if v}
-    cats = rf.catalogs()
+    cats_modelo = rf.catalogs()
     r = rf.rango()
     data_max = date.fromisoformat(r["max"])
 
@@ -510,8 +565,30 @@ def _answer_una(message: str, context: dict | None) -> dict:
     if pendiente.get("pregunta"):
         t = norm(f"{pendiente['pregunta']} {message}")
 
+    # De qué datos habla la pregunta: recepción, o uno de los otros dominios (proceso…)
+    dom = dominios.detectar(t, context)
+    propio = dominios.GRUPOS_PROPIOS.get(detect_group(t, {}))
+    if propio:
+        dom = dominios.DOMINIOS[propio]  # "por línea" solo existe en proceso
+    _estado.dom = dom
+    # Los nombres del dominio se suman para reconocerlos; el modelo sigue viendo los de recepción
+    cats = dominios.catalogos(dom)
+
+    # Clientes, etiquetas, naves, notas de venta y órdenes de embarque no se muestran por este canal
+    if RESTRINGIDO_RE.search(t):
+        return _marcar({"text": RESTRINGIDO, "context": {k: v for k, v in context.items() if k != "_pendiente"},
+                        "motor": "reglas"})
+    # Avance de la fruta (recibido, procesado y lo que queda): junta tres dominios, se arma por reglas
+    if AVANCE_RE.search(t) and not (dom and dom.clave == "envases"):
+        _estado.dom = None
+        cats = rf.catalogs()
+        ia.emitir("estado", paso="consultando")
+        out = _avance(t, context, cats, data_max)
+        out["motor"] = "reglas"
+        return _marcar(_recordar(out, message, context))
+
     # Los botones de la app envían frases fijas que las reglas resuelven al instante
-    plan = ia.interpretar(message, context, cats, r) if ia.activo() and not es_atajo else None
+    plan = ia.interpretar(message, context, cats_modelo, r) if ia.activo() and not es_atajo else None
     context.pop("_pendiente", None)
     ia.emitir("estado", paso="consultando")
     if plan:
@@ -525,11 +602,22 @@ def _answer_una(message: str, context: dict | None) -> dict:
             out = None
         if out:
             out["motor"] = "ia"
-            return _recordar(out, message, context, plan)
+            return _marcar(_recordar(out, message, context, plan))
 
     out = _answer_reglas(t, context, cats, data_max)
     out["motor"] = "reglas"
-    return _recordar(out, message, context)
+    return _marcar(_recordar(out, message, context))
+
+
+def _marcar(out: dict) -> dict:
+    """Deja anotado en el chat de qué dominio fue la respuesta, para que la pregunta siguiente lo siga."""
+    ctx, dom = out.get("context"), _dom()
+    if isinstance(ctx, dict):
+        if dom:
+            ctx["_dominio"] = dom.clave
+        else:
+            ctx.pop("_dominio", None)
+    return out
 
 
 # ---------- memoria del chat y redacción en lenguaje natural ----------
@@ -650,7 +738,9 @@ def _recordar(out: dict, message: str, context: dict, plan: dict | None = None) 
     # Con una condición sobre las filas, las cifras destacadas siguen siendo las del total y el modelo
     # las atribuye a las filas filtradas: ahí se deja la frase de plantilla ("8 de 31 tienen más de…")
     con_condicion = bool(((ctx.get("_tabla") or {}).get("vista") or {}).get("filtro")) and bool(out.get("table"))
-    if plan and ia.redaccion_activa() and not con_condicion:
+    # En envases el modelo confunde saldo con despachados al redactar: ahí va la frase de plantilla
+    solo_plantilla = bool(_dom() and _dom().textos.get("plantilla"))
+    if plan and ia.redaccion_activa() and not con_condicion and not solo_plantilla:
         # En vivo: las cifras y la tabla se entregan ya; el texto llega después, a medida que se escribe
         ia.emitir("datos", respuesta={"answer": {k: v for k, v in a.items() if k != "lead"}, "table": out.get("table")})
         texto = ia.comentar(plan, datos) if es_panorama else ia.redactar(plan, datos)
@@ -685,6 +775,23 @@ ALIAS_COLUMNA = {
                         "kg/planilla", "kilos x planilla"),
     "kg por envase": ("kilos por envase", "kilo por envase", "peso por envase", "promedio por envase",
                       "kg/envase", "kilos x envase"),
+    # proceso
+    "kg exportacion": ("kilos de exportacion", "kilos exportacion", "kg de exportacion", "exportacion", "exportable"),
+    "% exportacion": ("porcentaje de exportacion", "porcentaje exportacion", "% de exportacion", "rendimiento",
+                      "porcentaje exportable"),
+    "kg comercial": ("kilos de comercial", "kilos comercial", "kilos comerciales", "comercial"),
+    "% comercial": ("porcentaje de comercial", "porcentaje comercial", "% de comercial"),
+    "kg desecho": ("kilos de desecho", "kilos desecho", "desecho", "desechos", "descarte", "descartes"),
+    "% desecho": ("porcentaje de desecho", "porcentaje desecho", "% de desecho", "porcentaje de descarte"),
+    "kg merma": ("kilos de merma", "kilos merma", "merma", "mermas"),
+    "% merma": ("porcentaje de merma", "porcentaje merma", "% de merma"),
+    "kg precalibre": ("kilos de precalibre", "precalibre", "pre calibre", "sobrecalibre", "sobre calibre"),
+    "% precalibre": ("porcentaje de precalibre", "porcentaje precalibre", "% de precalibre"),
+    "cajas equivalentes": ("cajas eq", "cajas equivalente"),
+    # envases
+    "despachados": ("despachos", "despacho", "entregados"),
+    "devueltos": ("devoluciones", "devolucion", "devuelto"),
+    "saldo": ("saldos", "pendientes", "pendiente"),
 }
 # Columnas que el código calcula y deja guardadas con la tabla, sin mostrarlas hasta que se pidan
 CALCULADAS = (("Kg por bin", "Bins", 0), ("Kg por planilla", "Planillas", 0), ("Kg por envase", "Envases", 1))
@@ -713,7 +820,7 @@ UMBRAL_RE = re.compile(
     r"|menos de|bajo|inferior(?:es)? a|menor(?:es)? (?:a|que)|por debajo de"
     r"|a lo mas|como maximo|maximo|hasta)\s+(?:los\s+|las\s+|el\s+|un\s+|una\s+)?"
     r"(?P<n>\d{1,3}(?:\.\d{3})+(?:,\d+)?|\d+(?:[.,]\d+)?)\s*(?P<mult>mil|millon(?:es)?)?\s*(?:de\s+)?"
-    r"(?P<u>toneladas?|tons?|kilos?|kgs?|bins?|planillas?|envases?|%|por ciento)(?![\w%])")
+    r"(?P<u>toneladas?|tons?|kilos?|kgs?|bins?|planillas?|envases?|cajas?|procesos?|pallets?|%|por ciento)(?![\w%])")
 OPERADORES = (
     (">=", ("al menos", "como minimo", "por lo menos", "minimo", "desde")),
     ("<=", ("a lo mas", "como maximo", "maximo", "hasta")),
@@ -820,6 +927,12 @@ def _leer_umbral(t: str, columns: list):
             col = "Planillas"
         elif unidad.startswith("envase"):
             col = "Envases"
+        elif unidad.startswith("caja"):
+            col = "Cajas"
+        elif unidad.startswith("proceso"):
+            col = "Procesos"
+        elif unidad.startswith("pallet"):
+            col = "Pallets"
         else:
             col = next((c for c in ("% Kilos", "Var. %") if c in columns), None)
         if col not in columns:
@@ -827,7 +940,7 @@ def _leer_umbral(t: str, columns: list):
         valor = _numero(m["n"]) * (1 if not m["mult"] else 1_000 if m["mult"] == "mil" else 1_000_000)
         op = next(o for o, formas in OPERADORES if m["op"].startswith(formas))
         etiqueta = {"ton": "toneladas", "kil": "kg", "kg": "kg", "bin": "bins", "pla": "planillas",
-                    "env": "envases"}.get(unidad[:3], "%")
+                    "env": "envases", "caj": "cajas", "pro": "procesos", "pal": "pallets"}.get(unidad[:3], "%")
         if unidad.startswith("ton"):
             dicho, valor = valor, valor * 1000
         else:
@@ -1263,7 +1376,9 @@ def _answer_reglas(t: str, context: dict, cats: dict, data_max: date) -> dict:
         return _planilla_numero(int(m[1]), filters, context)
 
     group = detect_group(t, entities)
-    wants_summary = re.search(r"\b(kilos?|kg|cuant\w*|total\w*|resumen|bins?|envases?|recib\w*|recepcion\w*)\b", t)
+    wants_summary = re.search(r"\b(kilos?|kg|cuant\w*|total\w*|resumen|bins?|envases?|recib\w*|recepcion\w*"
+                              r"|proces\w+|rendimiento|cajas|mermas?|desechos?|exportacion|existencias?|stock"
+                              r"|inventario|pallets?|calibres?|categorias?|saldos?|embalad\w+)\b", t)
 
     if not group and not wants_summary and not dates and not entities:
         return _help("No estoy seguro de qué buscas", "Prueba preguntando de otra forma. Esto es lo que puedo responder:", context)
@@ -1295,6 +1410,8 @@ def _planilla_numero(numero: int, filters: dict, context: dict) -> dict:
 
 def _totales(filters: dict, group: str | None, limit: int = 50) -> dict:
     """Resumen (sin agrupar) o ranking (agrupado) con los filtros dados."""
+    if _dom():
+        return _totales_dom(_dom(), filters, group, limit)
     s = rf.resumen(filters)
     chips = _filter_chips(filters)
     if not s["bins"]:
@@ -1380,6 +1497,8 @@ def _panorama(filters: dict) -> dict:
     """Una pregunta abierta no pide una cifra: pide lo relevante. Aquí se arma un paquete fijo de
     consultas (totales, tendencia reciente, principales y día más alto) y el modelo lo comenta.
     Todas las cifras y variaciones salen calculadas de aquí."""
+    if _dom():
+        return _panorama_dom(_dom(), filters)
     s = rf.resumen(filters)
     chips = _filter_chips(filters)
     if not s["bins"]:
@@ -1437,7 +1556,7 @@ def _panorama(filters: dict) -> dict:
     # Quiénes pesan más: los dos primeros desgloses que no estén ya fijados por un filtro
     completa = None
     grupos = [g for g in ("Especie", "Productor", "Variedad", "Facilitie")
-              if not isinstance(filters.get(rf.GROUP_COLUMNS[g][0]), str)][:2]
+              if not isinstance(filters.get(_col_de_grupo(g)), str)][:2]
     for g in grupos:
         tabla = rf.agrupado(g, filters, MAX_FILAS_TABLA)
         if not tabla["rows"]:
@@ -1468,6 +1587,314 @@ def _panorama(filters: dict) -> dict:
         out["_tabla_completa"] = _con_calculadas({**completa[1], "tiempo": False})
     out["_panorama"] = True
     return out
+
+
+# ---------- avance de la fruta: recibido, procesado y lo que queda (HU-01) ----------
+
+AVANCE_RE = re.compile(
+    r"\b(avance|cuanto (me |nos )?(falta|queda)\w*|falta\w* (por )?proces\w+|saldo (pendiente|por procesar|de fruta)"
+    r"|recibid\w+ (y|e|vs|versus|contra|menos) (lo )?procesad\w+|procesad\w+ (y|vs|versus|contra) (lo )?recibid\w+"
+    r"|pendientes? de (procesar|embalar))\b")
+RESTRINGIDO_RE = re.compile(
+    r"\b(clientes?|recibidor(es)?|consignatari\w+|etiquetas?|naves?|notas? de venta|orden(es)? de embarque)\b")
+RESTRINGIDO = ("Esa información no se entrega por este chat: no muestro clientes, etiquetas, naves, notas de venta ni "
+               "órdenes de embarque. Sí puedo darte kilos, cajas, calibres, categorías, existencia y envases de tu fruta.")
+
+
+def _avance(t: str, context: dict, cats: dict, data_max: date) -> dict:
+    """Cuánto se recibió, cuánto se procesó y cuánto queda en la planta sin procesar, con los mismos
+    filtros. Sin temporada ni fechas se usa la temporada actual: la recepción de las anteriores no está completa."""
+    reset = pregunta_nueva_re.search(t)
+    filters = {} if reset else {k: v for k, v in context.items() if not k.startswith("_")}
+    dates = parse_dates(t, data_max)
+    if dates:
+        filters["desde"], filters["hasta"] = dates
+    _fusionar(filters, find_entities(t, cats))
+    filters = {k: v for k, v in filters.items() if v}
+    if not any(k in filters for k in ("desde", "hasta", "NombreTemporada", "Semana")) and cats.get("temporada_actual"):
+        filters["NombreTemporada"] = cats["temporada_actual"]
+
+    proceso, existencia = dominios.PROCESO, dominios.EXISTENCIA
+    recibido = rf.resumen(filters)["kilos"] or 0
+    fp = proceso.separar(filters)[0]
+    procesado = proceso.resumen(fp)["valores"]["Kilos"] or 0
+    abierto = (proceso.sin_base(fp) or {}).get("principal") or 0
+    en_planta = existencia.resumen({**existencia.separar(filters)[0], "Origen": "Recepcion"})["valores"]["Kilos"] or 0
+    _estado.dom = None
+    chips = _filter_chips(filters)
+    if not recibido and not procesado:
+        return _reply({"title": "Sin resultados", "lead": "No encontré fruta recibida ni procesada con estos filtros.",
+                       "filters": chips, "suggestions": [{"label": "Quitar filtros", "question": "sin filtros, resumen"}]},
+                      filters)
+    points = []
+    if procesado > recibido:
+        points.append("Lo procesado supera a lo recibido: la recepción de este período no está completa en la base, "
+                      "así que aquí el avance no se puede calcular.")
+    else:
+        points.append(f"De lo recibido, {_pct(round(100 * procesado / recibido, 1))} ya está procesado "
+                      "en procesos cerrados.")
+    points.append("Lo recibido incluye los traslados entre plantas; lo que queda en planta es la existencia de hoy.")
+    return _reply({
+        "title": "Avance de la fruta",
+        "lead": (f"Se recibieron {fmt_int(recibido)} kg y se procesaron {fmt_int(procesado)} kg en procesos cerrados. "
+                 f"Quedan {fmt_int(en_planta)} kg en planta sin procesar."),
+        "stats": [
+            {"label": "Recibido", "value": f"{fmt_int(recibido)} kg"},
+            {"label": "Procesado (cerrado)", "value": f"{fmt_int(procesado)} kg"},
+            {"label": "En procesos abiertos", "value": f"{fmt_int(abierto)} kg"},
+            {"label": "En planta sin procesar", "value": f"{fmt_int(en_planta)} kg"},
+        ],
+        "points": points,
+        "filters": chips,
+        "suggestions": [{"label": "Proceso por variedad", "question": "kilos procesados por variedad"},
+                        {"label": "Existencia por variedad", "question": "existencia por variedad"}],
+    }, filters)
+
+
+# ---------- otros dominios (proceso…): las mismas respuestas, con las medidas de cada uno ----------
+#
+# La recepción conserva sus funciones propias (arriba). Los demás dominios se declaran en
+# `dominios.py` y se responden aquí, sin código por dominio: totales, desgloses, panorama y comparación.
+
+def _cifra(valores: dict, medida: str, unidad: str = "", razon: str | None = None) -> str:
+    texto = fmt_int(valores.get(medida) or 0) + (f" {unidad}" if unidad else "")
+    if razon and valores.get(razon) is not None:
+        texto += f" ({_pct(valores[razon])})"
+    return texto
+
+
+def _filtros_dom(dom, filters: dict) -> tuple[dict, list, list]:
+    """Los filtros que el dominio aplica, sus etiquetas y el aviso de los que no tiene."""
+    propios, ajenos = dom.separar(filters)
+    avisos = []
+    chips = [c for col in dict.fromkeys(ajenos)
+             for c in _filter_chips({k: v for k, v in filters.items() if k in (col, "!" + col)})]
+    if chips:
+        avisos.append(f"Los datos de {dom.nombre} no tienen {'este filtro' if len(chips) == 1 else 'estos filtros'}, "
+                      f"así que no se {'aplicó' if len(chips) == 1 else 'aplicaron'}: {_lista(chips)}.")
+    return propios, _filter_chips(propios), avisos
+
+
+def _totales_dom(dom, filters: dict, group: str | None, limit: int = 50) -> dict:
+    """Resumen (sin agrupar) o ranking (agrupado) de un dominio distinto de la recepción."""
+    tx = dom.textos
+    u = tx.get("unidad", "kg")
+    propios, chips, avisos = _filtros_dom(dom, filters)
+    if group and group not in dom.grupos:
+        nombre = GROUP_NAMES[group][0]
+        return _reply({
+            "title": f"Sin desglose por {nombre}",
+            "lead": f"Los datos de {dom.nombre} no se pueden desglosar por {nombre}. "
+                    f"Sí por {_lista([GROUP_NAMES[g][0] for g in dom.grupos])}.",
+            "filters": chips,
+        }, filters)
+
+    s = dom.resumen(propios)
+    if not s["n"]:
+        return _reply({
+            "title": "Sin resultados",
+            "lead": tx["sin_datos"],
+            "points": avisos,
+            "filters": chips,
+            "suggestions": [{"label": "Quitar filtros", "question": "sin filtros, resumen"}],
+        }, filters)
+
+    v = s["valores"]
+    principal = dom.medidas[0][0]
+    total = v[principal]
+    periodo = f"{fmt_date(s['desde'])} al {fmt_date(s['hasta'])}"
+    stats = [{"label": etiqueta, "value": _cifra(v, medida, unidad, razon)}
+             for etiqueta, medida, unidad, razon in dom.destacadas]
+    stats.append({"label": dom.conteo[0], "value": fmt_int(s["n"])})
+    nota = []
+    if dom.nota_base and not dom.base:
+        nota = [{"label": dom.nota_base, "value": tx.get("nota", "")}]
+    elif dom.nota_base:
+        fuera = dom.sin_base(propios) or {}
+        nota = [{"label": dom.nota_base,
+                 "value": (f"{fmt_int(fuera['n'])} {tx['fuera']} ({fmt_int(fuera['principal'])} {u})" if fuera.get("n")
+                           else "no queda ninguno fuera con estos filtros")}]
+
+    if not group:
+        destacada = dom.destacadas[1] if len(dom.destacadas) > 1 else None
+        lead = f"{tx['hecho']} {fmt_int(total)} {u} en {fmt_int(s['n'])} {dom.conteo[0].lower()}."
+        if destacada and destacada[3] and v.get(destacada[3]) is not None:
+            lead += (f" De ellos, {fmt_int(v[destacada[1]])} {u} ({_pct(v[destacada[3]])}) "
+                     f"fueron de {destacada[0].lower()}.")
+        return _reply({
+            "title": tx["resumen"],
+            "lead": lead,
+            "stats": stats,
+            "details": [{"label": "Período con datos", "value": periodo},
+                        *[{"label": etiqueta, "value": _cifra(v, medida, unidad, razon)}
+                          for etiqueta, medida, unidad, razon in dom.detalles],
+                        *nota],
+            "points": avisos,
+            "filters": chips,
+            "suggestions": _suggestions(None, filters),
+        }, filters)
+
+    # Igual que en recepción: se trae la tabla completa y se muestran las primeras `limit` filas
+    completa = {**dom.agrupado(group, propios, MAX_FILAS_TABLA), "tiempo": group in dominios.TIEMPO}
+    table = _aplicar_vista({**completa, "vista": {}, "mostradas": limit})
+    singular, plural = GROUP_NAMES[group]
+    n, rows = completa["total"], completa["rows"]
+    k = completa["columns"].index(principal)
+    points = list(avisos)
+    if group in dominios.TIEMPO:
+        best = max(rows, key=lambda row: row[k] or 0)
+        lead = (f"Hubo {tx['evento']} en {n} {plural if n != 1 else singular}, "
+                f"con {fmt_int(total)} {u} {tx['participio']} en total.")
+        points += [
+            f"{singular.capitalize()} con más {u}: {best[0]}, con {fmt_int(best[k])} {u}.",
+            f"Promedio: {fmt_int(total / n if n else 0)} {u} por {singular} con {tx['evento']}.",
+        ]
+    else:
+        first = rows[0]
+        lead = (f"{n} {plural if n != 1 else singular} suman {fmt_int(total)} {u} {tx['participio']}. "
+                f"Lidera {first[0]} con {fmt_int(first[k])} {u} ({_pct(first[-1])}).")
+    detalles = list(nota)
+    if group not in dominios.TIEMPO and n:
+        detalles.insert(0, {"label": f"Promedio por {singular}", "value": f"{fmt_int(total / n)} {u}"})
+    out = _reply({
+        "title": f"{tx['medida'].capitalize()} por {singular}",
+        "lead": lead,
+        "stats": [*stats, {"label": plural.capitalize(), "value": fmt_int(n)}],
+        "details": detalles,
+        "points": points,
+        "filters": chips or [f"Todo el registro ({periodo})"],
+        "suggestions": _suggestions(group, filters),
+    }, filters, table)
+    out["_tabla_completa"] = completa
+    return out
+
+
+def _panorama_dom(dom, filters: dict) -> dict:
+    """Pregunta abierta sobre un dominio: sus totales, quiénes pesan más y el día más alto."""
+    tx = dom.textos
+    u = tx.get("unidad", "kg")
+    out = _totales_dom(dom, filters, None)
+    a = out["answer"]
+    if not a.get("stats"):
+        return out
+    propios, _ = dom.separar(filters)
+    principal = dom.medidas[0][0]
+    points = list(a.get("points") or [])
+    completa = None
+    grupos = [g for g in ("Especie", "Productor", "Variedad", "Facilitie")
+              if not isinstance(propios.get(_col_de_grupo(g)), str)][:2]
+    for g in grupos:
+        tabla = dom.agrupado(g, propios, MAX_FILAS_TABLA)
+        if not tabla["rows"]:
+            continue
+        if completa is None:
+            completa = (g, tabla)
+        k = tabla["columns"].index(principal)
+        singular, plural = GROUP_NAMES[g]
+        primeros = [f"{r[0]} con {fmt_int(r[k])} {u} ({_pct(r[-1])})" for r in tabla["rows"][:3]]
+        points.append(f"{'Principales ' + plural if len(primeros) > 1 else singular.capitalize()}: "
+                      + _lista(primeros) + ".")
+    por_dia = dom.agrupado("Fecha", propios, MAX_FILAS_TABLA)
+    if len(por_dia["rows"]) > 1:
+        k = por_dia["columns"].index(principal)
+        mayor = max(por_dia["rows"], key=lambda r: r[k] or 0)
+        points.append(f"Día de mayor {tx['evento']}: {mayor[0]}, con {fmt_int(mayor[k])} {u}.")
+
+    opciones = [g for g in ("Productor", "Especie", "Variedad", "Fecha") if not completa or g != completa[0]][:3]
+    a = {**a, "title": tx["panorama"], "points": points,
+         "filters": a.get("filters") or [f"Todo el registro ({a['details'][0]['value']})"],
+         "suggestions": [{"label": f"Por {GROUP_NAMES[g][0]}", "question": f"por {GROUP_NAMES[g][0]}"} for g in opciones]}
+    table = None
+    if completa:
+        llena = {**completa[1], "tiempo": False}
+        table = _aplicar_vista({**llena, "vista": {}, "mostradas": 50})
+    out = _reply(a, filters, table)
+    if completa:
+        out["_tabla_completa"] = llena
+    out["_panorama"] = True
+    return out
+
+
+def _compare_dom(dom, A: dict, B: dict, la: str, lb: str, group, shared: dict, new_context: dict) -> dict:
+    """La comparación de dos lados con las medidas de un dominio distinto de la recepción."""
+    tx = dom.textos
+    u = tx.get("unidad", "kg")
+    pa, pb = dom.separar(A)[0], dom.separar(B)[0]
+    sa, sb = dom.resumen(pa), dom.resumen(pb)
+    chips = _filtros_dom(dom, shared)[1]
+    if not sa["n"] and not sb["n"]:
+        return _reply({"title": f"{la} vs {lb}", "lead": tx["sin_datos"], "filters": chips}, new_context)
+
+    principal = dom.medidas[0][0]
+    ka, kb = sa["valores"][principal] or 0, sb["valores"][principal] or 0
+    v = _var(ka, kb)
+    if ka and kb and ka != kb:
+        (mayor, menor), (kmay, kmen) = ((la, lb), (ka, kb)) if ka > kb else ((lb, la), (kb, ka))
+        new_context["_compare"]["nota"] = (
+            f"{mayor} {tx['accion']} {_pct(abs(_var(kmay, kmen)))} más que {menor}; "
+            f"{menor} {tx['accion']} {_pct(abs(_var(kmen, kmay)))} menos que {mayor}."
+        )
+    if ka == kb:
+        lead = f"{la} y {lb} tienen lo mismo: {fmt_int(ka)} {u} {tx['participio']}."
+    else:
+        mayor, menor = (la, lb) if ka > kb else (lb, la)
+        lead = (f"{la} {tx['accion']} {fmt_int(ka)} {u} y {lb} {fmt_int(kb)} {u}: "
+                f"{mayor} tiene {fmt_int(abs(ka - kb))} {u} más que {menor}.")
+    stats = [
+        {"label": la, "value": f"{fmt_int(ka)} {u}"},
+        {"label": lb, "value": f"{fmt_int(kb)} {u}"},
+        {"label": "Diferencia", "value": f"{'+' if ka - kb > 0 else ''}{fmt_int(ka - kb)} {u} ({_fmt_var(v)})"},
+    ]
+
+    if group and group in dom.grupos:
+        ta, tb = dom.agrupado(group, pa, 500), dom.agrupado(group, pb, 500)
+        k = ta["columns"].index(principal)
+        by_a = {r[0]: r[k] or 0 for r in ta["rows"]}
+        by_b = {r[0]: r[k] or 0 for r in tb["rows"]}
+        if group == "Fecha":
+            keys = sorted(set(by_a) | set(by_b), key=lambda x: x[6:] + x[3:5] + x[:2])
+        else:
+            keys = sorted(set(by_a) | set(by_b), key=lambda x: -max(by_a.get(x, 0), by_b.get(x, 0)))
+        singular = GROUP_NAMES[group][0]
+        rows = [[x, by_a.get(x, 0), by_b.get(x, 0), by_a.get(x, 0) - by_b.get(x, 0),
+                 _var(by_a.get(x, 0), by_b.get(x, 0))] for x in keys]
+        table = {"columns": [singular.capitalize(), f"{la} ({u})", f"{lb} ({u})", "Diferencia", "Var. %"],
+                 "rows": rows, "total": len(rows), "tiempo": group == "Fecha",
+                 "measures": [f"{la} ({u})", f"{lb} ({u})", "Diferencia", "Var. %"]}
+        movers = sorted((r for r in rows if r[3]), key=lambda r: -abs(r[3]))[:3]
+        points = [f"{r[0]}: {'+' if r[3] > 0 else ''}{fmt_int(r[3])} {u} ({_fmt_var(r[4])})" for r in movers]
+        if points:
+            points.insert(0, "Mayores diferencias:")
+        title = f"{la} vs {lb} por {singular}"
+    else:
+        group = None
+        va, vb = sa["valores"], sb["valores"]
+        rows = []
+        for nombre in (dom.conteo[0], *[m[0] for m in dom.medidas]):
+            a, b = int(round(va.get(nombre) or 0)), int(round(vb.get(nombre) or 0))
+            rows.append([nombre, a, b, a - b, _var(a, b)])
+        for nombre, _, _ in dom.razones:
+            # Entre porcentajes la diferencia va en puntos; la variación relativa no dice nada
+            a, b = va.get(nombre), vb.get(nombre)
+            rows.append([nombre, a, b, round(a - b, 1) if a is not None and b is not None else None, None])
+        table = {"columns": ["Métrica", la, lb, "Diferencia", "Var. %"], "rows": rows, "total": len(rows),
+                 "measures": [la, lb, "Diferencia", "Var. %"]}
+        points = []
+        title = f"{la} vs {lb}"
+
+    options = [g for g in ("Facilitie", "Productor", "Especie", "Variedad", "Fecha")
+               if g != group and g not in A and g not in B][:3]
+    suggestions = [{"label": f"Por {GROUP_NAMES[g][0]}", "question": f"por {GROUP_NAMES[g][0]}"} for g in options]
+    if group:
+        suggestions.insert(0, {"label": "Sin desglose", "question": "comparación general"})
+    return _reply({
+        "title": f"{tx['resumen'].split()[-1].capitalize()} · {title}",
+        "lead": lead,
+        "stats": stats,
+        "points": points,
+        "filters": chips,
+        "suggestions": suggestions,
+    }, new_context, table)
 
 
 # ---------- comparaciones ("comparar cerezas y ciruelas", "noviembre vs diciembre") ----------
@@ -1587,6 +2014,8 @@ def _compare(t: str, context: dict, reset, cats: dict, data_max: date, split=Non
 
     shared = {k: v for k, v in A.items() if B.get(k) == v}
     new_context = {**shared, "_compare": {"a": A, "b": B, "la": la, "lb": lb}}
+    if _dom():
+        return _compare_dom(_dom(), A, B, la, lb, group, shared, new_context)
     sa, sb = rf.resumen(A), rf.resumen(B)
 
     if not sa["bins"] and not sb["bins"]:
@@ -1684,7 +2113,13 @@ PLAN_COLUMNS = {
 }
 # Columna de la base → nombre del campo en el JSON del modelo
 CAMPO_DE_COLUMNA = {**{col: campo for campo, col in PLAN_COLUMNS.items()}, "Lote": "lote", "Semana": "semana"}
-GRUPOS_ESPECIALES = ("Envase", "TipoFruta", "Cuartel", "GrupoVariedad", "TipoRecepcion")
+GRUPOS_ESPECIALES = ("Envase", "TipoFruta", "Cuartel", "GrupoVariedad", "TipoRecepcion", "Linea", "Turno", "TipoProceso",
+                     "Calibre", "Categoria", "Embalaje", "Movimiento", "Bodega", "Origen")
+# Palabras con las que una pregunta de otro dominio pide cifras
+MEDIDA_DOM_RE = re.compile(r"\b(kilos?|kg|cuant\w*|total\w*|resumen|cajas|rendimiento\w*|porcentajes?|mermas?|desechos?"
+                           r"|pallets?|existencias?|stock|inventario|saldos?|envases?|totes?|bins?|calibres?|categorias?"
+                           r"|que hay|queda\w*|curva"
+                           r"|descartes?|exportacion|exportable|comercial|proces(ad\w+|aron|o|amos))\b|%")
 PLAN_GROUPS = {
     "facility": "Facilitie", "productor": "Productor", "especie": "Especie", "variedad": "Variedad",
     "transportista": "Transportista", "huerto": "NomPredio", "dia": "Fecha",
@@ -1878,6 +2313,15 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
     # Campos y desgloses que el modelo no conoce (envase, tipo de fruta, cuartel, grupo de variedad,
     # tipo de recepción): se leen del texto
     for col, valor in find_entities(t, cats).items():
+        # Nombres que la pregunta trae y el modelo no anotó: los que solo existen en otro dominio (no los
+        # conoce) y, desde que puede omitir campos, alguno que se le pasa ("…recibió tuniche en diciembre")
+        par = {"Facilitie": "Productor", "Productor": "Facilitie"}.get(col)
+        # ("grupo santa rosa" es el grupo productor, no además el productor del mismo nombre)
+        if col not in rf.SPECIAL_COLUMNS and not (par and par in own) \
+                and not (col == "Productor" and "NombreGrupoProductor" in own) \
+                and (_dom() or (intent in ("resumen", "ranking", "panorama") and not COMPARE_RE.search(t))) \
+                and not (col == "NombreTemporada" and re.search(r"\b(pasada|anterior)\b", t)):
+            own.setdefault(col, valor)
         if col in rf.SPECIAL_COLUMNS:
             own[col] = valor
             # si el nombre del cuartel o del grupo trae el de una variedad o especie, ese no es otro filtro
@@ -1885,12 +2329,23 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
                 if isinstance(own.get(otra), str) and norm(own[otra]) in norm(str(valor)) and col != "Envase":
                     own.pop(otra)
     escrito_grupo = detect_group(t, {})
+    # Al modelo se le enseñó la recepción: una consulta de otro dominio a veces la toma por ajena al chat
+    if _dom() and intent in ("otro", "ayuda", "aclarar", "planilla", "ultima_planilla") and MEDIDA_DOM_RE.search(t) \
+            and (dominios.nombrado(t) or escrito_grupo or own):
+        group = group or (escrito_grupo if escrito_grupo in _dom().grupos else None)
+        intent = "ranking" if group else "resumen"
     if escrito_grupo in GRUPOS_ESPECIALES and intent in ("resumen", "ranking", "conversar", "panorama", "aclarar", "otro"):
         intent, group = "ranking", escrito_grupo
     # Varios valores de un campo ("cerezas y ciruelas") y exclusiones ("todo menos cerezas") se leen
     # del texto: el modelo anota uno solo
     if intent != "comparar" and not COMPARE_RE.search(t):
         _varios_y_excluidos(own, t, cats)
+    for col in [k for k, v in own.items() if isinstance(v, list) and not k.startswith("!")]:
+        nombrados = [v for v in own[col] if _mencionado(v, t)]
+        if len(nombrados) != len(own[col]):
+            own.pop(col)
+            if nombrados and not own.get("!" + col):
+                own[col] = nombrados[0] if len(nombrados) == 1 else nombrados
     # "productores con más de 50 toneladas" es un desglose con condición, aunque el modelo lo lea como total
     if intent == "resumen" and not group and UMBRAL_RE.search(t) and detect_group(t, {}):
         intent, group = "ranking", detect_group(t, {})
@@ -1902,6 +2357,16 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
     #   (salvo "¿cuál es el promedio por variedad?", que se contesta con los datos que ya hay)
     if intent == "conversar" and re.search(r"\bpor\b", t) and detect_group(t, {}) and "promedio" not in t:
         intent, group = "ranking", detect_group(t, {})
+    # - y al revés: "¿cuál es el promedio por variedad?" sobre una tabla que ya está por variedad no es
+    #   otra consulta; el promedio ya viene calculado en la respuesta anterior
+    tabla_previa = context.get("_tabla") or {}
+    if (intent == "ranking" and group and not own and context.get("_ultimo") and re.search(r"\bpromedio por\b", t)
+            and tabla_previa.get("columns")
+            and tabla_previa["columns"][0] == (_dom().grupos if _dom() else rf.GROUP_COLUMNS).get(group, (None, None))[1]):
+        intent = "conversar"
+    if (intent == "ranking" and not own and tabla_previa.get("columns") and context.get("_ultimo")
+            and re.search(r"\b(puesto|lugar|posicion|numero) \d+\b|\ben el \d+\b", t) and not detect_group(t, {})):
+        intent = "conversar"
     # - pedir una aclaración cuando el usuario cuestiona la respuesta anterior ("¿de dónde sale ese número?")
     if intent == "aclarar" and context.get("_ultimo") and DUDA_RE.search(t):
         intent = "conversar"
@@ -2032,7 +2497,7 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
         if not split and not (stored and group):
             return None
         # Comparar dos plantas "por planta" no es un desglose: es la misma comparación
-        if split and group and (rf.GROUP_COLUMNS[group][0] in a or rf.GROUP_COLUMNS[group][0] in b):
+        if split and group and (_col_de_grupo(group) in a or _col_de_grupo(group) in b):
             group = None
             t = re.sub(r"\bpor \w+", " ", t)
         return _compare(t, context, reset, cats, data_max, split=split, group=group)
@@ -2053,7 +2518,12 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
 
     # "cuánto entregó el productor X" es un total, no un ranking de productores
     # (con varios productores nombrados sí se desglosa: "santa rosa y libertad por productor")
-    if intent != "ranking" or (group and isinstance(own.get(rf.GROUP_COLUMNS[group][0]), str)):
+    if intent != "ranking" or (group and isinstance(own.get(_col_de_grupo(group)), str)):
         group = None
     top = plan.get("top")
+    escrito_top = TOP_RE.search(t)
+    if escrito_top:
+        top = int(next(g for g in escrito_top.groups() if g))
+    elif UMBRAL_RE.search(t):
+        top = None
     return _totales(filters, group, top if isinstance(top, int) and 0 < top <= 500 else 50)

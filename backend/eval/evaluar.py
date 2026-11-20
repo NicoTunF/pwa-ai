@@ -32,7 +32,7 @@ os.environ.setdefault("IA_MODO", "ollama")
 os.environ.setdefault("OLLAMA_URL", "http://localhost:11435")
 os.environ.setdefault("IA_TIMEOUT", "90")
 
-from app import chat, ia  # noqa: E402
+from app import chat, dominios, ia  # noqa: E402
 from app import recepcion as rf  # noqa: E402
 
 CATALOGO = json.loads((AQUI / "catalogo.json").read_text(encoding="utf-8"))
@@ -118,6 +118,92 @@ rf.ultima_planilla_key = _ultima_planilla_key
 rf.buscar_planilla = _buscar_planilla
 rf.planilla_detalle = _planilla_detalle
 
+# ---------- otros dominios (proceso): la misma idea, con sus columnas ----------
+
+EXTRA_DOMINIO = {
+    "proceso": {"Facilitie": ["CERASUS", "CONFREX SPA"], "Especie": ["PLUMCOTS"], "Variedad": ["SWEET RED 20"]},
+    "packing": {"Facilitie": ["CERASUS"], "Calibre": ["J", "2J", "3J", "JD", "2JD", "XL", "XLD", "6J", "7J"],
+                "Categoria": ["CAT 1", "CAT 2"]},
+    "existencia": {"TipoFruta": ["EXPORTACION", "COMERCIAL", "PRECALIBRE", "BAJA/DESECHO"]},
+    "envases": {"Envase": ["BPGE0001 BINS PLASTICO GENERICO", "ESBI0001 ESPONJA BINS"]},
+}
+ETIQUETAS_PROPIAS = {"Linea": ["COMPAC 1", "COMPAC 2", "UNITEC CEREZA", "HPK", "MANUAL 1"],
+                     "Turno": ["TURNO A", "TURNO B"], "TipoProceso": ["Normal", "ReEmbalaje"],
+                     "Calibre": ["JD", "2JD", "XLD", "J", "2J", "3JD", "LD", "3J", "XL"],
+                     "Categoria": ["CAT 1", "CAT 2"],
+                     "Embalaje": ["3.5 KG CARTON", "2.2 KG CARTON", "2.5 KG CARTON", "9,0 KG PLASTICA"],
+                     "Movimiento": ["DESPACHO DE ENVASES", "RECEPCION ENVASES", "DESPACHO ENVASES A CLIENTE"],
+                     "Bodega": ["BODEGA ENVASES TUNICHE", "BODEGA ENVASES PUQUILLAY", "ENVASES CERASUS"],
+                     "Origen": ["Packing", "Recepcion"],
+                     "TipoFruta": ["EXPORTACION", "COMERCIAL", "PRECALIBRE", "BAJA/DESECHO"],
+                     "Envase": ["TOTE PLASTICO GENERICO", "BINS PLASTICO GENERICO", "SMART PICK PLASTICO GENERICO"]}
+
+
+usados: list = []       # dominios consultados en el turno actual
+
+
+def tabla_falsa_dom(dom, group: str) -> dict:
+    """Tabla determinista de un dominio: la medida principal de mayor a menor; el resto, en proporción."""
+    _, title = dom.grupos[group]
+    if group in ETIQUETAS_PROPIAS:
+        etiquetas = ETIQUETAS_PROPIAS[group]
+    elif group in CATALOGO_DE_GRUPO:
+        etiquetas = list(CATS[CATALOGO_DE_GRUPO[group]])[:N_FILAS]
+    elif group == "Fecha":
+        etiquetas = [rf.fmt_date((DATA_MAX - timedelta(days=N_FILAS - 1 - i)).isoformat()) for i in range(N_FILAS)]
+    elif group == "Mes":
+        etiquetas = [f"{rf.MESES[m - 1].capitalize()} 2026" for m in range(1, 12)]
+    elif group == "Semana":
+        etiquetas = [f"Semana {s} (2026)" for s in range(20, 47)]
+    else:
+        etiquetas = [f"C{100 + i:05d}" for i in range(N_FILAS)]
+    n = len(etiquetas)
+    enteras = [dom.conteo[0], *[m[0] for m in dom.medidas]]
+    total = sum((n - i) * 1000 + 7 for i in range(n))
+    rows = []
+    for i, e in enumerate(etiquetas):
+        principal = (n - i) * 1000 + 7
+        # la medida j vale una fracción distinta de la principal, y cambia de orden entre filas
+        valores = {enteras[0]: (i * 3) % n + 1, enteras[1]: principal}
+        for j, nombre in enumerate(enteras[2:], 2):
+            valores[nombre] = principal * ((i * j) % 7 + 1) // (4 * j)
+        for nombre, num, den in dom.razones:
+            valores[nombre] = round(100 * valores[num] / valores[den], 1)
+        rows.append([e, *[valores[c] for c in dom.orden], round(100 * principal / total, 1)])
+    columns = [title, *dom.orden, f"% {enteras[1]}"]
+    return {"columns": columns, "rows": rows, "total": n, "measures": columns[1:],
+            "ocultas": [c for c in columns[1:-1] if dom.visibles and c not in dom.visibles]}
+
+
+def _simular(dom):
+    def resumen(filters):
+        llamadas.append(("resumen", dict(filters)))
+        usados.append(dom.clave)
+        k = 600_000 + 1000 * (sum(map(ord, json.dumps(filters, sort_keys=True, default=str))) % 300)
+        valores = {dom.conteo[0]: 85, dom.medidas[0][0]: k}
+        for j, (nombre, _) in enumerate(dom.medidas[1:], 2):
+            valores[nombre] = k // (2 * j)
+        for nombre, num, den in dom.razones:
+            valores[nombre] = round(100 * valores[num] / valores[den], 1)
+        return {"n": 85, "valores": valores,
+                "desde": max(filters.get("desde") or RANGO["min"], RANGO["min"]),
+                "hasta": min(filters.get("hasta") or RANGO["max"], RANGO["max"]), "dias": 40}
+
+    def agrupado(group, filters, limit=50):
+        llamadas.append(("agrupado", group, dict(filters), limit))
+        usados.append(dom.clave)
+        t = tabla_falsa_dom(dom, group)
+        return {**t, "rows": [list(r) for r in t["rows"][:limit]]}
+
+    dom.resumen = resumen
+    dom.agrupado = agrupado
+    dom.sin_base = lambda filters: {"n": 3, "principal": 27_500}
+    dom.catalogs = lambda: EXTRA_DOMINIO.get(dom.clave, {})
+
+
+for _dom in dominios.DOMINIOS.values():
+    _simular(_dom)
+
 # ---------- espías sobre la IA ----------
 
 planes: list = []
@@ -192,6 +278,12 @@ def revisar(espera: dict, r: dict) -> list[str]:
     resumenes = [c[1] for c in r["llamadas"] if c[0] == "resumen"]
     agrupados = [c for c in r["llamadas"] if c[0] == "agrupado"]
 
+    if r.get("dominio", "recepcion") != espera.get("dominio", "recepcion"):
+        fallas.append(f"dominio {r.get('dominio')} (esperaba {espera.get('dominio', 'recepcion')})")
+    if "usados" in espera and r.get("usados") != sorted(espera["usados"]):
+        fallas.append(f"consultó {r.get('usados')} (esperaba {espera['usados']})")
+    if "texto" in espera and espera["texto"] not in (r.get("texto") or ""):
+        fallas.append(f"texto «{(r.get('texto') or '')[:80]}» (esperaba «{espera['texto']}»)")
     if "motor" in espera and r["motor"] != espera["motor"]:
         fallas.append(f"motor {r['motor']} (esperaba {espera['motor']})")
     if "intencion" in espera:
@@ -242,7 +334,9 @@ def revisar(espera: dict, r: dict) -> list[str]:
         fallas.append(f"{len(tabla['rows']) if tabla else 0} filas (esperaba {espera['filas']})")
     if "orden" in espera:
         grupo, columna, sentido = espera["orden"]
-        primera = _orden_esperado(tabla_falsa(grupo), columna, sentido)
+        falsa = (tabla_falsa_dom(dominios.DOMINIOS[espera["dominio"]], grupo) if espera.get("dominio")
+                 else tabla_falsa(grupo))
+        primera = _orden_esperado(falsa, columna, sentido)
         if not tabla or tabla["rows"][0][0] != primera:
             fallas.append(f"primera fila {tabla['rows'][0][0] if tabla else 'sin tabla'} (esperaba {primera})")
     if "datos_incluye_fila" in espera:
@@ -258,6 +352,7 @@ def correr(caso: dict) -> dict:
     out: dict = {}
     for turno in caso["turnos"]:
         llamadas.clear()
+        usados.clear()
         escritos.clear()
         planes.clear()
         inicio = time.monotonic()
@@ -273,6 +368,9 @@ def correr(caso: dict) -> dict:
         "llamadas": [tuple(c) for c in llamadas],
         "tabla": {"columns": tabla["columns"], "rows": tabla["rows"]} if tabla else None,
         "titulo": (out.get("answer") or {}).get("title"),
+        "dominio": context.get("_dominio") or "recepcion",
+        "usados": sorted(set(usados)),
+        "stats": [x["label"] for x in (out.get("answer") or {}).get("stats", [])],
         "pendiente": bool(context.get("_pendiente")),
         "respuestas": 1 + len(out.get("antes") or []),
         "texto": (out.get("text") or "")[:300],

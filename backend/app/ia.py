@@ -58,8 +58,8 @@ ESQUEMA = {
         "ordenar_por": {"type": "string"},
         "sentido": {"type": "string", "enum": ["", "asc", "desc"]},
     },
-    "required": ["intencion", "agrupar_por", "desde", "hasta", *CAMPOS_FILTRO, "top", "planilla", "usa_filtros_anteriores",
-                 "columnas", "quitar", "ordenar_por", "sentido"],
+    # Solo lo indispensable es obligatorio: escribir los campos vacíos tomaba 3 de los 5 segundos del paso 1
+    "required": ["intencion", "agrupar_por", "desde", "hasta", "usa_filtros_anteriores"],
 }
 
 ESQUEMA_LADOS = {
@@ -136,13 +136,13 @@ def instrucciones(cats: dict, rango: dict, hoy: date | None = None) -> str:
     def lista(col: str) -> str:
         return "; ".join(sorted(cats.get(col, []))) or "(sin datos)"
 
-    return f"""Eres el intérprete de un chat sobre la RECEPCIÓN DE FRUTA de la exportadora Tuniche (Chile).
+    return f"""Eres el intérprete de un chat sobre la RECEPCIÓN y el PROCESO de fruta de la exportadora Tuniche (Chile).
 Trabajas en dos pasos. Paso 1 (siempre): traducir la pregunta del usuario a una consulta en JSON, sin responderla. Paso 2 (solo cuando el sistema te entregue los DATOS obtenidos): redactar la respuesta en lenguaje natural usando únicamente esos datos. Nunca inventas cifras.
 
-Los datos: cada fila es un bin de fruta recibido en una planta (facility). Tiene fecha de recepción, planilla, productor, predio, especie, variedad, transportista, temporada, kilos y envases.
+Los datos: cada fila es un bin de fruta recibido en una planta (facility). Tiene fecha de recepción, planilla, productor, predio, especie, variedad, transportista, temporada, kilos y envases. También hay datos del PROCESO de esa fruta (kilos procesados, exportación, comercial, desecho, merma, rendimiento), del PACKING (cajas y pallets embalados, calibres, categorías, formatos), de la EXISTENCIA en planta y de los ENVASES despachados y devueltos: se consultan igual, con las mismas intenciones, filtros y agrupar_por.
 
 CAMPOS DEL JSON
-Todos los campos van siempre; lo que no aplique va en "" (o 0).
+Escribe siempre intencion, agrupar_por, desde, hasta y usa_filtros_anteriores. De los demás campos, escribe SOLO los que tengan valor: omite los vacíos.
 - intencion:
   - "resumen": totales (kilos, bins, planillas, envases) con los filtros indicados. Úsalo para "cuánto", "cuántos kilos", "total", "qué se recibió".
   - "ranking": totales desglosados por algo ("por variedad", "qué productor entregó más", "top 5 transportistas", "día a día"). Exige agrupar_por distinto de "ninguno". Una lista con condición también es ranking: "productores con más de 50 toneladas" es ranking por productor (la condición la aplica el sistema; no la anotes).
@@ -154,7 +154,7 @@ Todos los campos van siempre; lo que no aplique va en "" (o 0).
   - "ajustar": pide cambiar la TABLA de la respuesta anterior, con los mismos datos: ver solo algunas columnas ("solo kilos y bins"), quitar columnas ("sin los envases", "quita el porcentaje"), ordenarla ("ordénala por bins", "de menor a mayor", "alfabéticamente"), dejar menos filas ("solo los 5 primeros", "solo los que tienen más de 1.000 kilos"), agregar una columna calculada ("agrega los kilos por bin") o volver a la tabla completa ("todas las columnas"). Solo si la respuesta anterior tiene tabla. "Solo cerezas", "solo las de Tuniche" o "solo diciembre" NO es ajustar: nombran un filtro, no una columna.
   - "aclarar": la pregunta SÍ trata de la recepción de fruta, pero no se puede consultar sin preguntarle algo antes, porque le falta lo esencial o tiene dos lecturas muy distintas: "compara" sin decir qué, "muéstrame la planilla" sin número, "dame el detalle" sin decir de qué, o un nombre que calza con dos cosas distintas y no dice cuál. Úsalo poco: si hay una lectura razonable, consulta con esa y no preguntes. Una pregunta sin fechas ni filtros NO necesita aclaración: se responde con todo el registro. Si pide datos que el chat no tiene (pagos, precios, ventas, despachos, calidad), es "otro", no "aclarar".
   - "ayuda": saludo, o pregunta sobre el propio chat: qué puede hacer, en qué puede ayudar, cómo se usa, qué datos tiene, qué se le puede preguntar.
-  - "otro": la pregunta no trata de la recepción de fruta, o pide datos que este chat no tiene (precios, ventas, pagos, liquidaciones, despachos, embarques, calidad, proceso o packing).
+  - "otro": la pregunta no trata de la recepción de fruta, o pide datos que este chat no tiene (precios, ventas, pagos, liquidaciones, despachos, embarques o calidad).
 - agrupar_por: "ninguno", "facility" (planta), "grupo_productor", "productor", "huerto" (predio), "csg", "especie", "variedad", "transportista", "lote", "dia", "semana" o "mes". "Por semana/semanal" es "semana"; "por mes/mensual" es "mes"; "día a día/diario" es "dia". "Quién/cuál ... más" implica ranking por eso mismo.
 - desde, hasta: fechas en formato AAAA-MM-DD, o "" si la pregunta no menciona fechas. "desde X" llena solo desde; "hasta X" llena solo hasta. Un día puntual: desde = hasta.
 - facility, grupo_productor, productor, huerto, csg, especie, variedad, transportista, temporada: el valor EXACTO de las listas de abajo que corresponde a lo que nombra el usuario (aunque lo escriba incompleto, en singular o con faltas), o "" si no lo nombra. Nunca inventes un valor que no esté en la lista. Si nombra varios valores de un mismo campo ("cerezas y ciruelas") o pide excluir uno ("todo menos cerezas", "sin contar Tuniche"), anota uno solo de los que nombra: el sistema lee el resto del texto.
@@ -460,9 +460,9 @@ def _escribir(plan: dict, pedido: str, datos: dict) -> str | None:
 
 
 PEDIR_PANORAMA = (
-    "PASO 2. El usuario hizo una pregunta abierta sobre cómo va la recepción. Estos son los DATOS obtenidos de la "
+    "PASO 2. El usuario hizo una pregunta abierta sobre cómo van las cosas. Estos son los DATOS obtenidos de la "
     "base, con las comparaciones ya calculadas:\n{datos}\n\n"
-    "Coméntale lo más relevante usando solo esos datos, en 3 a 5 frases: cuánto se ha recibido, cómo viene la "
+    "Coméntale lo más relevante usando solo esos datos, en 3 a 5 frases: cuánto se lleva, cómo viene la "
     "tendencia reciente (si los datos la traen) y quiénes pesan más. " + ESTILO + " No repitas la lista de "
     "filtros: el usuario ya la ve."
 )
@@ -485,8 +485,21 @@ def conversar(plan: dict, datos: dict) -> str | None:
 
 # Lo único que el chat puede ofrecer: la ayuda y los rechazos se redactan a partir de esta lista
 CAPACIDADES = {
-    "datos_disponibles": "Recepción de fruta en las plantas de Tuniche: kilos, bins, envases y planillas.",
+    "datos_disponibles": "Recepción de fruta en las plantas de Tuniche (kilos, bins, envases y planillas), su "
+                         "proceso (kilos procesados, exportación, comercial, desecho, merma y cajas), el packing "
+                         "(cajas y pallets por calibre, categoría y formato), la existencia en planta y los "
+                         "envases.",
     "consultas": [
+        "Packing (solo procesos cerrados): cajas embaladas, kilos y pallets, con desgloses por calibre, categoría y "
+        "formato de caja, y filtros por calibre o categoría («cajas embaladas por calibre de cerezas»).",
+        "Existencia: la fruta que hay hoy en las plantas, por tipo de fruta, origen, productor o variedad; y el "
+        "avance de la fruta («¿cuál es el avance de las cerezas?»): recibido, procesado y lo que queda sin procesar.",
+        "Envases: despachados, devueltos y saldo, por productor, tipo de envase, bodega o tipo de movimiento "
+        "(«saldo de envases por productor»).",
+        "Proceso de la fruta (solo procesos cerrados): kilos procesados, kilos y porcentaje de exportación, "
+        "comercial, precalibre, desecho y merma, y cajas producidas; con los mismos filtros, desgloses, "
+        "comparaciones y ajustes de tabla que la recepción, más los desgloses por línea, turno y tipo de proceso. "
+        "Ejemplos: «kilos procesados por variedad», «rendimiento de exportación de las cerezas por productor».",
         "Totales de kilos, bins, envases y planillas.",
         "Rankings y desgloses por planta, grupo productor, productor, huerto, cuartel, CSG, especie, grupo de "
         "variedad, variedad, transportista, lote, tipo de envase, tipo de fruta (exportación o comercial), tipo de "
@@ -516,7 +529,7 @@ CAPACIDADES = {
                            "calcula consultando esa base en el momento de la pregunta; el chat no estima ni "
                            "inventa cifras.",
     "no_disponible_todavia": "Precios, ventas, pagos, liquidaciones, cuenta corriente, despachos, embarques, "
-                             "calidad, proceso y packing.",
+                             "calidad. Clientes, etiquetas, naves, notas de venta y órdenes de embarque no se muestran nunca.",
 }
 
 PEDIR_AYUDA = (

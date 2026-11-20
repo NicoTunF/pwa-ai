@@ -105,7 +105,43 @@ Las preguntas abiertas ("¿cómo viene la temporada?", "¿algo llamativo esta se
 
 Junto a cada tabla hay dos descargas: Excel (la tabla) y PDF (`POST /api/export/pdf`, armado en `backend/app/pdf.py` con fpdf2): un informe con el logo, el título, los filtros, el texto de la respuesta, las cifras y la tabla, hasta 2.000 filas. El PDF usa las fuentes incluidas en el formato, que solo cubren Latin-1; los caracteres fuera de eso se reemplazan. El logo está en `backend/app/assets/logo.png`.
 
-Las instrucciones del modelo deben quedar bajo 11.000 caracteres: sobre eso el contexto sube de 6144 a 8192 tokens y el modelo puede no caber en la tarjeta de video. Hoy miden cerca de 10.400 con el catálogo actual; si crece la lista de productores o variedades, hay que recortar texto.
+### Dominios: recepción, proceso, packing, existencia y envases
+
+El chat responde sobre más de un conjunto de datos. La recepción es el original (`backend/app/recepcion.py`). Los demás se declaran en `backend/app/dominios.py`: cada uno dice su vista, a qué columna corresponde cada filtro del chat, sus desgloses y sus medidas. El motor los responde con funciones comunes (`_totales_dom`, `_panorama_dom` y `_compare_dom` en `chat.py`), así que agregar un dominio no requiere código nuevo de respuestas.
+
+| Dominio | Vista | Qué da | Desgloses propios |
+|---|---|---|---|
+| proceso | `View_cuadratura_proceso_diarioGrupoTuniche` | Kilos procesados; kilos y porcentaje de exportación, comercial, precalibre, desecho y merma; cajas producidas | Línea, turno, tipo de proceso |
+| packing | `View_Packing_mas_frio_GrupoTuniche` | Cajas embaladas, kilos, cajas equivalentes y pallets | Calibre, categoría, formato (también filtros por calibre y categoría) |
+| existencia | `View_existencia_consolidado` | Bins, kilos y envases que hay hoy en las plantas | Tipo de fruta, origen (recepción o packing), lote |
+| envases | `View_envaseGrupoTuniche` | Envases despachados, devueltos y saldo | Tipo de envase, tipo de movimiento, bodega |
+
+Todos aceptan los mismos filtros, desgloses, comparaciones, panorama, ajustes de tabla, Excel y PDF que la recepción. Los filtros que un dominio no tiene (por ejemplo, transportista en proceso) no se aplican y la respuesta lo avisa.
+
+De qué dominio habla una pregunta lo decide `dominios.detectar` por sus palabras: "procesados", "rendimiento" o "merma" son proceso; "calibre", "categoría", "pallets" o "embaladas" son packing; "existencia", "stock" o "sin procesar" son existencia; un envase junto a un movimiento ("totes despachados", "saldo de envases") son envases; "recibidos", "planilla" o "bins" son recepción. Sin palabras que lo digan, la pregunta sigue el dominio de la anterior, que viaja en el contexto como `_dominio`.
+
+Al modelo no se le pasan los catálogos de estos dominios, para no alargar sus instrucciones: los nombres que solo existen ahí (plantas Cerasus y Confrex, plumcots, calibres, productores de otras empresas en la existencia) se reconocen por reglas.
+
+Particularidades de los datos:
+
+- **Packing trae filas repetidas.** En Packing Persica 2025-2026 cada fila viene cientos de veces (cambia solo la columna `Modificacion`): 45 millones de cajas donde el proceso registra 192.238. El dominio consulta sin repeticiones (`SELECT DISTINCT` de las columnas que usa) y así da exactamente 192.238. Sin filtro de temporada esa consulta tarda 2,4 s (con `OPTION (HASH GROUP)`; sin eso, 7 s) y su resultado se guarda 10 minutos.
+- **Packing solo lee columnas "Real".** Las de etiquetado (`…Eti`, `NomEtiqueta`, `PLU`) no se consultan.
+- **La existencia es una foto.** Es lo que hay según la última carga; incluye productores de otras empresas.
+- **Envases.** `TipoMovimiento` 1 se cuenta como despachado y 0 como devuelto, usando `CantidadTotal`. El saldo es la resta. Falta validar con operaciones que esa lectura sea la correcta (Persica aparece con saldo negativo).
+- **La recepción de 2025-2026 está incompleta en la base:** 868.784 kg recibidos contra 10,2 millones procesados. El avance solo es confiable para la temporada actual.
+- **No hay datos** de despacho (`View_Despacho_GrupoTuniche` está vacía), calidad, cuenta corriente, liquidación ni retorno. `view_full_cargo` es estadística de embarques de todos los exportadores y trae recibidor y nave: no se usa.
+
+### Avance de la fruta (HU-01)
+
+"¿Cuál es el avance de mi fruta?", "¿cuánto falta por procesar?" o "recibido contra procesado" juntan tres dominios en una respuesta (`_avance` en `chat.py`): lo recibido, lo procesado en procesos cerrados, lo que está en procesos abiertos y lo que queda en planta sin procesar (existencia con origen recepción). Se arma por reglas, sin pasar por el modelo. Sin temporada ni fechas usa la temporada actual. Si lo procesado supera a lo recibido, lo dice en vez de calcular un porcentaje.
+
+### Reglas del charter
+
+- **Solo procesos cerrados.** Proceso filtra `Estado = 'CERRADO'` y dice cuántos abiertos quedaron fuera. Packing deja fuera los pallets cuyo proceso está abierto (cruce por planta, temporada y número de proceso). En recepción no se puede aplicar todavía: la columna `Cerrado` vale NO en todos los registros.
+- **Nunca cliente, etiqueta, nave, nota de venta ni orden de embarque.** Hay dos barreras. `recepcion.run`, la única puerta a la base, rechaza con `DatoRestringido` cualquier consulta que nombre esas columnas y cualquier resultado que las traiga (un `SELECT *` sobre packing tampoco pasa). Y el chat responde con un texto fijo, sin consultar ni pasar por el modelo, si la pregunta las pide (`RESTRINGIDO_RE`).
+- **Respuesta en menos de 5 segundos.** El paso 1 del modelo tardaba unos 5,5 s porque escribía todos los campos del JSON aunque fueran vacíos; leer las instrucciones toma 0,1 s. Ahora solo son obligatorios `intencion`, `agrupar_por`, `desde`, `hasta` y `usa_filtros_anteriores`, y el resto se omite si no tiene valor. Con eso las cifras y la tabla llegan a la pantalla en unos 2 a 3 s; el texto redactado se sigue escribiendo en vivo después y termina más tarde. Los botones, el avance y los datos restringidos responden al instante.
+
+Las instrucciones del modelo deben quedar bajo 11.000 caracteres: sobre eso el contexto sube de 6144 a 8192 tokens y el modelo puede no caber en la tarjeta de video. Hoy miden cerca de 10.800 con el catálogo actual; si crece la lista de productores o variedades, hay que recortar texto.
 
 Para apagar la IA o cambiar de modelo, crear `~/pwa-ai/.env` con `IA_MODO=reglas` u `OLLAMA_MODELO=otro-modelo` y volver a levantar. En los logs del backend queda cada consulta interpretada y cuánto demoró.
 
@@ -137,6 +173,10 @@ python eval/test_etapa2.py
 
 ```bash
 python eval/test_etapa4.py
+```
+
+```bash
+python eval/test_dominios.py
 ```
 
 La respuesta en vivo se prueba con el modelo real (necesita el túnel):
