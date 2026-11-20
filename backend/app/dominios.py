@@ -197,7 +197,7 @@ PROCESO = Dominio(
     catalogos=("Facilitie", "NombreGrupoProductor", "Productor", "NomPredio", "CSG", "Especie", "Variedad",
                "NombreTemporada", "NomCuartel", "NomGrupoVariedad"),
     grupos={
-        "Facilitie": ("Facility", "Facilitie"),
+        "Facilitie": ("Facility", "Planta"),
         "GrupoProductor": ("NombreGrupoProductor", "Grupo productor"),
         "Productor": ("Productor", "Productor"),
         "NomPredio": ("Predio", "Huerto"),
@@ -292,7 +292,7 @@ PACKING = Dominio(
     },
     catalogos=("Facilitie", "NomPredio", "Especie", "Variedad", "Calibre", "Categoria"),
     grupos={
-        "Facilitie": ("NomFacilitie", "Facilitie"),
+        "Facilitie": ("NomFacilitie", "Planta"),
         "GrupoProductor": ("NombreGrupoProductor", "Grupo productor"),
         "Productor": ("NombreProductorReal", "Productor"),
         "NomPredio": ("NomPredioReal", "Huerto"),
@@ -354,7 +354,7 @@ EXISTENCIA = Dominio(
     },
     catalogos=("NombreGrupoProductor", "Productor", "NomPredio", "CSG", "Variedad", "TipoFruta"),
     grupos={
-        "Facilitie": ("NomFacilitie", "Facilitie"),
+        "Facilitie": ("NomFacilitie", "Planta"),
         "GrupoProductor": ("NombreGrupoProductor", "Grupo productor"),
         "Productor": ("NomProductor", "Productor"),
         "NomPredio": ("NomPredio", "Huerto"),
@@ -411,7 +411,7 @@ ENVASES = Dominio(
     },
     catalogos=("Envase",),
     grupos={
-        "Facilitie": ("NomFacilitie", "Facilitie"),
+        "Facilitie": ("NomFacilitie", "Planta"),
         "GrupoProductor": ("NombreGrupoProductor", "Grupo productor"),
         "Productor": ("Productor", "Productor"),
         "Envase": ("NomEnvase", "Envase"),

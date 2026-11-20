@@ -69,7 +69,7 @@ GROUP_KEYWORDS = [
 ]
 
 GROUP_NAMES = {
-    "Facilitie": ("facility", "facilities"),
+    "Facilitie": ("planta", "plantas"),
     "Productor": ("productor", "productores"),
     "Especie": ("especie", "especies"),
     "Variedad": ("variedad", "variedades"),
@@ -394,7 +394,7 @@ def _filter_chips(filters: dict) -> list[str]:
         chips.append(f"Desde {fmt_date(desde)}")
     elif hasta:
         chips.append(f"Hasta {fmt_date(hasta)}")
-    names = {"Facilitie": "Facility", "Productor": "Productor", "Especie": "Especie", "Variedad": "Variedad",
+    names = {"Facilitie": "Planta", "Productor": "Productor", "Especie": "Especie", "Variedad": "Variedad",
              "NombreTemporada": "Temporada", "Transportista": "Transportista",
              "NombreGrupoProductor": "Grupo", "NomPredio": "Huerto", "CSG": "CSG", "Lote": "Lote", "Semana": "Semana",
              "Envase": "Envase", "TipoFruta": "Tipo de fruta", "NomCuartel": "Cuartel",
@@ -810,7 +810,8 @@ ALIAS_COLUMNA = {
     "% kilos": ("porcentaje", "porcentajes", "participacion", "%"),
     "var. %": ("variacion", "variaciones", "porcentaje", "%"),
     "kilos": ("kg", "kilo", "peso"),
-    "facilitie": ("facility", "planta"),
+    "planta": ("facility", "facilities", "facilitie"),
+    "facilitie": ("facility", "planta"),   # tablas guardadas en chats anteriores
     "diferencia": ("dif",),
     "kg por bin": ("kilos por bin", "kilo por bin", "peso por bin", "promedio por bin", "kg/bin", "kilos x bin"),
     "kg por planilla": ("kilos por planilla", "kilo por planilla", "peso por planilla", "promedio por planilla",
@@ -1474,7 +1475,7 @@ def _planilla_numero(numero: int, filters: dict, context: dict) -> dict:
         return _reply({"title": f"Planilla N° {numero}", "lead": f"No encontré la planilla N° {numero}."}, context)
     extra = []
     if len(matches) > 1:
-        extra.append(f"Este número existe en {len(matches)} facilities; te muestro la más reciente.")
+        extra.append(f"Este número existe en {len(matches)} plantas; te muestro la más reciente.")
         extra += [f"También en {x[3]} (temporada {x[4]}, {fmt_date(x[5])})." for x in matches[1:]]
     return _planilla_answer(tuple(matches[0][:3]), "", context, extra)
 

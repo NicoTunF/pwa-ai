@@ -26,7 +26,7 @@ SEMANA = "CONCAT(LEFT(FechaRecepcion, 4), '-S', RIGHT('0' + CAST(CAST(Semana AS 
 
 # Columnas por las que se puede agrupar → (expresión SQL, título)
 GROUP_COLUMNS = {
-    "Facilitie": ("Facilitie", "Facilitie"),
+    "Facilitie": ("Facilitie", "Planta"),
     "GrupoProductor": ("NombreGrupoProductor", "Grupo productor"),
     "Productor": ("Productor", "Productor"),
     "NomPredio": ("NomPredio", "Huerto"),
@@ -51,7 +51,7 @@ MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto
 
 # Cómo se nombra cada filtro dentro de una frase
 FILTER_LABELS = {
-    "Facilitie": "en la facility",
+    "Facilitie": "en la planta",
     "NombreGrupoProductor": "del grupo",
     "Productor": "del productor",
     "NomPredio": "del huerto",
