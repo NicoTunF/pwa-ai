@@ -13,6 +13,10 @@ services:
       - OLLAMA_URL=http://host.docker.internal:11434
       - OLLAMA_MODELO=${OLLAMA_MODELO:-qwen2.5:14b}
       - IA_REDACCION=${IA_REDACCION:-si}
+      # Quiénes responden las solicitudes de los usuarios: sus RUT separados por coma, en ~/pwa-ai/.env
+      - SOLICITUDES_RESPONSABLES=${SOLICITUDES_RESPONSABLES:-}
+      # Opcional: chat de Telegram al que se avisa cada solicitud nueva (requiere el bot conectado)
+      - SOLICITUDES_TELEGRAM_CHAT=${SOLICITUDES_TELEGRAM_CHAT:-}
     volumes:
       # Historial de conversaciones y registro de consultas (SQLite). Incluir en los respaldos
       - ./datos:/data

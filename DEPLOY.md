@@ -189,6 +189,28 @@ Para revisar la interfaz en el PC sin tocar producción, `eval/servidor_local.py
 
 Un cambio no se despliega si aparece una regresión en los casos de la etapa 0. Al agregar una función, sumar sus casos a `casos.json`. `eval/catalogo.json` es una copia del catálogo real (productores, variedades, transportistas); hay que volver a bajarla si cambian.
 
+## Solicitudes: el flujo de vuelta con el usuario
+
+El chat responde con datos. Lo que no es una consulta ("este dato no me calza", "necesito tal detalle", una sugerencia) se deja como solicitud: queda registrada, la ve quien la atiende y la respuesta vuelve al usuario dentro de la app. Es una conversación: cualquiera de los dos puede seguir escribiendo hasta cerrarla.
+
+El usuario la deja de tres formas:
+
+- Por el chat: "quiero dejar una solicitud", "tengo una observación: …", "avísenle a Tuniche que…", "necesito hablar con alguien". El chat abre el formulario con lo que ya escribió (`SOLICITUD_RE` en `chat.py`; no pasa por el modelo).
+- Con el botón "Enviar observación" bajo la última respuesta: el formulario parte con la pregunta, el título y los filtros de esa respuesta.
+- Desde "Solicitudes" en la barra lateral, que además muestra cuántas respuestas tiene sin leer. Cuando el chat no puede responder algo, ofrece ese camino con un botón.
+
+Quien atiende ve además la pestaña "Bandeja", con todas las solicitudes (primero las que esperan respuesta), y puede responder, responder y cerrar, o cerrar. Los responsables se definen por RUT, separados por coma, en `~/pwa-ai/.env` (no en `backend/.env`):
+
+```bash
+ssh serveria "echo 'SOLICITUDES_RESPONSABLES=11111111-1,22222222-2' >> ~/pwa-ai/.env && cd ~/pwa-ai && docker compose -f docker-compose.prod.yml up -d backend"
+```
+
+Sin responsables definidos las solicitudes se registran igual y el formulario lo avisa, pero nadie ve la bandeja.
+
+La app revisa una vez por minuto si hay novedades. Opcionalmente, si el bot de Telegram está conectado, `SOLICITUDES_TELEGRAM_CHAT` (un chat de `TELEGRAM_ALLOWED_CHAT_IDS`) recibe un aviso por cada solicitud nueva, sin el texto.
+
+Todo vive en `~/pwa-ai/datos/historial.db`, tablas `solicitudes` y `solicitud_mensajes` (`backend/app/solicitudes.py`); las rutas son `/api/solicitudes…` en `main.py`. Un usuario solo ve y escribe en las suyas, y puede tener hasta 20 sin cerrar. Las pruebas son `python eval/test_solicitudes.py`.
+
 ## Historial de conversaciones
 
 Los chats se guardan en el servidor por usuario (RUT), en `~/pwa-ai/datos/historial.db` (SQLite), y se ven igual desde cualquier equipo. El navegador conserva una copia por usuario para abrir la app sin conexión; los adjuntos y los borradores quedan solo en esa copia local.

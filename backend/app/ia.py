@@ -496,6 +496,9 @@ CAPACIDADES = {
         "avance de la fruta («¿cuál es el avance de las cerezas?»): recibido, procesado y lo que queda sin procesar.",
         "Envases: despachados, devueltos y saldo, por productor, tipo de envase, bodega o tipo de movimiento "
         "(«saldo de envases por productor»).",
+        "Dejar una solicitud u observación a Tuniche cuando un dato no calza o falta algo que el chat no tiene "
+        "(«quiero dejar una solicitud», o el botón «Enviar observación» bajo una respuesta): queda registrada, la "
+        "responde una persona y la respuesta llega a la sección «Solicitudes» de la app.",
         "Proceso de la fruta (solo procesos cerrados): kilos procesados, kilos y porcentaje de exportación, "
         "comercial, precalibre, desecho y merma, y cajas producidas; con los mismos filtros, desgloses, "
         "comparaciones y ajustes de tabla que la recepción, más los desgloses por línea, turno y tipo de proceso. "

@@ -107,6 +107,8 @@ interface ChatResponse {
   answer?: Answer
   table?: TableData
   context?: Record<string, unknown>
+  // El usuario pidió dejar una solicitud a Tuniche: la app abre el formulario con lo que ya escribió
+  solicitud?: { texto?: string, tipo?: string }
   // Si el mensaje traía varias consultas: las respuestas anteriores a esta, en orden
   antes?: ChatResponse[]
 }
@@ -470,6 +472,7 @@ export function useChats() {
       reply.answer = res.answer
       reply.table = res.table
       if (res.context) chat.context = res.context
+      if (res.solicitud) useSolicitudes().nueva({ texto: res.solicitud.texto ?? '', tipo: res.solicitud.tipo })
     } catch (err: any) {
       reply.answer = undefined
       reply.table = undefined

@@ -1,7 +1,7 @@
 """Backend de prueba para revisar la interfaz en el PC, sin tocar producción.
 
 Levanta la misma app de FastAPI, pero con la base de datos simulada de `evaluar.py`, sin login
-(entra un usuario de prueba) y con el historial en un archivo temporal. El modelo es el real,
+(entra un usuario de prueba; ver más abajo cómo entrar como responsable) y con el historial en un archivo temporal. El modelo es el real,
 por el túnel a Ollama (`ssh -f -N -L 11435:localhost:11434 serveria`).
 
     python eval/servidor_local.py        # queda en http://localhost:4000
@@ -17,10 +17,22 @@ os.environ.setdefault("HISTORIAL_DB", str(Path(tempfile.gettempdir()) / "pwa-ai-
 
 import evaluar  # noqa: E402,F401  (deja la base simulada y la IA apuntando al túnel)
 import uvicorn  # noqa: E402
+from fastapi import Request  # noqa: E402
 
 from app import auth, main  # noqa: E402
 
-main.app.dependency_overrides[auth.exigir_sesion] = lambda: {"rut": "PRUEBA-LOCAL", "name": "Prueba local"}
+# Dos usuarios de prueba para ver las solicitudes de ida y vuelta: por defecto entra el productor; con la
+# cookie `prueba=responsable` (en la consola del navegador: document.cookie = "prueba=responsable") entra
+# quien las atiende
+os.environ.setdefault("SOLICITUDES_RESPONSABLES", "11111111-1")
+USUARIOS = {"responsable": {"rut": "11111111-1", "name": "Rosa Responsable"}}
+
+
+def _usuario_de_prueba(request: Request) -> dict:
+    return USUARIOS.get(request.cookies.get("prueba", ""), {"rut": "22222222-2", "name": "Prueba local"})
+
+
+main.app.dependency_overrides[auth.exigir_sesion] = _usuario_de_prueba
 
 if __name__ == "__main__":
     uvicorn.run(main.app, host="0.0.0.0", port=4000, log_level="info")

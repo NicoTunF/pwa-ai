@@ -9,6 +9,8 @@ defineProps<{
   theme: 'dark' | 'light'
   canInstall?: boolean
   userName?: string
+  // Respuestas sin leer (y solicitudes por atender, para quien las responde)
+  requestsBadge?: number
 }>()
 
 const emit = defineEmits<{
@@ -21,6 +23,7 @@ const emit = defineEmits<{
   theme: []
   install: []
   logout: []
+  requests: []
 }>()
 
 // Edición del título de un chat
@@ -165,6 +168,14 @@ function goHome() {
           <path d="M12 7v7M9 11l3 3 3-3" />
         </svg>
         <span v-if="open">Instalar app</span>
+      </button>
+      <!-- Solicitudes a Tuniche y sus respuestas -->
+      <button class="theme-btn requests" :class="{ compact: !open }" title="Solicitudes a Tuniche" @click="emit('requests')">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-7l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+        </svg>
+        <span v-if="open">Solicitudes</span>
+        <span v-if="requestsBadge" class="req-badge" :class="{ dot: !open }">{{ open ? requestsBadge : '' }}</span>
       </button>
       <button
         class="theme-btn"
@@ -376,6 +387,33 @@ function goHome() {
   font-size: 14px;
   white-space: nowrap;
   cursor: pointer;
+}
+
+.theme-btn.requests {
+  position: relative;
+}
+
+.req-badge {
+  margin-left: auto;
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+}
+
+.req-badge.dot {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  min-width: 9px;
+  width: 9px;
+  height: 9px;
+  padding: 0;
 }
 
 .theme-btn.install {

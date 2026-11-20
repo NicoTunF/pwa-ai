@@ -29,6 +29,8 @@ const { canInstall, install } = usePwaInstall()
 // Sesión (cookie del backend, validada contra sistuniche)
 const { session, checked, init: initAuth, logout } = useAuth()
 const { confirm, choose } = useConfirm()
+// Solicitudes a Tuniche y sus respuestas (el flujo de vuelta)
+const solicitudes = useSolicitudes()
 const userName = computed(() => session.value?.name ?? '')
 
 // Saludo según la hora del día
@@ -87,8 +89,10 @@ onMounted(async () => {
 watch(session, async (s) => {
   if (!s) {
     reset()
+    solicitudes.olvidar()
     return
   }
+  solicitudes.vigilar()
   // Al ingresar, recargar o volver a abrir la app se parte en la pantalla principal
   await load(s.rut)
   scrollToBottom(false)
@@ -193,6 +197,21 @@ const redoable = computed(() => canRedo(chat.value))
 
 function isLastBot(msg: ChatMessage) {
   return msg.role === 'bot' && chat.value?.messages.at(-1)?.id === msg.id
+}
+
+// Deja una observación sobre una respuesta: el formulario parte con la pregunta y lo que se respondió
+function observar(msg: ChatMessage) {
+  const mensajes = chat.value?.messages ?? []
+  const i = mensajes.findIndex(m => m.id === msg.id)
+  const pregunta = mensajes.slice(0, i).reverse().find(m => m.role === 'user')?.text
+  solicitudes.nueva({
+    referencia: {
+      pregunta,
+      titulo: msg.answer?.title ?? 'Respuesta del chat',
+      filtros: msg.answer?.filters,
+      resumen: (msg.answer?.lead ?? msg.text ?? '').slice(0, 280)
+    }
+  })
 }
 
 function startEdit() {
@@ -373,6 +392,8 @@ watch(() => chat.value?.compareForm, (form) => {
       :theme="theme"
       :can-install="canInstall"
       :user-name="userName"
+      :requests-badge="solicitudes.pendientes.value"
+      @requests="solicitudes.abrir()"
       @toggle="sidebarOpen = !sidebarOpen"
       @new="newChat"
       @home="goToHome"
@@ -484,6 +505,12 @@ watch(() => chat.value?.compareForm, (form) => {
                       <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5" />
                     </svg>
                     Regenerar
+                  </button>
+                  <button type="button" title="Avisar a Tuniche que algo de esta respuesta no calza" @click="observar(msg)">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-7l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+                    </svg>
+                    Enviar observación
                   </button>
                 </div>
               </template>
@@ -604,6 +631,7 @@ watch(() => chat.value?.compareForm, (form) => {
       </div>
     </main>
 
+    <SolicitudesPanel />
     <ConfirmDialog />
   </div>
 </template>

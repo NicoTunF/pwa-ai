@@ -6,6 +6,8 @@ const SESSION_KEY = 'pwa-ai-session'
 export interface Session {
   rut: string
   name: string
+  // Atiende las solicitudes de los usuarios (ve la bandeja y responde)
+  responsable?: boolean
 }
 
 const session = ref<Session | null>(null)

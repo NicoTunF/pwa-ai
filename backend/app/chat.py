@@ -574,6 +574,14 @@ def _answer_una(message: str, context: dict | None) -> dict:
     # Los nombres del dominio se suman para reconocerlos; el modelo sigue viendo los de recepción
     cats = dominios.catalogos(dom)
 
+    # Dejar una solicitud u observación a Tuniche no es una consulta: la app abre el formulario
+    pedido = SOLICITUD_RE.search(t)
+    if pedido and not pendiente:
+        resto = message[pedido.end():].strip(" :,.;-") if len(norm(message)) == len(message) else ""
+        return _marcar({"text": SOLICITUD, "context": context, "motor": "reglas",
+                        "solicitud": {"texto": resto if len(resto) >= 8 else "",
+                                      "tipo": ("observacion" if re.search(r"observ|reclam", t) else
+                                               "sugerencia" if "sugerencia" in t else "solicitud")}})
     # Clientes, etiquetas, naves, notas de venta y órdenes de embarque no se muestran por este canal
     if RESTRINGIDO_RE.search(t):
         return _marcar({"text": RESTRINGIDO, "context": {k: v for k, v in context.items() if k != "_pendiente"},
@@ -1595,6 +1603,13 @@ AVANCE_RE = re.compile(
     r"\b(avance|cuanto (me |nos )?(falta|queda)\w*|falta\w* (por )?proces\w+|saldo (pendiente|por procesar|de fruta)"
     r"|recibid\w+ (y|e|vs|versus|contra|menos) (lo )?procesad\w+|procesad\w+ (y|vs|versus|contra) (lo )?recibid\w+"
     r"|pendientes? de (procesar|embalar))\b")
+SOLICITUD_RE = re.compile(
+    r"\b(dej\w+|envi\w+|mand\w+|hacer|hago|ingres\w+|pon\w+|quiero|quisiera|necesito|tengo) (una |un |mi |les |le )*"
+    r"(solicitud|observacion|reclamo|comentario|mensaje|aviso|sugerencia)\b"
+    r"|\b(avis\w+|inform\w+|reclam\w+|escrib\w+|contact\w+)(le|les)? (a |al |con )(tuniche|la empresa|el area|el equipo"
+    r"|soporte|el encargado|la encargada|alguien)\b|\bhablar con (alguien|una persona|un ejecutivo|el encargado)\b")
+SOLICITUD = ("Claro. Te abrí el formulario para que escribas tu solicitud u observación: queda registrada, la revisa "
+             "el equipo de Tuniche y la respuesta te llega aquí mismo, en «Solicitudes».")
 RESTRINGIDO_RE = re.compile(
     r"\b(clientes?|recibidor(es)?|consignatari\w+|etiquetas?|naves?|notas? de venta|orden(es)? de embarque)\b")
 RESTRINGIDO = ("Esa información no se entrega por este chat: no muestro clientes, etiquetas, naves, notas de venta ni "
@@ -2444,6 +2459,8 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
         saluda = bool(re.search(r"^(hola|buenas|buenos dias|hey)\b", t))
         if intent == "otro":
             base = _help("Eso no lo puedo responder", "Solo respondo preguntas sobre la recepción de fruta. Por ejemplo:", context)
+            base["answer"]["suggestions"] = [{"label": "Enviar una solicitud a Tuniche", "question": "Quiero dejar una solicitud"},
+                                             *base["answer"]["suggestions"]]
         elif saluda:
             base = _help("¡Hola! ¿En qué te ayudo?", "Respondo preguntas sobre la recepción de fruta. Puedo darte:", context)
         else:

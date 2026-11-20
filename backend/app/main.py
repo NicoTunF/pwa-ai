@@ -15,6 +15,7 @@ from app import chat as chat_engine
 from app import historial
 from app import ia
 from app import recepcion as rf
+from app import solicitudes
 from app import telegram_bot
 from app.db import get_connection, is_db_configured
 from app.export import build_xlsx, build_xlsx_large
@@ -63,12 +64,13 @@ def auth_login(body: LoginRequest, request: Request, response: Response):
     """Valida rut y contraseña contra sistuniche y deja la cookie de sesión."""
     usuario = auth.login(request, body.rut, body.password)
     auth.poner_cookie(response, request, usuario)
-    return usuario
+    return {**usuario, "responsable": solicitudes.es_responsable(usuario)}
 
 
 @app.get("/api/auth/me")
 def auth_me(usuario: dict = Depends(auth.exigir_sesion)):
-    return usuario
+    # "responsable": atiende las solicitudes de los usuarios (ve la bandeja y responde)
+    return {**usuario, "responsable": solicitudes.es_responsable(usuario)}
 
 
 @app.post("/api/auth/logout")
@@ -267,6 +269,78 @@ def chats_guardar(chat_id: str, chat: dict, usuario: dict = Depends(auth.exigir_
 @app.delete("/api/chats/{chat_id}")
 def chats_borrar(chat_id: str, usuario: dict = Depends(auth.exigir_sesion)):
     historial.borrar(usuario, chat_id)
+    return {"ok": True}
+
+
+# ---------- Solicitudes a Tuniche y sus respuestas (flujo bidireccional) ----------
+
+class SolicitudNueva(BaseModel):
+    tipo: str = "otro"
+    texto: str = ""
+    # La respuesta del chat a la que se refiere: pregunta, título, filtros y resumen
+    referencia: dict | None = None
+
+
+class SolicitudMensaje(BaseModel):
+    texto: str = ""
+    cerrar: bool = False
+
+
+def _exigir_responsable(usuario: dict = Depends(auth.exigir_sesion)) -> dict:
+    if not solicitudes.es_responsable(usuario):
+        raise HTTPException(status_code=403, detail="Solo los responsables de las solicitudes pueden ver la bandeja.")
+    return usuario
+
+
+@app.get("/api/solicitudes")
+def solicitudes_mias(usuario: dict = Depends(auth.exigir_sesion)):
+    """Las solicitudes del usuario, con sus mensajes. Abrirlas las da por vistas."""
+    datos = solicitudes.del_usuario(usuario)
+    solicitudes.marcar_vistas(usuario)
+    return {"solicitudes": datos, "tipos": solicitudes.TIPOS, **solicitudes.resumen(usuario)}
+
+
+@app.get("/api/solicitudes/resumen")
+def solicitudes_resumen(usuario: dict = Depends(auth.exigir_sesion)):
+    """Contadores para el aviso de la app: respuestas sin leer y solicitudes por atender."""
+    return solicitudes.resumen(usuario)
+
+
+@app.post("/api/solicitudes")
+def solicitudes_crear(body: SolicitudNueva, usuario: dict = Depends(auth.exigir_sesion)):
+    try:
+        n = solicitudes.crear(usuario, body.tipo, body.texto, body.referencia)
+    except ValueError as err:
+        raise HTTPException(status_code=422, detail=str(err))
+    return {"ok": True, "n": n}
+
+
+@app.get("/api/solicitudes/bandeja")
+def solicitudes_bandeja(usuario: dict = Depends(_exigir_responsable)):
+    """Todas las solicitudes, para quien las atiende."""
+    datos = solicitudes.bandeja()
+    solicitudes.marcar_vistas(usuario, bandeja=True)
+    return {"solicitudes": datos, **solicitudes.resumen(usuario)}
+
+
+@app.post("/api/solicitudes/{n}/mensajes")
+def solicitudes_escribir(n: int, body: SolicitudMensaje, usuario: dict = Depends(auth.exigir_sesion)):
+    """Sigue la conversación: el dueño de la solicitud o un responsable."""
+    try:
+        solicitudes.escribir(usuario, n, body.texto, body.cerrar)
+    except ValueError as err:
+        raise HTTPException(status_code=422, detail=str(err))
+    except LookupError as err:
+        raise HTTPException(status_code=404, detail=str(err))
+    return {"ok": True}
+
+
+@app.post("/api/solicitudes/{n}/cerrar")
+def solicitudes_cerrar(n: int, usuario: dict = Depends(auth.exigir_sesion)):
+    try:
+        solicitudes.cerrar(usuario, n)
+    except LookupError as err:
+        raise HTTPException(status_code=404, detail=str(err))
     return {"ok": True}
 
 
