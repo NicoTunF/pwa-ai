@@ -115,7 +115,7 @@ export function useSolicitudes() {
         resumen.value = { sin_leer: r.sin_leer, por_atender: r.por_atender, responsable: r.responsable, hay_responsables: r.hay_responsables }
       }
     } catch (err: any) {
-      error.value = detalle(err, 'No pude cargar las solicitudes.')
+      error.value = detalle(err, 'No pude cargar el feedback.')
     } finally {
       cargando.value = false
     }
@@ -160,12 +160,12 @@ export function useSolicitudes() {
     try {
       await api('/api/solicitudes', { method: 'POST', body: borrador.value })
       borrador.value = { tipo: 'solicitud', texto: '', referencia: null }
-      aviso.value = 'Solicitud enviada. La respuesta te llegará aquí.'
+      aviso.value = 'Feedback enviado. La respuesta te llegará aquí.'
       vista.value = 'mias'
       await cargar('mias')
       return true
     } catch (err: any) {
-      error.value = detalle(err, 'No pude enviar la solicitud.')
+      error.value = detalle(err, 'No pude enviar el feedback.')
       return false
     } finally {
       enviando.value = false
@@ -194,7 +194,7 @@ export function useSolicitudes() {
       await api(`/api/solicitudes/${n}/cerrar`, { method: 'POST' })
       await cargar()
     } catch (err: any) {
-      error.value = detalle(err, 'No pude cerrar la solicitud.')
+      error.value = detalle(err, 'No pude cerrar el feedback.')
     }
   }
 

@@ -46,9 +46,9 @@ async function responder(s: Solicitud, cerrar = false) {
 
 async function terminar(s: Solicitud) {
   const ok = await confirm({
-    title: '¿Cerrar esta solicitud?',
-    message: 'Queda guardada con sus mensajes, pero ya no espera respuesta.',
-    confirmText: 'Cerrar solicitud'
+    title: '¿Cerrar este feedback?',
+    message: 'Queda guardado con sus mensajes, pero ya no espera respuesta.',
+    confirmText: 'Cerrar feedback'
   })
   if (ok) cerrarSolicitud(s.n)
 }
@@ -75,7 +75,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
         <nav class="tabs">
           <button type="button" :class="{ active: vista === 'mias' }" @click="ver('mias')">
-            Mis solicitudes
+            Mi feedback
             <span v-if="resumen.sin_leer" class="badge">{{ resumen.sin_leer }}</span>
           </button>
           <button v-if="resumen.responsable" type="button" :class="{ active: vista === 'bandeja' }" @click="ver('bandeja')">
@@ -83,7 +83,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <span v-if="resumen.por_atender" class="badge">{{ resumen.por_atender }}</span>
           </button>
           <button type="button" class="nueva" :class="{ active: vista === 'nueva' }" @click="nueva()">
-            + Nueva
+            + Nuevo
           </button>
         </nav>
 
@@ -114,7 +114,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             <textarea ref="campo" v-model="borrador.texto" rows="6" maxlength="2000" placeholder="Por ejemplo: los kilos de Santina de noviembre no me calzan con mis guías de despacho." />
           </label>
           <p v-if="!resumen.hay_responsables" class="hint warn">
-            Todavía no hay una persona asignada para responder: tu solicitud queda registrada igual.
+            Todavía no hay una persona asignada para responder: tu feedback queda registrado igual.
           </p>
           <div class="actions">
             <button type="button" class="ghost" @click="ver('mias')">Cancelar</button>
@@ -128,14 +128,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
         <div v-else class="list">
           <p v-if="cargando && !lista.length" class="empty">Cargando…</p>
           <div v-else-if="!lista.length" class="empty">
-            <p v-if="vista === 'bandeja'">No hay solicitudes.</p>
+            <p v-if="vista === 'bandeja'">No hay feedback.</p>
             <template v-else>
-              <p>Todavía no has enviado solicitudes.</p>
+              <p>Todavía no has enviado feedback.</p>
               <p class="hint">
                 Si un dato no te calza o necesitas algo que el chat no responde, déjalo aquí
                 y una persona de Tuniche te contesta.
               </p>
-              <button type="button" @click="nueva()">Nueva solicitud</button>
+              <button type="button" @click="nueva()">Nuevo feedback</button>
             </template>
           </div>
 
@@ -179,7 +179,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                   :placeholder="vista === 'bandeja' ? 'Escribe la respuesta…' : 'Agrega un mensaje…'"
                 />
                 <div class="actions">
-                  <button type="button" class="ghost" @click="terminar(s)">Cerrar solicitud</button>
+                  <button type="button" class="ghost" @click="terminar(s)">Cerrar feedback</button>
                   <button v-if="vista === 'bandeja'" type="button" class="ghost" :disabled="enviando || !(respuestas[s.n] ?? '').trim()" @click="responder(s, true)">
                     Responder y cerrar
                   </button>

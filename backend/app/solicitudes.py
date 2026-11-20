@@ -113,7 +113,7 @@ def crear(usuario: dict, tipo: str, texto: str, referencia: dict | None = None) 
         db = _db()
         abiertas = db.execute("SELECT COUNT(*) FROM solicitudes WHERE rut = ? AND estado <> ?", (rut, CERRADA)).fetchone()[0]
         if abiertas >= MAX_ABIERTAS:
-            raise ValueError("Tienes muchas solicitudes sin cerrar. Espera la respuesta de las anteriores.")
+            raise ValueError("Tienes mucho feedback sin cerrar. Espera la respuesta de los anteriores.")
         ahora = _ahora()
         cur = db.execute(
             "INSERT INTO solicitudes (creada, actualizada, rut, nombre, tipo, referencia) VALUES (?, ?, ?, ?, ?, ?)",
@@ -136,7 +136,7 @@ def escribir(usuario: dict, n: int, texto: str, cerrar: bool = False) -> None:
         db = _db()
         fila = db.execute("SELECT rut FROM solicitudes WHERE n = ?", (n,)).fetchone()
         if not fila or (fila[0] != rut and not responsable):
-            raise LookupError("No existe esa solicitud.")
+            raise LookupError("No existe ese feedback.")
         # En su propia solicitud, un responsable escribe como usuario: nadie se responde a sí mismo como Tuniche
         lado = "usuario" if fila[0] == rut else "tuniche"
         ahora = _ahora()
@@ -158,7 +158,7 @@ def cerrar(usuario: dict, n: int) -> None:
         db = _db()
         fila = db.execute("SELECT rut FROM solicitudes WHERE n = ?", (n,)).fetchone()
         if not fila or (fila[0] != rut and not es_responsable(usuario)):
-            raise LookupError("No existe esa solicitud.")
+            raise LookupError("No existe ese feedback.")
         db.execute("UPDATE solicitudes SET estado = ?, actualizada = ?, vista_tuniche = 1 WHERE n = ?", (CERRADA, _ahora(), n))
         db.commit()
 
