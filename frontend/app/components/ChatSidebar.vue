@@ -117,7 +117,7 @@ function goHome() {
     <nav v-if="open" class="list">
       <p class="section">Historial</p>
       <div
-        v-for="chat in chats"
+        v-for="chat in chats.filter(c => c.messages.length)"
         :key="chat.id"
         class="item"
         :class="{ active: chat.id === activeId }"

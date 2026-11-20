@@ -8,6 +8,8 @@ const files = defineModel<Attachment[]>('attachments', { default: () => [] })
 const props = defineProps<{
   disabled?: boolean
   placeholder?: string
+  // El chat todavía no lee fotos ni documentos: el botón "+" solo se muestra si se pide
+  attachable?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -120,6 +122,8 @@ function resize() {
   if (!el) return
   el.style.height = 'auto'
   el.style.height = `${Math.min(el.scrollHeight, 180)}px`
+  // La barra de desplazamiento solo aparece cuando el texto ya no cabe
+  el.style.overflowY = el.scrollHeight > 180 ? 'auto' : 'hidden'
 }
 
 watch(draft, () => {
@@ -253,7 +257,7 @@ defineExpose({ focus: () => area.value?.focus() })
 </script>
 
 <template>
-  <form ref="root" class="chat-input" :class="{ 'has-text': hasContent, 'has-files': files.length, listening, missed }" @submit.prevent="canSend && emit('submit')" @click="area?.focus()">
+  <form ref="root" class="chat-input" :class="{ 'has-text': hasContent, 'has-files': files.length, 'no-attach': !attachable, listening, missed }" @submit.prevent="canSend && emit('submit')" @click="area?.focus()">
     <!-- Botones opcionales a la izquierda del texto (p. ej. mostrar consultas en el celular) -->
     <!-- Adjuntos elegidos: miniaturas de fotos y fichas de documentos, con botón para quitar -->
     <TransitionGroup v-if="files.length" name="file" tag="div" class="files" @click.stop>
@@ -320,7 +324,7 @@ defineExpose({ focus: () => area.value?.focus() })
     </Transition>
 
     <!-- "+" de adjuntos: dentro del input cuando está vacío; al escribir sube a flotar en la esquina -->
-    <div class="attach" :class="{ floating: hasText }" @click.stop>
+    <div v-if="attachable" class="attach" :class="{ floating: hasText }" @click.stop>
       <button
         type="button"
         class="attach-btn"
@@ -507,7 +511,8 @@ textarea {
   transition: margin-right var(--dur-2) var(--ease);
 }
 
-.chat-input.has-text textarea {
+.chat-input.has-text textarea,
+.chat-input.no-attach textarea {
   margin-right: 0;
 }
 

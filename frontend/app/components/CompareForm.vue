@@ -16,7 +16,7 @@ const emit = defineEmits<{
 
 const groups = [
   { value: '', label: 'Sin desglose' },
-  { value: 'facility', label: 'Por facility' },
+  { value: 'facility', label: 'Por planta' },
   { value: 'productor', label: 'Por productor' },
   { value: 'especie', label: 'Por especie' },
   { value: 'variedad', label: 'Por variedad' },
@@ -51,7 +51,7 @@ const listId = `compare-options-${Math.random().toString(36).slice(2, 8)}`
       <option v-for="o in options" :key="o" :value="o" />
     </datalist>
     <div class="foot">
-      <span class="hint">Puedes comparar especies, facilities, productores, variedades o meses.</span>
+      <span class="hint">Puedes comparar especies, plantas, productores, variedades o meses.</span>
       <div class="actions">
         <button type="button" class="ghost" @click="emit('cancel')">Cancelar</button>
         <button type="submit" :disabled="!valid || disabled">Comparar</button>

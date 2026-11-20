@@ -21,7 +21,7 @@ const emit = defineEmits<{
 
 function title(tag: Tag) {
   if (tag.kind === 'dates') return 'Elige un rango de fechas'
-  if (tag.kind === 'compare') return 'Compara dos especies, facilities, productores o meses'
+  if (tag.kind === 'compare') return 'Compara dos especies, plantas, productores o meses'
   if (tag.kind === 'export') return 'Descarga en Excel la última tabla de este chat'
   return tag.question
 }

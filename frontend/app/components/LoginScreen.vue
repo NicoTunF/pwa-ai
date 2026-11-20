@@ -90,8 +90,8 @@ watch([username, password], () => {
           <path d="M12 11v5M12 8h.01" />
         </svg>
         <p>
-          Por ahora la contraseña se restablece de forma manual. Escríbele al administrador
-          del sistema indicando tu RUT{{ username.trim() ? ` (${username.trim()})` : '' }} y te entregará una nueva.
+          Tu contraseña es la misma de sistuniche. Para restablecerla, escríbele al área de Informática
+          de Tuniche indicando tu RUT{{ username.trim() ? ` (${username.trim()})` : '' }} y te entregarán una nueva.
         </p>
       </div>
 
@@ -105,8 +105,8 @@ watch([username, password], () => {
       </div>
 
       <div class="head">
-        <h1>Recepción de fruta</h1>
-        <p>Ingresa con tu RUT para continuar.</p>
+        <h1>Consulta de fruta</h1>
+        <p>Recepción, proceso, packing, existencia y envases. Ingresa con tu RUT.</p>
       </div>
 
       <label>

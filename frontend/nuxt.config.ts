@@ -15,13 +15,13 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
-      title: 'Tuniche · Recepción de fruta',
+      title: 'Tuniche · Consulta de fruta',
       htmlAttrs: { lang: 'es' },
       meta: [
         // interactive-widget=resizes-content: al abrir el teclado en el celular, la app se achica
         // al espacio que queda arriba (como una app de chat) en vez de empujar toda la página
         { name: 'viewport', content: 'width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content' },
-        { name: 'description', content: 'Consulta la recepción de fruta de Tuniche en formato chat.' },
+        { name: 'description', content: 'Consulta la recepción, el proceso, el packing, la existencia y los envases de la fruta en Tuniche, en formato chat.' },
         // PWA: color de la barra del sistema (se actualiza al cambiar de tema) y modo app en iOS
         { name: 'theme-color', content: '#1b1b1f' },
         { name: 'mobile-web-app-capable', content: 'yes' },

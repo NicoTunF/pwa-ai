@@ -453,7 +453,7 @@ export function useChats() {
         role: 'bot',
         answer: {
           title: n === 1 ? 'Archivo recibido' : `${n} archivos recibidos`,
-          lead: `Guardé ${n === 1 ? 'tu archivo' : 'tus archivos'} en este chat. Por ahora no puedo leer el contenido de fotos ni documentos: respondo preguntas sobre la recepción de fruta.`
+          lead: `Guardé ${n === 1 ? 'tu archivo' : 'tus archivos'} en este chat. Por ahora no puedo leer el contenido de fotos ni documentos: respondo preguntas sobre los datos de la fruta.`
         }
       })
       if (!question) return
@@ -479,8 +479,8 @@ export function useChats() {
       reply.answer = undefined
       reply.table = undefined
       reply.text = err?.data?.detail
-        ? 'No pude consultar la base de datos. Intenta de nuevo en un momento.'
-        : 'No pude conectar con el backend. Revisa que el contenedor esté corriendo.'
+        ? 'No pude consultar los datos en este momento. Intenta de nuevo en unos minutos.'
+        : 'No pude conectar con el servidor. Revisa tu conexión e intenta de nuevo.'
       reply.error = true
     } finally {
       reply.loading = false

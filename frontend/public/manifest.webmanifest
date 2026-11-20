@@ -1,7 +1,7 @@
 {
-  "name": "Tuniche · Recepción de fruta",
+  "name": "Tuniche · Consulta de fruta",
   "short_name": "Tuniche",
-  "description": "Consulta la recepción de fruta de Tuniche en formato chat.",
+  "description": "Consulta la recepción, el proceso, el packing, la existencia y los envases de la fruta en Tuniche, en formato chat.",
   "lang": "es-CL",
   "id": "/",
   "start_url": "/",

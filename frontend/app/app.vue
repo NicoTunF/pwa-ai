@@ -10,10 +10,13 @@ const tags: Tag[] = [
     question: 'Muéstrame la recepción de fruta más reciente',
     endpoint: '/api/recepcion-fruta'
   },
-  { label: 'Última planilla', kind: 'chat', question: 'Dame la última planilla guardada' },
-  { label: 'Facilities por fechas', kind: 'dates' },
+  { label: 'Recepción por fechas', kind: 'dates' },
   { label: 'Top productores', kind: 'chat', question: 'Productores con más kilos esta temporada' },
-  { label: 'Kilos por especie', kind: 'chat', question: 'Kilos por especie de la temporada actual' },
+  // Un botón por cada tema que el chat responde, para que se sepa que existen
+  { label: 'Proceso', kind: 'chat', question: 'Kilos procesados por variedad' },
+  { label: 'Packing', kind: 'chat', question: 'Cajas embaladas por calibre' },
+  { label: 'Existencia', kind: 'chat', question: 'Existencia en planta por variedad' },
+  { label: 'Envases', kind: 'chat', question: 'Saldo de envases por productor' },
   { label: 'Comparar', kind: 'compare' },
   { label: 'Exportar Excel', kind: 'export' }
 ]
@@ -280,7 +283,7 @@ async function download(msg: ChatMessage) {
   try {
     await exportTable(msg, scope)
   } catch {
-    window.alert('No se pudo generar el Excel. Revisa que el backend esté disponible.')
+    window.alert('No se pudo generar el Excel. Intenta de nuevo en unos minutos.')
   } finally {
     exportingId.value = null
   }
@@ -293,7 +296,7 @@ async function downloadPdf(msg: ChatMessage) {
   try {
     await exportTable(msg, 'shown', 'pdf')
   } catch {
-    window.alert('No se pudo generar el PDF. Revisa que el backend esté disponible.')
+    window.alert('No se pudo generar el PDF. Intenta de nuevo en unos minutos.')
   } finally {
     exportingId.value = null
   }
@@ -337,7 +340,7 @@ function submitDates() {
   if (!c?.dateForm) return
   const { desde, hasta } = c.dateForm
   c.dateForm = null
-  ask(c, `Dame los facilities entre ${toDisplay(desde)} y ${toDisplay(hasta)}`, true)
+  ask(c, `Kilos por planta entre ${toDisplay(desde)} y ${toDisplay(hasta)}`, true)
 }
 
 // ---------- formulario de comparación ----------
@@ -368,7 +371,7 @@ function submitCompare() {
   const c = chat.value
   const f = c?.compareForm
   if (!c || !f) return
-  const por = f.por ? ` por ${f.por === 'dia' ? 'día' : f.por}` : ''
+  const por = f.por ? ` por ${f.por === 'dia' ? 'día' : f.por === 'facility' ? 'planta' : f.por}` : ''
   c.compareForm = null
   ask(c, `Comparar ${f.a.trim()} vs ${f.b.trim()}${por}`, true)
 }
@@ -561,13 +564,14 @@ watch(() => chat.value?.compareForm, (form) => {
             <img :class="{ visible: theme === 'light' }" src="/logo-light.png" alt="">
           </div>
           <p class="greeting">{{ greeting }}, {{ userName }}</p>
-          <h1 class="hello">¿Qué quieres saber de la recepción de fruta?</h1>
+          <h1 class="hello">¿Qué quieres saber de la fruta?</h1>
+          <p class="topics">Recepción, proceso, packing, existencia y envases</p>
         </div>
 
         <DateRangeForm
           v-if="chat.dateForm"
           v-model="chat.dateForm"
-          title="Facilities entre fechas"
+          title="Recepción por planta entre fechas"
           :min="dateLimits?.min"
           :max="dateLimits?.max"
           :disabled="busy"
@@ -610,7 +614,7 @@ watch(() => chat.value?.compareForm, (form) => {
           v-model="chat.draft"
           v-model:attachments="chat.attachments"
           :disabled="busy"
-          :placeholder="isNarrow ? 'Escribe tu pregunta...' : 'Pregunta por kilos, facilities, productores, fechas...'"
+          :placeholder="isNarrow ? 'Escribe tu pregunta...' : 'Pregunta por kilos, plantas, productores, fechas...'"
           @submit="send"
         >
           <template #start>
@@ -877,6 +881,12 @@ html, body {
   font-size: 18px;
   font-weight: 500;
   color: var(--muted);
+}
+
+.topics {
+  margin: 6px 0 0;
+  font-size: 13px;
+  color: var(--muted-2);
 }
 
 @keyframes intro-in {
