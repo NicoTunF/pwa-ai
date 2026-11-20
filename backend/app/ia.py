@@ -538,16 +538,20 @@ CAPACIDADES = {
 PEDIR_AYUDA = (
     "PASO 2. El usuario saluda o pregunta por el propio chat. Esto es TODO lo que el chat puede hacer:\n{datos}\n\n"
     "Respóndele en primera persona, en español de Chile, cercano y directo, en 2 a 4 frases, sin listas ni "
-    "markdown. {saludo} Contesta primero lo que preguntó, usando esa lista, y si viene al caso dale 2 o 3 ejemplos "
-    "concretos de preguntas que puede hacerte, entre comillas. No ofrezcas nada que no esté en esa lista."
+    "markdown. {saludo} Contesta primero lo que preguntó, usando esa lista. Si pregunta qué puedes hacer, qué "
+    "sabes o qué datos tienes, nombra SIEMPRE los cinco temas: recepción, proceso, packing, existencia y envases "
+    "de la fruta; no hables solo de la recepción. Si viene al caso dale 2 o 3 ejemplos concretos de preguntas "
+    "que puede hacerte, entre comillas y de temas distintos (por ejemplo uno de recepción, uno de proceso o "
+    "packing y uno de existencia o envases). No ofrezcas nada que no esté en esa lista."
 )
 
 PEDIR_RECHAZO = (
     "PASO 2. El usuario pidió algo que este chat no puede responder. Esto es TODO lo que el chat puede hacer:\n"
     "{datos}\n\n"
     "Dile en 1 a 3 frases, en español de Chile, amable y directo, sin listas ni markdown, que eso no lo tienes, "
-    "y qué sí puedes ver relacionado con lo que busca, con un ejemplo de pregunta entre comillas. No inventes "
-    "datos ni prometas funciones futuras."
+    "y qué sí puedes ver relacionado con lo que busca (tienes recepción, proceso, packing, existencia y "
+    "envases de la fruta), con un ejemplo de pregunta entre comillas. No inventes datos ni prometas funciones "
+    "futuras."
 )
 
 PEDIR_ACLARACION = (

@@ -97,14 +97,17 @@ GROUP_NAMES = {
     "Mes": ("mes", "meses"),
 }
 
+# Un ejemplo por tema, para que se vea todo lo que el chat responde y no solo la recepción
 EXAMPLES = [
-    "Dame la última planilla guardada",
-    "Facilities entre 01-11-2025 y 30-11-2025",
     "¿Cuántos kilos de cerezas se recibieron en diciembre?",
     "Productores con más kilos esta temporada",
-    "Kilos por variedad de ciruelas",
-    "Planilla 2726",
+    "Kilos procesados por variedad",
+    "Cajas embaladas por calibre",
+    "Existencia en planta por variedad",
+    "Saldo de envases por productor",
 ]
+# Los temas del chat, tal como se nombran en los textos de ayuda
+TEMAS = "la recepción, el proceso, el packing, la existencia y los envases de la fruta"
 
 
 # Dominio de la pregunta en curso (None = recepción). Se fija al empezar cada respuesta; va por hilo
@@ -425,8 +428,8 @@ def _help(title: str, lead: str, context: dict) -> dict:
         "title": title,
         "lead": lead,
         "points": [
-            "Totales de kilos, bins y planillas, filtrando por fechas, facility, especie, variedad o productor.",
-            "Rankings: por facility, productor, especie, variedad, transportista o día.",
+            "Recepción: totales de kilos, bins y planillas, filtrando por fechas, planta, especie, variedad o productor.",
+            "Rankings: por planta, productor, especie, variedad, transportista o día.",
             "El detalle de una planilla, por número o la última guardada.",
             "Proceso: kilos procesados, exportación, comercial, desecho, merma y cajas, con los mismos filtros "
             "y desgloses (solo procesos cerrados).",
@@ -555,7 +558,7 @@ def _answer_una(message: str, context: dict | None) -> dict:
 
     # Agradecimientos y despedidas: respuesta corta, sin consultar nada
     if CORTESIA_RE.fullmatch(t.strip(" ?¿!¡.,")):
-        return {"text": "De nada. Cuando quieras seguimos con la recepción de fruta.",
+        return {"text": "De nada. Cuando quieras seguimos.",
                 "context": context, "motor": "reglas"}
 
     # Si el chat había hecho una contrapregunta, este mensaje es su respuesta: se junta con la
@@ -1424,7 +1427,7 @@ def _answer_reglas(t: str, context: dict, cats: dict, data_max: date) -> dict:
     # Saludo / ayuda
     if re.search(r"^(hola|buenas|buenos dias|buenas tardes|hey)\b|\bayuda\b|\bque puedes\b|\bque sabes\b|\bcomo funciona", t) \
             and not dates and not entities:
-        return _help("¡Hola! ¿En qué te ayudo?", "Respondo preguntas sobre la recepción de fruta. Puedo darte:", context)
+        return _help("¡Hola! ¿En qué te ayudo?", f"Respondo preguntas sobre {TEMAS}. Puedo darte:", context)
 
     # Comparación, o desglose de la comparación anterior ("por variedad")
     # Solo mensajes cortos tipo "por variedad" o "y por día" siguen la comparación
@@ -2518,13 +2521,13 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
     if intent in ("ayuda", "otro"):
         saluda = bool(re.search(r"^(hola|buenas|buenos dias|hey)\b", t))
         if intent == "otro":
-            base = _help("Eso no lo puedo responder", "Solo respondo preguntas sobre la recepción de fruta. Por ejemplo:", context)
+            base = _help("Eso no lo puedo responder", f"Solo respondo preguntas sobre {TEMAS}. Por ejemplo:", context)
             base["answer"]["suggestions"] = [{"label": "Enviar feedback a Tuniche", "question": "Quiero dejar feedback"},
                                              *base["answer"]["suggestions"]]
         elif saluda:
-            base = _help("¡Hola! ¿En qué te ayudo?", "Respondo preguntas sobre la recepción de fruta. Puedo darte:", context)
+            base = _help("¡Hola! ¿En qué te ayudo?", f"Respondo preguntas sobre {TEMAS}. Puedo darte:", context)
         else:
-            base = _help("Sobre este chat", "Solo tengo datos de la recepción de fruta. Puedo darte:", context)
+            base = _help("Sobre este chat", f"Tengo datos de {TEMAS}. Puedo darte:", context)
         if ia.redaccion_activa():
             ia.emitir("datos", respuesta={"answer": {k: v for k, v in base["answer"].items()
                                                      if k in ("title", "suggestions")}})
@@ -2547,7 +2550,7 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
     if intent == "conversar":
         ultimo = context.get("_ultimo")
         if not ultimo:
-            return _help("¡Hola! ¿En qué te ayudo?", "Respondo preguntas sobre la recepción de fruta. Puedo darte:", context)
+            return _help("¡Hola! ¿En qué te ayudo?", f"Respondo preguntas sobre {TEMAS}. Puedo darte:", context)
         datos = _datos_conversar(context, t)
         texto = ia.conversar(plan, datos)
         if not texto:
