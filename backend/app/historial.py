@@ -73,6 +73,12 @@ def _db() -> sqlite3.Connection:
         columnas = {fila[1] for fila in _conn.execute("PRAGMA table_info(consultas)")}
         if "nombre" not in columnas:
             _conn.execute("ALTER TABLE consultas ADD COLUMN nombre TEXT")
+        # tipo: "chat" (una pregunta), "rapida" (un botón de consulta) o "descarga" (Excel o PDF).
+        # ms_datos: lo que demoraron en aparecer las cifras; `ms` es la respuesta completa, con la redacción
+        if "tipo" not in columnas:
+            _conn.execute("ALTER TABLE consultas ADD COLUMN tipo TEXT NOT NULL DEFAULT 'chat'")
+        if "ms_datos" not in columnas:
+            _conn.execute("ALTER TABLE consultas ADD COLUMN ms_datos INTEGER")
     return _conn
 
 
@@ -151,16 +157,21 @@ def valorar(usuario: dict, mensaje: str, valor: int, pregunta: str = "", titulo:
 
 # ---------- registro de consultas ----------
 
-def registrar(usuario: dict, pregunta: str, respuesta: dict, ms: int) -> None:
-    """Anota una pregunta del chat. Nunca interrumpe la respuesta si falla."""
+def registrar(usuario: dict, pregunta: str, respuesta: dict, ms: int, ms_datos: int | None = None,
+              tipo: str = "chat") -> None:
+    """Anota una pregunta del chat, una consulta rápida o una descarga. Nunca interrumpe la respuesta si falla.
+
+    ms_datos es lo que demoraron en aparecer las cifras; si no se indica, es la demora completa."""
     try:
         titulo = (respuesta.get("answer") or {}).get("title") or "(texto)"
         with _lock:
             db = _db()
             db.execute(
-                "INSERT INTO consultas (fecha, rut, pregunta, motor, titulo, ms, nombre) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                "INSERT INTO consultas (fecha, rut, pregunta, motor, titulo, ms, nombre, tipo, ms_datos) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (time.strftime("%Y-%m-%d %H:%M:%S"), _rut(usuario), pregunta[:1000],
-                 respuesta.get("motor"), str(titulo)[:200], ms, str(usuario.get("name", ""))[:120]),
+                 respuesta.get("motor"), str(titulo)[:200], ms, str(usuario.get("name", ""))[:120],
+                 tipo, ms if ms_datos is None else ms_datos),
             )
             db.commit()
     except Exception as err:

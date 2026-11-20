@@ -68,6 +68,12 @@ app.add_middleware(
 )
 
 
+def _error_base(err: Exception) -> HTTPException:
+    """El error de la base queda en el registro del servidor; al usuario no se le muestra el detalle interno."""
+    logging.getLogger("base").error("Error consultando la base: %s", err)
+    return HTTPException(status_code=503, detail="No pude consultar los datos en este momento. Intenta de nuevo en unos minutos.")
+
+
 class ChatRequest(BaseModel):
     message: str
     # Filtros de la respuesta anterior del mismo chat (fechas, facilitie, especie...)
@@ -142,16 +148,22 @@ def db_health():
         return JSONResponse(status_code=503, content={"status": "error", "error": str(err)})
 
 
-@app.get("/api/recepcion-fruta", dependencies=[Depends(auth.exigir_sesion)])
+@app.get("/api/recepcion-fruta")
 def recepcion_fruta(
     limit: int = Query(50, ge=1, le=500),
     offset: int = Query(0, ge=0),
+    usuario: dict = Depends(auth.exigir_sesion),
 ):
     """Filas de [cloudf].[dbo].[View_Recepcion_fruta], de la más reciente a la más antigua."""
+    inicio = time.monotonic()
     try:
         data = rf.listado(limit, offset)
     except Exception as err:
-        raise HTTPException(status_code=503, detail=f"Error consultando la BD: {err}")
+        raise _error_base(err)
+    if offset == 0:  # «Cargar más» no es una consulta nueva
+        historial.registrar(usuario, "Recepción de fruta (consulta rápida)",
+                            {"motor": "directo", "answer": {"title": "Recepción de fruta"}},
+                            int((time.monotonic() - inicio) * 1000), tipo="rapida")
     total = rf.fmt_int(data["total"])
     return {
         "text": f"Recepción de fruta: {total} registros, del más reciente al más antiguo.",
@@ -171,7 +183,7 @@ def recepcion_fruta_rango():
     try:
         return rf.rango()
     except Exception as err:
-        raise HTTPException(status_code=503, detail=f"Error consultando la BD: {err}")
+        raise _error_base(err)
 
 
 @app.get("/api/recepcion-fruta/catalogos", dependencies=[Depends(auth.exigir_sesion)])
@@ -187,7 +199,7 @@ def recepcion_fruta_catalogos():
             "Meses": rf.meses(),
         }
     except Exception as err:
-        raise HTTPException(status_code=503, detail=f"Error consultando la BD: {err}")
+        raise _error_base(err)
 
 
 def _xlsx_response(content: bytes, filename: str) -> Response:
@@ -222,11 +234,20 @@ def _tabla_a_exportar(body: ExportRequest) -> tuple[list, list, list]:
     return body.columns, body.rows, body.measures
 
 
-@app.post("/api/export/xlsx", dependencies=[Depends(auth.exigir_sesion)])
-def export_xlsx(body: ExportRequest):
+def _anotar_descarga(usuario: dict, formato: str, titulo: str, filas: int, inicio: float) -> None:
+    """Deja constancia de quién se llevó qué: las descargas sacan datos de la app."""
+    historial.registrar(usuario, f"Descarga {formato}: {titulo}",
+                        {"motor": "descarga", "answer": {"title": f"{filas:,} {'fila' if filas == 1 else 'filas'}".replace(",", ".")}},
+                        int((time.monotonic() - inicio) * 1000), tipo="descarga")
+
+
+@app.post("/api/export/xlsx")
+def export_xlsx(body: ExportRequest, usuario: dict = Depends(auth.exigir_sesion)):
     """Convierte una tabla del chat en un archivo Excel."""
+    inicio = time.monotonic()
     columns, rows, measures = _tabla_a_exportar(body)
     content = build_xlsx(body.title, columns, rows, measures, body.info)
+    _anotar_descarga(usuario, "Excel", body.title, len(rows), inicio)
     return _xlsx_response(content, "export.xlsx")
 
 
@@ -238,24 +259,28 @@ class PdfRequest(ExportRequest):
     points: list[str] = []
 
 
-@app.post("/api/export/pdf", dependencies=[Depends(auth.exigir_sesion)])
-def export_pdf(body: PdfRequest):
+@app.post("/api/export/pdf")
+def export_pdf(body: PdfRequest, usuario: dict = Depends(auth.exigir_sesion)):
     """Convierte una respuesta del chat (texto, cifras y tabla) en un informe PDF."""
+    inicio = time.monotonic()
     columns, rows, measures = _tabla_a_exportar(body)
     content = build_pdf(body.title, columns, rows, measures, body.info,
                         lead=body.lead, stats=body.stats, details=body.details, points=body.points)
+    _anotar_descarga(usuario, "PDF", body.title, len(rows), inicio)
     return Response(content=content, media_type="application/pdf",
                     headers={"Content-Disposition": 'attachment; filename="informe.pdf"'})
 
 
-@app.get("/api/recepcion-fruta/export", dependencies=[Depends(auth.exigir_sesion)])
-def recepcion_fruta_export():
+@app.get("/api/recepcion-fruta/export")
+def recepcion_fruta_export(usuario: dict = Depends(auth.exigir_sesion)):
     """La vista completa en Excel (todas las filas, no solo las cargadas en el chat)."""
+    inicio = time.monotonic()
     try:
         data = rf.listado(limit=1_000_000, offset=0)
     except Exception as err:
-        raise HTTPException(status_code=503, detail=f"Error consultando la BD: {err}")
+        raise _error_base(err)
     content = build_xlsx_large("Recepción de fruta", data["columns"], data["rows"])
+    _anotar_descarga(usuario, "Excel", "Recepción de fruta (vista completa)", len(data["rows"]), inicio)
     return _xlsx_response(content, "recepcion-fruta.xlsx")
 
 
@@ -288,7 +313,7 @@ def chat(body: ChatRequest, usuario: dict = Depends(auth.exigir_sesion)):
     except Exception as err:
         historial.registrar(usuario, body.message, {"motor": "error", "answer": {"title": str(err)}},
                             int((time.monotonic() - inicio) * 1000))
-        raise HTTPException(status_code=503, detail=f"Error consultando la BD: {err}")
+        raise _error_base(err)
     historial.registrar(usuario, body.message, respuesta, int((time.monotonic() - inicio) * 1000))
     return respuesta
 
@@ -313,10 +338,18 @@ def chat_stream(body: ChatRequest, usuario: dict = Depends(auth.exigir_sesion)):
 
     def trabajar():
         inicio = time.monotonic()
-        ia.escuchar(eventos.put)
+        cifras: list[int] = []  # cuándo salieron las cifras hacia la pantalla (antes de la redacción)
+
+        def emitir(evento):
+            if evento.get("tipo") == "datos" and not cifras:
+                cifras.append(int((time.monotonic() - inicio) * 1000))
+            eventos.put(evento)
+
+        ia.escuchar(emitir)
         try:
             respuesta = chat_engine.answer(body.message, body.context)
-            historial.registrar(usuario, body.message, respuesta, int((time.monotonic() - inicio) * 1000))
+            historial.registrar(usuario, body.message, respuesta, int((time.monotonic() - inicio) * 1000),
+                                ms_datos=cifras[0] if cifras else None)
             eventos.put({"tipo": "fin", "respuesta": respuesta})
         except Exception as err:
             logging.getLogger("chat").exception("Falló la respuesta en vivo")
@@ -375,9 +408,27 @@ class Responsable(BaseModel):
 
 
 @app.get("/api/admin/uso")
-def admin_uso(dias: int = Query(14, ge=1, le=90), _admin: dict = Depends(_exigir_admin)):
-    """Cuánto se usa el chat, cuánto demora, qué no se respondió y qué no sirvió."""
-    return admin.uso(dias)
+def admin_uso(dias: int = Query(14, ge=1, le=90), admins: bool = Query(False), _admin: dict = Depends(_exigir_admin)):
+    """Cuánto se usa el chat, cuánto demora, qué no se respondió y qué no sirvió.
+    Sin `admins`, deja fuera lo que preguntaron los administradores (sus pruebas)."""
+    return admin.uso(dias, con_admins=admins)
+
+
+@app.get("/api/admin/uso/export")
+def admin_uso_export(dias: int = Query(14, ge=1, le=90), admins: bool = Query(False),
+                     usuario: dict = Depends(_exigir_admin)):
+    """El registro de consultas y descargas del período, en Excel."""
+    columnas, filas = admin.registro(dias, con_admins=admins)
+    admin.auditar(usuario, "Descargó el registro de uso", f"últimos {dias} días, {len(filas)} filas")
+    content = build_xlsx(f"Registro de uso, últimos {dias} días", columnas, filas, [],
+                         [f"Exportado el {time.strftime('%d-%m-%Y %H:%M')}"])
+    return _xlsx_response(content, "registro-uso.xlsx")
+
+
+@app.get("/api/admin/auditoria")
+def admin_auditoria(_admin: dict = Depends(_exigir_admin)):
+    """Lo que hicieron los administradores desde el panel."""
+    return {"acciones": admin.auditoria()}
 
 
 @app.get("/api/admin/responsables")
@@ -396,8 +447,8 @@ def admin_responsable_guardar(body: Responsable, usuario: dict = Depends(_exigir
 
 
 @app.delete("/api/admin/responsables/{rut}")
-def admin_responsable_quitar(rut: str, _admin: dict = Depends(_exigir_admin)):
-    admin.quitar_responsable(rut)
+def admin_responsable_quitar(rut: str, usuario: dict = Depends(_exigir_admin)):
+    admin.quitar_responsable(usuario, rut)
     return {"ok": True}
 
 
@@ -407,8 +458,8 @@ def admin_bloqueos(_admin: dict = Depends(_exigir_admin)):
 
 
 @app.post("/api/admin/bloqueos/{rut}/desbloquear")
-def admin_desbloquear(rut: str, _admin: dict = Depends(_exigir_admin)):
-    admin.desbloquear(rut)
+def admin_desbloquear(rut: str, usuario: dict = Depends(_exigir_admin)):
+    admin.desbloquear(usuario, rut)
     return {"ok": True}
 
 

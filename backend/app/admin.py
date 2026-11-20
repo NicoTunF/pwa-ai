@@ -4,9 +4,10 @@ Quién puede entrar NO se decide aquí: lo define sistuniche, que solo deja ingr
 el rol en ese sistema. Los administradores de esta app se definen por RUT en ADMIN_RUTS (en
 ~/pwa-ai/.env). Lo demás lo manejan ellos desde la app y queda en el mismo SQLite del historial:
 
-  usuarios  quienes responden las solicitudes de los usuarios (rol "responsable")
-  faltas    cada pregunta maliciosa detectada: quién, cuándo, qué y por qué
-  bloqueos  el bloqueo vigente de cada usuario y su nivel (regla del charter)
+  usuarios   quienes responden las solicitudes de los usuarios (rol "responsable")
+  faltas     cada pregunta maliciosa detectada: quién, cuándo, qué y por qué
+  bloqueos   el bloqueo vigente de cada usuario y su nivel (regla del charter)
+  auditoria  lo que hizo cada administrador desde el panel: quién, cuándo y qué
 
 Regla del charter para preguntas maliciosas: se admiten N; a la N-ésima el usuario queda bloqueado
 30 minutos; si reincide, 1 hora; si vuelve a reincidir, hasta que un administrador lo desbloquee.
@@ -59,8 +60,19 @@ def _db():
                 desde  REAL NOT NULL,
                 hasta  REAL
             );
+            CREATE TABLE IF NOT EXISTS auditoria (
+                n       INTEGER PRIMARY KEY AUTOINCREMENT,
+                fecha   TEXT NOT NULL,
+                rut     TEXT NOT NULL,
+                nombre  TEXT,
+                accion  TEXT NOT NULL,
+                detalle TEXT
+            );
             """
         )
+        # Al desbloquear, las faltas ya no se borran: quedan como evidencia, marcadas para no contar de nuevo
+        if "perdonada" not in {fila[1] for fila in db.execute("PRAGMA table_info(faltas)")}:
+            db.execute("ALTER TABLE faltas ADD COLUMN perdonada INTEGER NOT NULL DEFAULT 0")
         _listo = True
     return db
 
@@ -76,6 +88,36 @@ def _lista_env(nombre: str) -> set:
 
 def _ahora() -> str:
     return time.strftime("%Y-%m-%d %H:%M:%S")
+
+
+def rut_valido(rut) -> bool:
+    """El RUT tiene la forma correcta y su dígito verificador calza (módulo 11)."""
+    clave = limpio(rut)
+    if not re.fullmatch(r"\d{6,9}[0-9K]", clave):
+        return False
+    suma = sum(int(d) * (2 + i % 6) for i, d in enumerate(reversed(clave[:-1])))
+    return "0123456789K0"[11 - suma % 11] == clave[-1]
+
+
+# ---------- auditoría ----------
+
+def auditar(admin: dict, accion: str, detalle: str = "") -> None:
+    """Deja constancia de una acción de un administrador. Nunca interrumpe la acción si falla."""
+    try:
+        with historial._lock:
+            db = _db()
+            db.execute("INSERT INTO auditoria (fecha, rut, nombre, accion, detalle) VALUES (?, ?, ?, ?, ?)",
+                       (_ahora(), limpio(admin.get("rut")), str(admin.get("name", ""))[:120], accion[:120], detalle[:500]))
+            db.commit()
+    except Exception as err:
+        log.warning("No se pudo anotar en la auditoría: %s", err)
+
+
+def auditoria(limite: int = 200) -> list[dict]:
+    with historial._lock:
+        filas = _db().execute("SELECT fecha, rut, nombre, accion, detalle FROM auditoria ORDER BY n DESC LIMIT ?",
+                              (limite,)).fetchall()
+    return [{"fecha": f[0], "rut": f[1], "nombre": f[2] or "", "accion": f[3], "detalle": f[4] or ""} for f in filas]
 
 
 # ---------- roles ----------
@@ -129,8 +171,8 @@ def responsables() -> list[dict]:
 
 def guardar_responsable(admin: dict, rut: str, nombre: str = "") -> None:
     clave = limpio(rut)
-    if not re.fullmatch(r"\d{6,9}[0-9K]", clave):
-        raise ValueError("El RUT no es válido. Escríbelo con su dígito verificador, por ejemplo 12.345.678-9.")
+    if not rut_valido(rut):
+        raise ValueError("El RUT no es válido: revisa los números y el dígito verificador (por ejemplo 12.345.678-5).")
     with historial._lock:
         db = _db()
         db.execute(
@@ -139,14 +181,18 @@ def guardar_responsable(admin: dict, rut: str, nombre: str = "") -> None:
             (clave, str(rut).strip()[:20], str(nombre).strip()[:120], _ahora(), str(admin.get("name", ""))[:120]))
         db.commit()
     _cache.clear()
+    auditar(admin, "Agregó un responsable de solicitudes", f"{str(nombre).strip() or 'Sin nombre'} ({str(rut).strip()[:20]})")
 
 
-def quitar_responsable(rut: str) -> None:
+def quitar_responsable(admin: dict, rut: str) -> None:
     with historial._lock:
         db = _db()
+        fila = db.execute("SELECT escrito, nombre FROM usuarios WHERE rut = ?", (limpio(rut),)).fetchone()
         db.execute("DELETE FROM usuarios WHERE rut = ?", (limpio(rut),))
         db.commit()
     _cache.clear()
+    if fila:
+        auditar(admin, "Quitó un responsable de solicitudes", f"{fila[1] or 'Sin nombre'} ({fila[0]})")
 
 
 # ---------- preguntas maliciosas y bloqueos ----------
@@ -231,7 +277,7 @@ def anotar_falta(usuario: dict, pregunta: str, motivo: str) -> str:
         previo = db.execute("SELECT nivel, desde FROM bloqueos WHERE rut = ?", (rut,)).fetchone()
         nivel_previo, desde = (previo[0], previo[1]) if previo else (0, 0.0)
         # Cuentan las faltas del último día y posteriores al último bloqueo
-        cuantas = db.execute("SELECT COUNT(*) FROM faltas WHERE rut = ? AND momento > ?",
+        cuantas = db.execute("SELECT COUNT(*) FROM faltas WHERE rut = ? AND momento > ? AND perdonada = 0",
                              (rut, max(ahora - VENTANA_FALTAS, desde))).fetchone()[0]
         if cuantas < maxima():
             db.commit()
@@ -271,13 +317,18 @@ def bloqueos() -> list[dict]:
     return out
 
 
-def desbloquear(rut: str) -> None:
-    """Quita el bloqueo y borra el historial de reincidencia: el usuario parte de cero."""
+def desbloquear(admin: dict, rut: str) -> None:
+    """Quita el bloqueo y el usuario parte de cero. Sus faltas no se borran: quedan como evidencia,
+    marcadas para que no vuelvan a contar (las borra la retención, si está definida)."""
+    clave = limpio(rut)
     with historial._lock:
         db = _db()
-        db.execute("DELETE FROM bloqueos WHERE rut = ?", (limpio(rut),))
-        db.execute("DELETE FROM faltas WHERE rut = ?", (limpio(rut),))
+        fila = db.execute("SELECT nombre, nivel FROM bloqueos WHERE rut = ?", (clave,)).fetchone()
+        db.execute("DELETE FROM bloqueos WHERE rut = ?", (clave,))
+        faltas = db.execute("UPDATE faltas SET perdonada = 1 WHERE rut = ? AND perdonada = 0", (clave,)).rowcount
         db.commit()
+    if fila:
+        auditar(admin, "Desbloqueó a un usuario", f"{fila[0] or clave} ({clave}), nivel {fila[1]}, {faltas} faltas")
 
 
 # ---------- vista de uso ----------
@@ -285,56 +336,129 @@ def desbloquear(rut: str) -> None:
 SIN_RESPUESTA = ("Eso no lo puedo responder", "No estoy seguro de qué buscas", "Sin resultados", "(texto)")
 
 
-def uso(dias: int = 14) -> dict:
-    """Lo que pasó en los últimos días: cuánto se usa, cuánto demora, qué no se respondió y qué no sirvió."""
+NO_SON_PREGUNTAS = ("error", "bloqueo")   # no cuentan para los tiempos de respuesta
+
+
+def _desde(dias: int) -> str:
+    return time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - dias * 86400))
+
+
+def _nombres(db) -> dict:
+    """El nombre de cada RUT, sacado de donde esté: el registro de consultas, las solicitudes, los
+    responsables o los bloqueos. Las filas antiguas del registro no lo traen."""
+    nombres: dict = {}
+    consultas = ["SELECT rut, nombre FROM bloqueos", "SELECT rut, nombre FROM usuarios"]
+    if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'solicitudes'").fetchone():
+        consultas.append("SELECT rut, nombre FROM solicitudes ORDER BY n")
+    consultas.append("SELECT rut, nombre FROM consultas WHERE nombre IS NOT NULL AND nombre <> '' ORDER BY n")
+    for sql in consultas:
+        for rut, nombre in db.execute(sql):
+            if nombre:
+                nombres[limpio(rut)] = nombre
+    return nombres
+
+
+def _porcentaje(demoras: list, limite_ms: int):
+    return round(100 * sum(1 for d in demoras if d < limite_ms) / len(demoras), 1) if demoras else None
+
+
+def uso(dias: int = 14, con_admins: bool = False) -> dict:
+    """Lo que pasó en los últimos días: cuánto se usa, cuánto demora, qué no se respondió y qué no sirvió.
+
+    Sin `con_admins` queda fuera lo que hicieron los administradores: sus pruebas no son uso real."""
     dias = min(max(int(dias), 1), 90)
-    desde = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - dias * 86400))
+    desde = _desde(dias)
+    admins = set() if con_admins else _lista_env("ADMIN_RUTS")
     with historial._lock:
         db = _db()
-        consultas = db.execute("SELECT fecha, rut, pregunta, motor, titulo, ms, nombre FROM consultas WHERE fecha >= ? ORDER BY n DESC",
-                               (desde,)).fetchall()
+        filas = db.execute("SELECT fecha, rut, pregunta, motor, titulo, ms, nombre, tipo, ms_datos FROM consultas "
+                           "WHERE fecha >= ? ORDER BY n DESC", (desde,)).fetchall()
         valoraciones = db.execute("SELECT fecha, rut, valor, pregunta, titulo FROM valoraciones WHERE fecha >= ? ORDER BY fecha DESC",
                                   (desde,)).fetchall()
         solicitudes = dict(db.execute("SELECT estado, COUNT(*) FROM solicitudes GROUP BY estado").fetchall()) \
             if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'solicitudes'").fetchone() else {}
         faltas = db.execute("SELECT fecha, rut, motivo, pregunta FROM faltas WHERE fecha >= ? ORDER BY n DESC LIMIT 30", (desde,)).fetchall()
+        nombres = _nombres(db)
 
-    demoras = [c[5] for c in consultas if isinstance(c[5], int) and c[3] != "error"]
+    def quien(rut) -> str:
+        return nombres.get(limpio(rut), "")
+
+    filas = [f for f in filas if limpio(f[1]) not in admins]
+    valoraciones = [v for v in valoraciones if limpio(v[1]) not in admins]
+    consultas = [f for f in filas if f[7] != "descarga"]      # preguntas del chat y consultas rápidas
+    descargas = [f for f in filas if f[7] == "descarga"]
+    preguntas = [f for f in consultas if f[7] == "chat" and f[3] not in NO_SON_PREGUNTAS]
+    demoras = [f[5] for f in preguntas if isinstance(f[5], int)]
+    # Las cifras en pantalla: lo que exige el charter (menos de 5 s). Solo las filas que lo traen medido
+    cifras = [f[8] for f in preguntas if isinstance(f[8], int)]
+
     por_dia: dict = {}
     por_usuario: dict = {}
     motores: dict = {}
-    for fecha, rut, _pregunta, motor, _titulo, ms, nombre in consultas:
-        por_dia[fecha[:10]] = por_dia.get(fecha[:10], 0) + 1
-        u = por_usuario.setdefault(rut, {"rut": rut, "nombre": nombre or "", "consultas": 0, "ultima": fecha})
-        u["nombre"] = u["nombre"] or nombre or ""
+    for fecha, rut, _pregunta, motor, _titulo, _ms, nombre, tipo, _ms_datos in filas:
+        u = por_usuario.setdefault(rut, {"rut": rut, "nombre": nombre or quien(rut), "consultas": 0, "descargas": 0, "ultima": fecha})
+        if tipo == "descarga":
+            u["descargas"] += 1
+            continue
         u["consultas"] += 1
+        por_dia[fecha[:10]] = por_dia.get(fecha[:10], 0) + 1
         motores[motor or "?"] = motores.get(motor or "?", 0) + 1
-    sin_respuesta = [{"fecha": c[0], "rut": c[1], "pregunta": c[2], "motivo": c[4] if c[3] != "error" else "Error"}
+    sin_respuesta = [{"fecha": c[0], "rut": c[1], "nombre": quien(c[1]), "pregunta": c[2], "motivo": c[4] if c[3] != "error" else "Error"}
                      for c in consultas if c[3] == "error" or (c[4] or "") in SIN_RESPUESTA][:40]
     return {
         "dias": dias,
+        "con_admins": con_admins,
         "consultas": len(consultas),
+        "rapidas": sum(1 for c in consultas if c[7] == "rapida"),
         "usuarios_activos": len(por_usuario),
         "mediana_ms": int(statistics.median(demoras)) if demoras else None,
-        "bajo_5s": round(100 * sum(1 for d in demoras if d < 5000) / len(demoras), 1) if demoras else None,
-        "bajo_20s": round(100 * sum(1 for d in demoras if d < 20000) / len(demoras), 1) if demoras else None,
+        "bajo_5s": _porcentaje(demoras, 5000),
+        "bajo_20s": _porcentaje(demoras, 20000),
+        "cifras_medidas": len(cifras),
+        "cifras_mediana_ms": int(statistics.median(cifras)) if cifras else None,
+        "cifras_bajo_5s": _porcentaje(cifras, 5000),
         "por_dia": [{"dia": d, "consultas": n} for d, n in sorted(por_dia.items())],
         "por_usuario": sorted(por_usuario.values(), key=lambda u: -u["consultas"])[:50],
         "motores": motores,
         "sin_respuesta": sin_respuesta,
+        "descargas": [{"fecha": d[0], "rut": d[1], "nombre": d[6] or quien(d[1]), "que": d[2], "filas": d[4]} for d in descargas][:40],
+        "descargas_total": len(descargas),
         "valoraciones": {"sirvio": sum(1 for v in valoraciones if v[2] > 0), "no_sirvio": sum(1 for v in valoraciones if v[2] < 0)},
-        "no_sirvieron": [{"fecha": v[0], "rut": v[1], "pregunta": v[3], "titulo": v[4]} for v in valoraciones if v[2] < 0][:30],
+        "no_sirvieron": [{"fecha": v[0], "rut": v[1], "nombre": quien(v[1]), "pregunta": v[3], "titulo": v[4]}
+                         for v in valoraciones if v[2] < 0][:30],
         "solicitudes": {"abiertas": solicitudes.get("abierta", 0), "respondidas": solicitudes.get("respondida", 0),
                         "cerradas": solicitudes.get("cerrada", 0)},
-        "faltas": [{"fecha": f[0], "rut": f[1], "motivo": f[2], "pregunta": f[3]} for f in faltas],
+        "faltas": [{"fecha": f[0], "rut": f[1], "nombre": quien(f[1]), "motivo": f[2], "pregunta": f[3]} for f in faltas],
     }
+
+
+TIPOS = {"chat": "Pregunta", "rapida": "Consulta rápida", "descarga": "Descarga"}
+
+
+def registro(dias: int = 14, con_admins: bool = False) -> tuple[list, list]:
+    """El registro del período, fila por fila, para llevárselo a Excel: (columnas, filas)."""
+    dias = min(max(int(dias), 1), 90)
+    admins = set() if con_admins else _lista_env("ADMIN_RUTS")
+    with historial._lock:
+        db = _db()
+        filas = db.execute("SELECT fecha, rut, nombre, tipo, pregunta, titulo, motor, ms_datos, ms FROM consultas "
+                           "WHERE fecha >= ? ORDER BY n DESC", (_desde(dias),)).fetchall()
+        nombres = _nombres(db)
+    columnas = ["Fecha", "RUT", "Usuario", "Tipo", "Pregunta o descarga", "Resultado", "Motor", "Cifras (s)", "Respuesta completa (s)"]
+
+    def seg(ms):
+        return round(ms / 1000, 1) if isinstance(ms, int) else None
+
+    return columnas, [[f[0], f[1], f[2] or nombres.get(limpio(f[1]), ""), TIPOS.get(f[3], f[3]), f[4], f[5], f[6], seg(f[7]), seg(f[8])]
+                      for f in filas if limpio(f[1]) not in admins]
 
 
 # ---------- retención ----------
 
 def purgar(dias: int) -> dict:
     """Borra consultas, valoraciones y faltas más antiguas que `dias`, y las solicitudes cerradas de esa
-    antigüedad. Los chats del usuario no se tocan: son suyos y los borra él."""
+    antigüedad. Los chats del usuario no se tocan: son suyos y los borra él. La auditoría tampoco: es el
+    registro de control de lo que hicieron los administradores."""
     if dias <= 0:
         return {}
     limite = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - dias * 86400))

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// Panel de administración: uso del chat, quiénes responden solicitudes y bloqueos.
+// Panel de administración: uso del chat, quiénes responden solicitudes, bloqueos y registro de acciones.
 // Solo lo ven los RUT listados en ADMIN_RUTS; el backend vuelve a comprobarlo en cada ruta.
 
 const props = defineProps<{ open: boolean }>()
@@ -8,19 +8,27 @@ const emit = defineEmits<{ close: [] }>()
 interface Uso {
   dias: number
   consultas: number
+  rapidas: number
   usuarios_activos: number
   mediana_ms: number | null
   bajo_5s: number | null
   bajo_20s: number | null
+  // Lo que demoran en aparecer las cifras (la meta es menos de 5 s); se mide desde que existe el dato
+  cifras_medidas: number
+  cifras_mediana_ms: number | null
+  cifras_bajo_5s: number | null
   por_dia: { dia: string, consultas: number }[]
-  por_usuario: { rut: string, nombre: string, consultas: number, ultima: string }[]
+  por_usuario: { rut: string, nombre: string, consultas: number, descargas: number, ultima: string }[]
   motores: Record<string, number>
-  sin_respuesta: { fecha: string, rut: string, pregunta: string, motivo: string }[]
+  sin_respuesta: { fecha: string, rut: string, nombre: string, pregunta: string, motivo: string }[]
+  descargas: { fecha: string, rut: string, nombre: string, que: string, filas: string }[]
+  descargas_total: number
   valoraciones: { sirvio: number, no_sirvio: number }
-  no_sirvieron: { fecha: string, rut: string, pregunta: string, titulo: string }[]
+  no_sirvieron: { fecha: string, rut: string, nombre: string, pregunta: string, titulo: string }[]
   solicitudes: { abiertas: number, respondidas: number, cerradas: number }
-  faltas: { fecha: string, rut: string, motivo: string, pregunta: string }[]
+  faltas: { fecha: string, rut: string, nombre: string, motivo: string, pregunta: string }[]
 }
+interface Accion { fecha: string, rut: string, nombre: string, accion: string, detalle: string }
 interface Responsable { rut: string, nombre: string, agregado: string, por: string }
 interface Bloqueo { rut: string, nombre: string, nivel: number, desde: string, hasta: string | null, vigente: boolean, ultima_pregunta: string, motivo: string }
 
@@ -34,8 +42,12 @@ const api = $fetch.create({
   }
 })
 
-const vista = ref<'uso' | 'responsables' | 'bloqueos'>('uso')
+const vista = ref<'uso' | 'responsables' | 'bloqueos' | 'registro'>('uso')
 const dias = ref(14)
+// Las pruebas de los administradores quedan fuera del uso, salvo que se pidan
+const conAdmins = ref(false)
+const acciones = ref<Accion[]>([])
+const bajando = ref(false)
 const uso = ref<Uso | null>(null)
 const responsables = ref<Responsable[]>([])
 const bloqueos = ref<Bloqueo[]>([])
@@ -54,9 +66,11 @@ async function cargar() {
   error.value = ''
   try {
     if (vista.value === 'uso') {
-      uso.value = await api<Uso>('/api/admin/uso', { query: { dias: dias.value } })
+      uso.value = await api<Uso>('/api/admin/uso', { query: { dias: dias.value, admins: conAdmins.value } })
     } else if (vista.value === 'responsables') {
       responsables.value = (await api<{ responsables: Responsable[] }>('/api/admin/responsables')).responsables
+    } else if (vista.value === 'registro') {
+      acciones.value = (await api<{ acciones: Accion[] }>('/api/admin/auditoria')).acciones
     } else {
       const r = await api<{ bloqueos: Bloqueo[], maximo: number }>('/api/admin/bloqueos')
       bloqueos.value = r.bloqueos
@@ -72,9 +86,28 @@ async function cargar() {
 watch(() => props.open, (abierto) => {
   if (abierto) cargar()
 })
-watch([vista, dias], () => {
+watch([vista, dias, conAdmins], () => {
   if (props.open) cargar()
 })
+
+// El registro del período (consultas y descargas, fila por fila) en Excel
+async function descargarRegistro() {
+  bajando.value = true
+  error.value = ''
+  try {
+    const blob = await api<Blob>('/api/admin/uso/export', { query: { dias: dias.value, admins: conAdmins.value }, responseType: 'blob' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `registro-uso-${new Date().toISOString().slice(0, 10)}.xlsx`
+    a.click()
+    URL.revokeObjectURL(url)
+  } catch (err: any) {
+    error.value = detalle(err, 'No pude descargar el registro.')
+  } finally {
+    bajando.value = false
+  }
+}
 
 async function agregar() {
   error.value = ''
@@ -107,7 +140,7 @@ async function quitar(r: Responsable) {
 async function desbloquear(b: Bloqueo) {
   const ok = await confirm({
     title: '¿Desbloquear a este usuario?',
-    message: `${b.nombre || b.rut} podrá volver a usar el chat y su historial de faltas parte de cero.`,
+    message: `${b.nombre || b.rut} podrá volver a usar el chat y parte de cero. Sus faltas quedan guardadas como evidencia, pero dejan de contar.`,
     confirmText: 'Desbloquear'
   })
   if (!ok) return
@@ -153,6 +186,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <button type="button" :class="{ active: vista === 'uso' }" @click="vista = 'uso'">Uso</button>
           <button type="button" :class="{ active: vista === 'responsables' }" @click="vista = 'responsables'">Responsables</button>
           <button type="button" :class="{ active: vista === 'bloqueos' }" @click="vista = 'bloqueos'">Bloqueos</button>
+          <button type="button" :class="{ active: vista === 'registro' }" @click="vista = 'registro'">Registro</button>
         </nav>
 
         <p v-if="error" class="error">{{ error }}</p>
@@ -168,36 +202,53 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 <option :value="30">Últimos 30 días</option>
                 <option :value="90">Últimos 90 días</option>
               </select>
+              <button type="button" class="ghost bajar" :disabled="bajando" @click="descargarRegistro">
+                {{ bajando ? 'Preparando…' : 'Descargar Excel' }}
+              </button>
+            </label>
+            <label class="check">
+              <input v-model="conAdmins" type="checkbox">
+              <span>Incluir lo que hicieron los administradores (sus pruebas)</span>
             </label>
             <p v-if="cargando && !uso" class="empty">Cargando…</p>
             <template v-if="uso">
               <div class="stats">
                 <div><strong>{{ uso.consultas.toLocaleString('es-CL') }}</strong><span>Consultas</span></div>
                 <div><strong>{{ uso.usuarios_activos }}</strong><span>Usuarios activos</span></div>
-                <div><strong>{{ segundos(uso.mediana_ms) }}</strong><span>Demora mediana</span></div>
-                <div><strong>{{ pct(uso.bajo_5s) }}</strong><span>Bajo 5 s</span></div>
-                <div><strong>{{ pct(uso.bajo_20s) }}</strong><span>Bajo 20 s</span></div>
+                <div><strong>{{ segundos(uso.cifras_mediana_ms) }}</strong><span>Cifras en pantalla (mediana)</span></div>
+                <div :class="{ alerta: uso.cifras_bajo_5s != null && uso.cifras_bajo_5s < 90 }">
+                  <strong>{{ pct(uso.cifras_bajo_5s) }}</strong><span>Cifras bajo 5 s (meta)</span>
+                </div>
+                <div><strong>{{ segundos(uso.mediana_ms) }}</strong><span>Respuesta completa (mediana)</span></div>
                 <div><strong>{{ uso.valoraciones.sirvio }} / {{ uso.valoraciones.no_sirvio }}</strong><span>Sirvió / no sirvió</span></div>
                 <div><strong>{{ uso.solicitudes.abiertas }}</strong><span>Solicitudes por atender</span></div>
                 <div><strong>{{ uso.sin_respuesta.length }}</strong><span>Sin respuesta</span></div>
               </div>
+              <p class="hint nota">
+                La meta de 5 segundos se mide hasta que las cifras aparecen en pantalla; la respuesta completa incluye
+                además la redacción.
+                <template v-if="!uso.cifras_medidas"> Todavía no hay preguntas con ese dato: se registra desde esta versión.</template>
+                <template v-else> Medido en {{ uso.cifras_medidas }} {{ uso.cifras_medidas === 1 ? 'pregunta' : 'preguntas' }}.</template>
+                <template v-if="uso.rapidas"> De las consultas, {{ uso.rapidas }} {{ uso.rapidas === 1 ? 'fue' : 'fueron' }} con los botones de consulta rápida.</template>
+              </p>
 
               <h3>Consultas por día</h3>
               <p v-if="!uso.por_dia.length" class="hint">Sin consultas en el período.</p>
               <div v-else class="dias">
                 <div v-for="d in uso.por_dia" :key="d.dia" class="dia" :title="`${d.dia}: ${d.consultas}`">
-                  <span class="barra" :style="{ height: `${Math.max(4, 100 * d.consultas / maxDia)}%` }" />
                   <span class="n">{{ d.consultas }}</span>
+                  <span class="barra" :style="{ height: `${Math.max(4, 82 * d.consultas / maxDia)}%` }" />
                   <span class="f">{{ d.dia.slice(8) }}-{{ d.dia.slice(5, 7) }}</span>
                 </div>
               </div>
 
               <h3>Por usuario</h3>
               <table v-if="uso.por_usuario.length">
-                <thead><tr><th>Usuario</th><th class="num">Consultas</th><th>Última</th></tr></thead>
+                <thead><tr><th>Usuario</th><th class="num">Consultas</th><th class="num">Descargas</th><th>Última</th></tr></thead>
                 <tbody>
                   <tr v-for="u in uso.por_usuario" :key="u.rut">
-                    <td>{{ u.nombre || u.rut }}</td><td class="num">{{ u.consultas }}</td><td>{{ corta(u.ultima) }}</td>
+                    <td :title="u.rut">{{ u.nombre || u.rut }}</td><td class="num">{{ u.consultas }}</td>
+                    <td class="num">{{ u.descargas }}</td><td>{{ corta(u.ultima) }}</td>
                   </tr>
                 </tbody>
               </table>
@@ -207,8 +258,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               <p v-if="!uso.sin_respuesta.length" class="hint">Ninguna.</p>
               <ul v-else class="lista">
                 <li v-for="(s, i) in uso.sin_respuesta" :key="i">
-                  <span class="meta">{{ corta(s.fecha) }} · {{ s.rut }} · {{ s.motivo }}</span>
+                  <span class="meta">{{ corta(s.fecha) }} · {{ s.nombre || s.rut }} · {{ s.motivo }}</span>
                   {{ s.pregunta }}
+                </li>
+              </ul>
+
+              <h3>Descargas ({{ uso.descargas_total }})</h3>
+              <p v-if="!uso.descargas.length" class="hint">Nadie ha descargado datos en el período.</p>
+              <ul v-else class="lista">
+                <li v-for="(s, i) in uso.descargas" :key="i">
+                  <span class="meta">{{ corta(s.fecha) }} · {{ s.nombre || s.rut }} · {{ s.filas }}</span>
+                  {{ s.que }}
                 </li>
               </ul>
 
@@ -216,7 +276,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               <p v-if="!uso.no_sirvieron.length" class="hint">Ninguna.</p>
               <ul v-else class="lista">
                 <li v-for="(s, i) in uso.no_sirvieron" :key="i">
-                  <span class="meta">{{ corta(s.fecha) }} · {{ s.rut }} · {{ s.titulo }}</span>
+                  <span class="meta">{{ corta(s.fecha) }} · {{ s.nombre || s.rut }} · {{ s.titulo }}</span>
                   {{ s.pregunta }}
                 </li>
               </ul>
@@ -225,7 +285,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               <p v-if="!uso.faltas.length" class="hint">Ninguna.</p>
               <ul v-else class="lista">
                 <li v-for="(s, i) in uso.faltas" :key="i">
-                  <span class="meta">{{ corta(s.fecha) }} · {{ s.rut }} · {{ s.motivo }}</span>
+                  <span class="meta">{{ corta(s.fecha) }} · {{ s.nombre || s.rut }} · {{ s.motivo }}</span>
                   {{ s.pregunta }}
                 </li>
               </ul>
@@ -255,11 +315,27 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             </table>
           </template>
 
+          <!-- Registro de lo que hicieron los administradores -->
+          <template v-else-if="vista === 'registro'">
+            <p class="hint">
+              Lo que hizo cada administrador desde este panel: responsables agregados o quitados, desbloqueos y
+              descargas del registro de uso. No se puede editar ni borrar desde la app.
+            </p>
+            <p v-if="!acciones.length && !cargando" class="hint">Todavía no hay acciones registradas.</p>
+            <ul v-else class="lista">
+              <li v-for="(a, i) in acciones" :key="i">
+                <span class="meta">{{ corta(a.fecha) }} · {{ a.nombre || a.rut }}</span>
+                {{ a.accion }}<template v-if="a.detalle">: {{ a.detalle }}</template>
+              </li>
+            </ul>
+          </template>
+
           <!-- Bloqueos -->
           <template v-else>
             <p class="hint">
               Se admiten {{ maximo - 1 }} preguntas maliciosas por día; a la {{ maximo }}.ª el usuario queda bloqueado
-              30 minutos, si reincide 1 hora, y la tercera vez hasta que lo desbloquees aquí.
+              30 minutos, si reincide 1 hora, y la tercera vez hasta que lo desbloquees aquí. Al desbloquear, sus
+              faltas se conservan como evidencia (se ven en Uso), pero dejan de contar.
             </p>
             <p v-if="!bloqueos.length && !cargando" class="hint">Nadie ha sido bloqueado.</p>
             <article v-for="b in bloqueos" :key="b.rut" class="bloqueo" :class="{ vigente: b.vigente }">
@@ -272,7 +348,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 </span>
                 <span class="meta">{{ b.motivo }}: «{{ b.ultima_pregunta }}»</span>
               </div>
-              <button type="button" @click="desbloquear(b)">{{ b.vigente ? 'Desbloquear' : 'Borrar historial' }}</button>
+              <button type="button" @click="desbloquear(b)">{{ b.vigente ? 'Desbloquear' : 'Partir de cero' }}</button>
             </article>
           </template>
         </div>
@@ -381,9 +457,31 @@ h3 {
   display: flex;
   align-items: center;
   gap: 10px;
+  margin-bottom: 10px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+.bajar {
+  margin-left: auto;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
   margin-bottom: 14px;
   font-size: 13px;
   color: var(--text-2);
+  cursor: pointer;
+}
+
+.check input {
+  padding: 0;
+}
+
+.nota {
+  margin-top: 10px;
 }
 
 select,
@@ -411,6 +509,10 @@ input {
   border: 1px solid var(--border);
   border-radius: 10px;
   background: var(--panel-2);
+}
+
+.stats div.alerta {
+  border-color: var(--danger);
 }
 
 .stats strong {
@@ -451,9 +553,8 @@ input {
 }
 
 .dia .n {
-  position: absolute;
-  top: -2px;
   font-size: 10px;
+  line-height: 14px;
   color: var(--muted);
 }
 

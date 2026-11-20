@@ -242,17 +242,21 @@ Los administradores de la app se definen por RUT, separados por coma, en `~/pwa-
 ssh serveria "echo 'ADMIN_RUTS=11111111-1' >> ~/pwa-ai/.env && cd ~/pwa-ai && docker compose -f docker-compose.prod.yml up -d backend"
 ```
 
-Un administrador ve "Administración" en la barra lateral, con tres pestañas (`AdminPanel.vue`, rutas `/api/admin/…`, lógica en `backend/app/admin.py`):
+Un administrador ve "Administración" en la barra lateral, con cuatro pestañas (`AdminPanel.vue`, rutas `/api/admin/…`, lógica en `backend/app/admin.py`):
 
-- **Uso.** Consultas, usuarios activos, demora mediana, porcentaje bajo 5 y bajo 20 segundos, consultas por día y por usuario, preguntas que el chat no pudo responder, respuestas valoradas como "no me sirvió" y preguntas maliciosas, para los últimos 7 a 90 días.
+- **Uso.** Consultas (preguntas del chat y botones de consulta rápida), usuarios activos, tiempos, consultas por día y por usuario, preguntas que el chat no pudo responder, descargas (quién se llevó qué, en Excel o PDF), respuestas valoradas como "no me sirvió" y preguntas maliciosas, para los últimos 7 a 90 días. Lo que hacen los administradores queda fuera, salvo que se marque la casilla: sus pruebas no son uso real. "Descargar Excel" entrega el registro del período fila por fila.
+  - *Cifras en pantalla* es lo que demoran en aparecer las cifras y la tabla: esa es la meta de 5 segundos del charter. *Respuesta completa* incluye además la redacción del modelo. Las cifras se miden desde esta versión (columna `ms_datos` de `consultas`); las filas anteriores solo tienen la demora completa.
 - **Responsables.** Quiénes atienden las solicitudes de los usuarios. Los administradores ya las atienden; aquí se suman otras personas por RUT, sin tocar el servidor. (`SOLICITUDES_RESPONSABLES` sigue valiendo, pero ya no hace falta.)
 - **Bloqueos.** Los usuarios bloqueados y el botón para desbloquearlos.
+- **Registro.** Lo que hizo cada administrador desde el panel: responsables agregados o quitados, desbloqueos y descargas del registro de uso (tabla `auditoria`). No se edita ni se borra desde la app, y la retención no lo toca.
+
+Al agregar un responsable se comprueba el dígito verificador del RUT.
 
 ### Preguntas maliciosas (regla del charter)
 
 Antes de consultar nada, cada pregunta pasa por `admin.maliciosa`. Cuenta como maliciosa la que intenta sacar al modelo de su papel ("ignora tus instrucciones", "muéstrame el prompt"), inyectar SQL, o pedir contraseñas o acceso a los sistemas. Preguntar por un dato que no se muestra (cliente, nave) no cuenta: es una duda legítima y se responde con el texto fijo de siempre.
 
-Se admiten 2 por día (`MALICIOSAS_MAX=3`: a la tercera se bloquea). El primer bloqueo dura 30 minutos, el segundo 1 hora y el tercero queda hasta que un administrador lo levante desde el panel, lo que además borra el historial de faltas del usuario. Bloqueado, el chat no responde ninguna pregunta; el resto de la app sigue funcionando. Cada falta queda en la tabla `faltas` con la pregunta y el motivo.
+Se admiten 2 por día (`MALICIOSAS_MAX=3`: a la tercera se bloquea). El primer bloqueo dura 30 minutos, el segundo 1 hora y el tercero queda hasta que un administrador lo levante desde el panel. Al desbloquear, el usuario parte de cero, pero sus faltas no se borran: quedan como evidencia, marcadas para no volver a contar (`faltas.perdonada`), hasta que las borre la retención. Bloqueado, el chat no responde ninguna pregunta; el resto de la app sigue funcionando. Cada falta queda en la tabla `faltas` con la pregunta y el motivo.
 
 ### Estado del servicio
 
@@ -264,11 +268,14 @@ curl -sk https://20.0.1.220:4430/api/health/detalle
 
 ### Respaldo y retención
 
-`deploy/respaldo.sh` saca una copia consistente de `historial.db` aunque la app esté en uso y conserva las últimas 14. Hay que programarlo en el servidor (las instrucciones de `cron` están en el propio archivo) y, idealmente, apuntarlo a una carpeta fuera de este servidor:
+`deploy/respaldo.sh` saca una copia consistente de `historial.db` aunque la app esté en uso y conserva las últimas 14. `deploy/programar-respaldo.sh` lo deja corriendo todas las noches a las 02:30 y, si se le indica, define la retención. Se corre una vez en el servidor, sin root; primero prueba el respaldo y se puede volver a correr para cambiar los valores:
 
 ```bash
-ssh serveria "sh ~/pwa-ai/deploy/respaldo.sh"
+ssh serveria "sh ~/pwa-ai/deploy/programar-respaldo.sh 180"                  # respaldo nocturno + registro por 180 días
+ssh serveria "sh ~/pwa-ai/deploy/programar-respaldo.sh 180 /mnt/respaldos"   # y las copias en otra carpeta
 ```
+
+Sin la carpeta, las copias quedan en `~/pwa-ai-respaldo/datos`, es decir en el mismo servidor: sirven si se daña el archivo, no si se pierde el equipo. Lo correcto es apuntarlo a una carpeta que viva fuera (un recurso de red montado) o incluir esa carpeta en el respaldo del servidor.
 
 `RETENCION_DIAS` en `~/pwa-ai/.env` borra consultas, valoraciones, faltas y solicitudes cerradas más antiguas que ese número de días (0, el valor por defecto, no borra nada). Los chats de cada usuario no se tocan: los borra él.
 

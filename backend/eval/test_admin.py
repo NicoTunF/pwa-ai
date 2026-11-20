@@ -144,6 +144,68 @@ check("lo que no se pudo responder", [x["pregunta"] for x in u["sin_respuesta"]]
 check("lo que no sirvió", (u["valoraciones"], [x["pregunta"] for x in u["no_sirvieron"]]), ({"sirvio": 0, "no_sirvio": 1}, ["kilos por variedad"]))
 check("tiempos", (u["mediana_ms"] is not None, u["bajo_20s"]), (True, 100.0))
 
+# ---------- lo que el panel no veía: RUT mal escrito, evidencia, consultas rápidas, descargas, pruebas ----------
+check("RUT con dígito verificador equivocado se rechaza",
+      codigo(main.admin_responsable_guardar, main.Responsable(rut="22.222.222-3"), jefe), 422)
+check("RUT con dígito K", (admin.rut_valido("10.000.013-K"), admin.rut_valido("10.000.013-1")), (True, False))
+with historial._lock:
+    quedan = admin._db().execute("SELECT COUNT(*), SUM(perdonada) FROM faltas WHERE rut = '333333333'").fetchone()
+check("al desbloquear, las faltas quedan como evidencia", (quedan[0] >= 9, quedan[1] >= 9), (True, True))
+acciones = [a["accion"] for a in main.admin_auditoria(jefe)["acciones"]]
+check("queda anotado lo que hizo el administrador", acciones,
+      ["Desbloqueó a un usuario", "Quitó un responsable de solicitudes", "Agregó un responsable de solicitudes"])
+check("y quién lo hizo", main.admin_auditoria(jefe)["acciones"][0]["nombre"], "Jefe Admin")
+
+antes = admin.uso(14)
+main.rf.listado = lambda limit, offset: {"columns": ["Folio"], "rows": [[1]], "total": 1}   # sin base del ERP
+main.recepcion_fruta(50, 0, ana)
+main.recepcion_fruta(50, 50, ana)   # «Cargar más»: no es una consulta nueva
+main.export_xlsx(main.ExportRequest(title="Kilos por variedad", columns=["Variedad", "Kilos"], rows=[["Santina", 10]]), ana)
+main.export_pdf(main.PdfRequest(title="Kilos por variedad", columns=["Variedad", "Kilos"], rows=[["Santina", 10]]), ana)
+u = admin.uso(14)
+check("la consulta rápida cuenta una vez", (u["consultas"] - antes["consultas"], u["rapidas"]), (1, 1))
+check("las descargas quedan anotadas con quién y qué", [(d["nombre"], d["que"], d["filas"]) for d in u["descargas"]],
+      [("Ana Productora", "Descarga PDF: Kilos por variedad", "1 fila"), ("Ana Productora", "Descarga Excel: Kilos por variedad", "1 fila")])
+check("las descargas no cuentan como consultas ni en los tiempos", (u["descargas_total"], u["mediana_ms"] == antes["mediana_ms"]), (2, True))
+check("los bloqueos y errores no entran en los tiempos", "bloqueo" in u["motores"] and u["bajo_5s"] is not None, True)
+
+historial.registrar(rosa, "kilos por productor", {"motor": "ia", "answer": {"title": "Kilos por productor"}}, 12000, ms_datos=1800)
+u = admin.uso(14)
+check("cifras en pantalla se miden aparte de la respuesta completa",
+      (u["cifras_medidas"] > 0, u["cifras_bajo_5s"], u["bajo_5s"] < 100), (True, 100.0, True))
+check("las listas traen el nombre", {x["nombre"] for x in u["faltas"]} | {x["nombre"] for x in u["sin_respuesta"]}, {"Ana Productora"})
+
+
+# en vivo: las cifras salen antes de la redacción, y eso es lo que se anota como "cifras en pantalla"
+def _lenta(_mensaje, _contexto):
+    main.ia.emitir("datos", respuesta={})
+    time.sleep(0.3)   # la redacción
+    return {"text": "listo", "motor": "ia", "answer": {"title": "Respuesta en vivo"}}
+
+
+async def _consumir(respuesta):
+    return [trozo async for trozo in respuesta.body_iterator]
+
+original = main.chat_engine.answer
+main.chat_engine.answer = _lenta
+eventos_vivo = __import__("asyncio").run(_consumir(main.chat_stream(main.ChatRequest(message="pregunta en vivo", context={}), rosa)))
+main.chat_engine.answer = original
+with historial._lock:
+    ms, ms_datos = historial._db().execute("SELECT ms, ms_datos FROM consultas WHERE pregunta = 'pregunta en vivo'").fetchone()
+check("en vivo: llegan las cifras y el cierre", len(eventos_vivo), 2)
+check("en vivo: se anota cuándo salieron las cifras, no el total", (ms_datos < 150, ms >= 300), (True, True))
+u = admin.uso(14)
+
+preguntar(jefe, "kilos por variedad")
+check("las pruebas del administrador quedan fuera", (admin.uso(14)["consultas"], admin.uso(14)["usuarios_activos"]), (u["consultas"], 2))
+check("y se pueden incluir", (admin.uso(14, con_admins=True)["consultas"], admin.uso(14, con_admins=True)["usuarios_activos"]),
+      (u["consultas"] + 1, 3))
+columnas, filas = admin.registro(14)
+check("el registro se puede llevar a Excel", (columnas[:4], len(filas) == u["consultas"] + u["descargas_total"],
+                                              main.admin_uso_export(14, False, jefe).media_type.endswith("sheet")),
+      (["Fecha", "RUT", "Usuario", "Tipo"], True, True))
+check("y la descarga del registro también queda anotada", main.admin_auditoria(jefe)["acciones"][0]["accion"], "Descargó el registro de uso")
+
 # ---------- retención ----------
 with historial._lock:
     db = historial._db()
