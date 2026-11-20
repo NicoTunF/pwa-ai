@@ -21,7 +21,7 @@ const tags: Tag[] = [
 const {
   chats, activeChat, activeId, sidebarOpen, ready,
   load, flush, reset, newChat, goHome, selectChat, renameChat, deleteChat, isBusy,
-  ask, canRedo, regenerate, resend, askEndpoint, loadMore, fetchDateRange, fetchCatalogs, exportTable, PAGE_SIZE
+  ask, canRedo, regenerate, resend, askEndpoint, loadMore, fetchDateRange, fetchCatalogs, exportTable, rate, PAGE_SIZE
 } = useChats()
 const { theme, init: initTheme, toggle: toggleTheme } = useTheme()
 const { canInstall, install } = usePwaInstall()
@@ -491,6 +491,21 @@ watch(() => chat.value?.compareForm, (form) => {
                     @export="download(msg)"
                     @pdf="downloadPdf(msg)"
                   />
+                </div>
+                <!-- Valoración de la respuesta: alimenta el registro de qué se responde bien y qué no -->
+                <div v-if="msg.role === 'bot' && !msg.loading && !msg.error && (msg.answer?.stats?.length || msg.table)" class="msg-rate">
+                  <span>¿Te sirvió?</span>
+                  <button type="button" :class="{ on: msg.rating === 1 }" title="Me sirvió" aria-label="Me sirvió" @click="rate(chat, msg, 1)">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M7 11v9H4a1 1 0 0 1-1-1v-7a1 1 0 0 1 1-1zM7 11l4-8a2.5 2.5 0 0 1 2.5 2.5V9h5.2a2 2 0 0 1 2 2.3l-1.2 7A2 2 0 0 1 17.5 20H7" />
+                    </svg>
+                  </button>
+                  <button type="button" :class="{ on: msg.rating === -1 }" title="No me sirvió" aria-label="No me sirvió" @click="rate(chat, msg, -1)">
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M17 13V4h3a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1zM17 13l-4 8a2.5 2.5 0 0 1-2.5-2.5V15H5.300a2 2 0 0 1-2-2.3l1.2-7A2 2 0 0 1 6.500 4H17" />
+                    </svg>
+                  </button>
+                  <button v-if="msg.rating === -1" type="button" class="why" @click="observar(msg)">Cuéntanos qué falló</button>
                 </div>
                 <!-- Bajo la última respuesta: corregir la pregunta o pedir la respuesta de nuevo -->
                 <div v-if="isLastBot(msg) && redoable && !chat.editing" class="msg-actions">
@@ -1031,6 +1046,43 @@ html, body {
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
+}
+
+.msg-rate {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.msg-rate button {
+  display: inline-flex;
+  align-items: center;
+  background: transparent;
+  color: var(--muted);
+  border: 1px solid transparent;
+  border-radius: 8px;
+  padding: 4px 6px;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.msg-rate button:hover {
+  color: var(--text-1b);
+  border-color: var(--border-strong);
+}
+
+.msg-rate button.on {
+  color: var(--text);
+  background: var(--chip-bg);
+  border-color: var(--border-strong);
+}
+
+.msg-rate .why {
+  margin-left: 4px;
+  text-decoration: underline;
 }
 
 .msg-actions button {

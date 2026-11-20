@@ -253,6 +253,9 @@ PROCESO = Dominio(
         "accion": "procesó",              # "Cerezas procesó 1.000 kg"
         "evento": "proceso",              # "días con proceso"
         "sin_datos": "No encontré procesos cerrados con estos filtros.",
+        "redaccion": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y "
+                     "merma son los destinos de esos kilos.",
+        "ajenas": r"\b(recibid\w+|recibieron|recibio|embalad\w+|embalaron)\b",
         "fuera": "abiertos sin contar",
     },
 )
@@ -326,6 +329,9 @@ PACKING = Dominio(
         "accion": "embaló",
         "evento": "embalaje",
         "sin_datos": "No encontré pallets embalados con estos filtros.",
+        "redaccion": "Son cajas, kilos y pallets EMBALADOS: no digas procesados ni recibidos. Calibre, categoría y "
+                     "formato no son variedades.",
+        "ajenas": r"\b(procesad\w+|procesaron|recibid\w+|recibieron|recibio)\b",
         "nota": "no cuenta los pallets de procesos abiertos",
     },
 )
@@ -382,6 +388,9 @@ EXISTENCIA = Dominio(
         "accion": "tiene",
         "evento": "ingreso",
         "sin_datos": "No encontré fruta en existencia con estos filtros.",
+        "redaccion": "Es la fruta que HAY hoy en la planta (existencia), no la recibida ni la procesada. EXPORTACION, "
+                     "COMERCIAL, PRECALIBRE y BAJA/DESECHO son tipos de fruta, no variedades.",
+        "ajenas": r"\b(embalad\w+|embalaron|variedad(es)? (de )?(exportacion|comercial|precalibre|baja))\b",
         "nota": "es lo que hay en las plantas según la última carga; las fechas son las de ingreso de cada bin",
     },
 )

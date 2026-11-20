@@ -60,7 +60,7 @@ check("condición con decimales", chat._condicion(F("Kilos", "<=", 1500.0, 1.5, 
 r = conversar("transportistas con más de 20 toneladas")
 check("consulta con umbral: filas", len(r["table"]["rows"]), 11)
 check("consulta con umbral: total", r["table"]["total"], 11)
-check("consulta con umbral: frase", r["answer"]["lead"], "11 de 30 tienen más de 20 toneladas.")
+check("consulta con umbral: frase", r["answer"]["lead"], "11 de 30 tienen más de 20 toneladas. Suman 275.077 kg (59,1% del total).")
 r = conversar("kilos por variedad", "solo las que tienen más de 10.000 kilos")
 check("umbral sobre la tabla anterior", len(r["table"]["rows"]), 21)
 check("umbral: no toca las columnas", r["table"]["columns"], COLS)

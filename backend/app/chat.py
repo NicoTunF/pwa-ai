@@ -651,6 +651,9 @@ def _datos(out: dict) -> dict:
     nota = ((out.get("context") or {}).get("_compare") or {}).get("nota")
     if nota:
         d["nota"] = nota
+    # Cada dominio dice cómo nombrar sus cifras: sin esto el modelo habla de "kilos procesados" en packing
+    if _dom() and _dom().textos.get("redaccion"):
+        d["como_decirlo"] = _dom().textos["redaccion"]
     return d
 
 
@@ -676,6 +679,21 @@ def _tabla_compacta(columns: list, rows: list, total: int, indices: list | None 
             suma += row[i] or 0
             acumulado.append(fmt_int(suma))
         tabla["kilos_acumulados_desde_el_primero"] = acumulado
+    # Lo mismo para la participación ("los tres primeros suman el 81,6 %"): el modelo no debe calcularla
+    porcentaje = next((c for c in columns if str(c).startswith("% ") and str(c)[2:] in columns), None)
+    if porcentaje and indices is None:
+        i, suma, acumulado = columns.index(porcentaje), 0.0, []
+        for row in primeras:
+            suma += row[i] or 0
+            acumulado.append(str(round(suma, 1)).replace(".", ",") + "%")
+        tabla["porcentaje_acumulado_desde_el_primero"] = acumulado
+        principal = porcentaje[2:]
+        if principal != "Kilos":
+            i, suma, acumulado = columns.index(principal), 0, []
+            for row in primeras:
+                suma += row[i] or 0
+                acumulado.append(fmt_int(suma))
+            tabla[f"{norm(principal).replace(' ', '_')}_acumulados_desde_el_primero"] = acumulado
     return tabla
 
 
@@ -732,6 +750,19 @@ def _recordar(out: dict, message: str, context: dict, plan: dict | None = None) 
                 cumplen = out["table"]["total"]
                 a["lead"] = (f"{fmt_int(cumplen)} de {fmt_int(tabla['total'])} "
                              f"{'tiene' if cumplen == 1 else 'tienen'} {_condicion(tabla['vista']['filtro'])}.")
+                # Las cifras destacadas pasan a ser las de esas filas; el total queda como referencia
+                parte = _suma_condicion(tabla)
+                if parte:
+                    a["lead"] += f" Suman {parte['texto']} ({parte['pct']} del total)."
+                    original = (a.get("stats") or [{}])[0]
+                    a["stats"] = [
+                        {"label": "Cumplen la condición", "value": f"{fmt_int(cumplen)} de {fmt_int(tabla['total'])}"},
+                        {"label": f"{parte['columna']} de esas filas", "value": parte["texto"]},
+                        {"label": "Parte del total", "value": parte["pct"]},
+                    ]
+                    if original.get("value"):
+                        a["details"] = [{"label": f"{original.get('label', 'Total')} sin la condición", "value": original["value"]},
+                                        *[d for d in a.get("details", []) if not str(d.get("label", "")).startswith("Promedio")]]
             # Ordenada de menor a mayor, la frase de plantilla destaca al último y no al que lidera
             vista, visibles = tabla["vista"], out["table"]["columns"]
             if (vista.get("orden") == "Kilos" and vista.get("sentido") == "asc" and "Kilos" in visibles
@@ -1192,6 +1223,26 @@ def _describir_vista(tabla: dict) -> str:
     return _lista(partes) if partes else "completa, como al principio"
 
 
+def _suma_condicion(tabla: dict) -> dict | None:
+    """Cuánto suman, en la medida principal, las filas que cumplen la condición de la vista, y qué parte
+    del total son. None si no hay condición, si la tabla guardada no está completa o si no hay qué sumar."""
+    filtro = (tabla.get("vista") or {}).get("filtro")
+    columns, rows = tabla["columns"], tabla["rows"]
+    if not filtro or tabla.get("total", 0) > len(rows):
+        return None
+    porcentaje = next((c for c in columns if str(c).startswith("% ") and str(c)[2:] in columns), None)
+    if not porcentaje:
+        return None
+    columna = porcentaje[2:]
+    i = columns.index(columna)
+    total = sum(r[i] or 0 for r in rows if isinstance(r[i], (int, float)))
+    suma = sum(r[i] or 0 for r in _filtrar(rows, columns, filtro) if isinstance(r[i], (int, float)))
+    if not total:
+        return None
+    unidad = "kg" if columna == "Kilos" else columna.lower()
+    return {"columna": columna, "texto": f"{fmt_int(suma)} {unidad}", "pct": _pct(round(100 * suma / total, 1))}
+
+
 def _ajustar(context: dict, ajuste: dict) -> dict:
     """Responde con la tabla anterior ajustada. No consulta la base ni pasa por el modelo."""
     tabla = dict(context["_tabla"])
@@ -1201,6 +1252,9 @@ def _ajustar(context: dict, ajuste: dict) -> dict:
         ajuste = {k: v for k, v in ajuste.items() if k != "filtro"}
     tabla["vista"] = _combinar_vista(tabla.get("vista"), ajuste, tabla)
     table = _aplicar_vista(tabla)
+    parte = _suma_condicion(tabla)
+    if parte:
+        puntos.append(f"Las {fmt_int(table['total'])} filas que cumplen suman {parte['texto']}: {parte['pct']} del total.")
     if tabla["vista"].get("orden") and tabla["total"] > len(tabla["rows"]):
         puntos.append(f"La tabla tiene {fmt_int(tabla['total'])} filas; el orden considera las primeras "
                       f"{fmt_int(len(tabla['rows']))}.")
@@ -1253,8 +1307,14 @@ VIGILADAS_RE = re.compile(r"\b(promedio|mitad|mayoria|doble|triple|tercio|tempor
 def _afirma_de_mas(texto: str, datos: dict, t: str = "") -> bool:
     """True si la redacción usa una palabra vigilada ("promedio", "esta temporada"…) que no está ni
     en los datos ni en la pregunta. `cifras_ok` solo revisa números; esto cubre lo que afirma sin cifra."""
-    respaldo = norm(_texto_de(datos)) + " " + t
-    return any(m[1] not in respaldo for m in VIGILADAS_RE.finditer(norm(texto)))
+    # (la guía de redacción no cuenta como respaldo: nombra justo las palabras que no hay que usar)
+    respaldo = norm(_texto_de({k: v for k, v in datos.items() if k != "como_decirlo"})) + " " + t
+    dicho = norm(texto)
+    if any(m[1] not in respaldo for m in VIGILADAS_RE.finditer(dicho)):
+        return True
+    # Palabras de otro dominio: en packing no hay kilos "procesados" ni "recibidos"
+    ajenas = _dom().textos.get("ajenas") if _dom() else None
+    return bool(ajenas) and any(m[0] not in respaldo for m in re.finditer(ajenas, dicho))
 
 
 def _texto_de(v) -> str:

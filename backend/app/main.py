@@ -12,6 +12,7 @@ from pydantic import BaseModel
 
 from app import auth
 from app import chat as chat_engine
+from app import dominios
 from app import historial
 from app import ia
 from app import recepcion as rf
@@ -28,7 +29,24 @@ logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s - %(
 async def lifespan(_app: FastAPI):
     # Conecta el bot de Telegram si hay token en backend/.env
     telegram_bot.start()
+    threading.Thread(target=_precargar, daemon=True).start()
     yield
+
+
+def _precargar():
+    """Deja leídos los catálogos (nombres de plantas, variedades, calibres…) antes de la primera pregunta
+    y los renueva antes de que venzan: leer los de packing toma varios segundos."""
+    while True:
+        try:
+            if is_db_configured():
+                rf.catalogs()
+                rf.rango()
+                for dom in dominios.DOMINIOS.values():
+                    dom._cache["at"] = 0.0  # se releen aunque no hayan vencido: así nunca vencen con un usuario esperando
+                    dom.catalogs()
+        except Exception as err:
+            logging.getLogger("precarga").warning("No se pudieron precargar los catálogos: %s", err)
+        time.sleep(45 * 60)
 
 
 app = FastAPI(title="PWA AI Backend", lifespan=lifespan)
@@ -156,12 +174,29 @@ class ExportRequest(BaseModel):
     columns: list[str]
     rows: list[list]
     measures: list[str] = []
+    # La tabla completa que el chat guarda de su última respuesta (con la vista que el usuario dejó):
+    # si viene, se exporta entera y no solo las filas que se ven en pantalla
+    tabla: dict | None = None
+
+
+def _tabla_a_exportar(body: ExportRequest) -> tuple[list, list, list]:
+    """Columnas, filas y medidas a exportar: las de la tabla completa si vino y es válida; si no, las mostradas."""
+    t = body.tabla
+    try:
+        if t and isinstance(t.get("columns"), list) and isinstance(t.get("rows"), list) and len(t["rows"]) <= 5000:
+            completa = chat_engine._aplicar_vista({**t, "total": t.get("total", len(t["rows"]))}, todas=True)
+            if completa["columns"] == body.columns and len(completa["rows"]) >= len(body.rows):
+                return completa["columns"], completa["rows"], completa["measures"]
+    except Exception:
+        logging.getLogger("export").warning("La tabla completa no se pudo usar: se exportan las filas mostradas")
+    return body.columns, body.rows, body.measures
 
 
 @app.post("/api/export/xlsx", dependencies=[Depends(auth.exigir_sesion)])
 def export_xlsx(body: ExportRequest):
     """Convierte una tabla del chat en un archivo Excel."""
-    content = build_xlsx(body.title, body.columns, body.rows, body.measures, body.info)
+    columns, rows, measures = _tabla_a_exportar(body)
+    content = build_xlsx(body.title, columns, rows, measures, body.info)
     return _xlsx_response(content, "export.xlsx")
 
 
@@ -176,7 +211,8 @@ class PdfRequest(ExportRequest):
 @app.post("/api/export/pdf", dependencies=[Depends(auth.exigir_sesion)])
 def export_pdf(body: PdfRequest):
     """Convierte una respuesta del chat (texto, cifras y tabla) en un informe PDF."""
-    content = build_pdf(body.title, body.columns, body.rows, body.measures, body.info,
+    columns, rows, measures = _tabla_a_exportar(body)
+    content = build_pdf(body.title, columns, rows, measures, body.info,
                         lead=body.lead, stats=body.stats, details=body.details, points=body.points)
     return Response(content=content, media_type="application/pdf",
                     headers={"Content-Disposition": 'attachment; filename="informe.pdf"'})
@@ -269,6 +305,26 @@ def chats_guardar(chat_id: str, chat: dict, usuario: dict = Depends(auth.exigir_
 @app.delete("/api/chats/{chat_id}")
 def chats_borrar(chat_id: str, usuario: dict = Depends(auth.exigir_sesion)):
     historial.borrar(usuario, chat_id)
+    return {"ok": True}
+
+
+# ---------- Valoración de las respuestas ----------
+
+class Valoracion(BaseModel):
+    mensaje: str
+    valor: int
+    pregunta: str = ""
+    titulo: str = ""
+    texto: str = ""
+
+
+@app.post("/api/valoraciones")
+def valorar(body: Valoracion, usuario: dict = Depends(auth.exigir_sesion)):
+    """«Me sirvió» (1), «no me sirvió» (-1) o quitar la valoración (0) de una respuesta del chat."""
+    try:
+        historial.valorar(usuario, body.mensaje, body.valor, body.pregunta, body.titulo, body.texto)
+    except ValueError as err:
+        raise HTTPException(status_code=422, detail=str(err))
     return {"ok": True}
 
 

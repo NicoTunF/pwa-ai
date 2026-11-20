@@ -45,6 +45,8 @@ export interface ChatMessage {
   error?: boolean
   // Mientras llega la respuesta: en qué va ("Consultando los datos…")
   status?: string
+  // Valoración del usuario: 1 le sirvió, -1 no le sirvió
+  rating?: 1 | -1
 }
 
 // La última pregunta de un chat y los filtros que había antes de hacerla: con eso se puede
@@ -577,7 +579,12 @@ export function useChats() {
     if (!table) return
     const title = msg.answer?.title ?? 'Datos'
     const filters = msg.answer?.filters ?? []
-    const partial = table.rows.length < table.total
+    // La tabla completa de la última respuesta vive en el contexto del chat: si es la de este mensaje,
+    // se exporta entera (hasta 500 filas) y no solo lo que se ve
+    const guardada = activeChat.value?.context?._tabla as { titulo?: string, columns?: string[], rows?: unknown[], total?: number } | undefined
+    const esUltima = [...(activeChat.value?.messages ?? [])].reverse().find(m => m.table)?.id === msg.id
+    const completa = esUltima && !table.page && guardada?.titulo === title && Array.isArray(guardada?.rows) ? guardada : undefined
+    const partial = completa ? (completa.total ?? 0) > (completa.rows?.length ?? 0) : table.rows.length < table.total
     const blob = table.page && scope === 'all' && format === 'xlsx'
       ? await api<Blob>(`${table.page.endpoint}/export`, { baseURL: apiBase, responseType: 'blob' })
       : await api<Blob>(`/api/export/${format}`, {
@@ -589,13 +596,16 @@ export function useChats() {
           info: [
             ...(filters.length ? [`Filtros: ${filters.join(' · ')}`] : []),
             ...(partial
-              ? [`Filas exportadas: ${table.rows.length.toLocaleString('es-CL')} de ${table.total.toLocaleString('es-CL')} (las mostradas en el chat)`]
+              ? [completa
+                  ? `Filas exportadas: las primeras ${(completa.rows?.length ?? 0).toLocaleString('es-CL')} de ${(completa.total ?? 0).toLocaleString('es-CL')}`
+                  : `Filas exportadas: ${table.rows.length.toLocaleString('es-CL')} de ${table.total.toLocaleString('es-CL')} (las mostradas en el chat)`]
               : []),
             `Exportado el ${new Date().toLocaleString('es-CL')}`
           ],
           columns: table.columns,
           rows: table.rows,
           measures: table.measures ?? [],
+          ...(completa ? { tabla: completa } : {}),
           // El PDF lleva además lo que acompaña a la tabla en el chat
           ...(format === 'pdf'
             ? {
@@ -616,6 +626,24 @@ export function useChats() {
     a.download = `${slug || 'datos'}-${new Date().toISOString().slice(0, 10)}.${format}`
     a.click()
     URL.revokeObjectURL(url)
+  }
+
+  // «Me sirvió» / «no me sirvió»: marcar de nuevo lo mismo quita la valoración
+  async function rate(chat: Chat, msg: ChatMessage, valor: 1 | -1) {
+    const anterior = msg.rating
+    const nuevo = anterior === valor ? undefined : valor
+    msg.rating = nuevo
+    const i = chat.messages.findIndex(m => m.id === msg.id)
+    const pregunta = chat.messages.slice(0, i).reverse().find(m => m.role === 'user')?.text ?? ''
+    try {
+      await api('/api/valoraciones', {
+        baseURL: apiBase,
+        method: 'POST',
+        body: { mensaje: msg.id, valor: nuevo ?? 0, pregunta, titulo: msg.answer?.title ?? '', texto: msg.answer?.lead ?? msg.text ?? '' }
+      })
+    } catch {
+      msg.rating = anterior
+    }
   }
 
   async function fetchDateRange() {
@@ -646,6 +674,7 @@ export function useChats() {
     fetchDateRange,
     fetchCatalogs,
     exportTable,
+    rate,
     PAGE_SIZE
   }
 }

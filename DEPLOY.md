@@ -105,6 +105,19 @@ Las preguntas abiertas ("¿cómo viene la temporada?", "¿algo llamativo esta se
 
 Junto a cada tabla hay dos descargas: Excel (la tabla) y PDF (`POST /api/export/pdf`, armado en `backend/app/pdf.py` con fpdf2): un informe con el logo, el título, los filtros, el texto de la respuesta, las cifras y la tabla, hasta 2.000 filas. El PDF usa las fuentes incluidas en el formato, que solo cubren Latin-1; los caracteres fuera de eso se reemplazan. El logo está en `backend/app/assets/logo.png`.
 
+### Mejoras del punto 6
+
+- **Valoración de las respuestas.** Bajo cada respuesta con cifras o tabla hay "¿Te sirvió?" con dos botones. Queda una valoración por usuario y respuesta en la tabla `valoraciones` de `historial.db`, con la pregunta, el título y el texto (`POST /api/valoraciones`; marcar de nuevo lo mismo la quita). Si no sirvió, aparece "Cuéntanos qué falló", que abre el formulario de solicitudes. Para ver las que no sirvieron:
+
+```bash
+ssh serveria "docker exec pwa-ai-backend-1 python3 -c \"import sqlite3; [print(*r, sep=' | ') for r in sqlite3.connect('/data/historial.db').execute('SELECT fecha, rut, valor, pregunta, titulo FROM valoraciones ORDER BY fecha DESC LIMIT 30')]\""
+```
+
+- **Verificación del texto por dominio.** Cada dominio declara en `dominios.py` cómo se nombran sus cifras (`redaccion`, que viaja al modelo como `como_decirlo`) y qué palabras no le corresponden (`ajenas`: en packing, "procesados" o "recibidos"). Si el texto las usa sin que estén en los datos o en la pregunta, se descarta y queda la frase de plantilla (`_afirma_de_mas`). La tabla que recibe el modelo trae además el porcentaje acumulado ya calculado, para que "los tres primeros suman el 81,6 %" no sea una cuenta suya.
+- **Totales con condición.** En "variedades con más de 20 toneladas" las cifras destacadas pasan a ser las de las filas que cumplen (cuántas, cuánto suman y qué parte del total son); el total sin la condición queda como referencia (`_suma_condicion`). Solo cuando la tabla guardada está completa (hasta 500 filas).
+- **Excel y PDF con la tabla completa.** Para la última respuesta del chat, la exportación manda la tabla completa que viaja en el contexto (`_tabla`) y el backend la exporta con la vista que dejó el usuario: columnas, orden y condición, pero todas las filas (`_tabla_a_exportar` en `main.py`). En respuestas anteriores se exporta lo que se ve, como antes.
+- **Precarga de catálogos.** Al arrancar, y cada 45 minutos, el backend lee los catálogos de todos los dominios en segundo plano (`_precargar` en `main.py`), para que ningún usuario pague los segundos que toma leer los de packing.
+
 ### Dominios: recepción, proceso, packing, existencia y envases
 
 El chat responde sobre más de un conjunto de datos. La recepción es el original (`backend/app/recepcion.py`). Los demás se declaran en `backend/app/dominios.py`: cada uno dice su vista, a qué columna corresponde cada filtro del chat, sus desgloses y sus medidas. El motor los responde con funciones comunes (`_totales_dom`, `_panorama_dom` y `_compare_dom` en `chat.py`), así que agregar un dominio no requiere código nuevo de respuestas.
@@ -177,6 +190,14 @@ python eval/test_etapa4.py
 
 ```bash
 python eval/test_dominios.py
+```
+
+```bash
+python eval/test_solicitudes.py
+```
+
+```bash
+python eval/test_mejoras.py
 ```
 
 La respuesta en vivo se prueba con el modelo real (necesita el túnel):

@@ -56,6 +56,16 @@ def _db() -> sqlite3.Connection:
                 ms       INTEGER
             );
             CREATE INDEX IF NOT EXISTS consultas_fecha ON consultas (fecha);
+            CREATE TABLE IF NOT EXISTS valoraciones (
+                rut      TEXT NOT NULL,
+                mensaje  TEXT NOT NULL,
+                fecha    TEXT NOT NULL,
+                valor    INTEGER NOT NULL,
+                pregunta TEXT,
+                titulo   TEXT,
+                texto    TEXT,
+                PRIMARY KEY (rut, mensaje)
+            );
             """
         )
     return _conn
@@ -113,6 +123,24 @@ def borrar(usuario: dict, chat_id: str) -> None:
     with _lock:
         db = _db()
         db.execute("DELETE FROM chats WHERE rut = ? AND id = ?", (_rut(usuario), chat_id))
+        db.commit()
+
+
+# ---------- valoración de las respuestas ----------
+
+def valorar(usuario: dict, mensaje: str, valor: int, pregunta: str = "", titulo: str = "", texto: str = "") -> None:
+    """Anota si una respuesta sirvió (1) o no (-1); 0 quita la valoración. Una por usuario y respuesta."""
+    if not ID_RE.fullmatch(mensaje) or valor not in (-1, 0, 1):
+        raise ValueError("valoración inválida")
+    with _lock:
+        db = _db()
+        if valor == 0:
+            db.execute("DELETE FROM valoraciones WHERE rut = ? AND mensaje = ?", (_rut(usuario), mensaje))
+        else:
+            db.execute(
+                "INSERT INTO valoraciones (rut, mensaje, fecha, valor, pregunta, titulo, texto) VALUES (?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT (rut, mensaje) DO UPDATE SET valor = excluded.valor, fecha = excluded.fecha",
+                (_rut(usuario), mensaje, time.strftime("%Y-%m-%d %H:%M:%S"), valor, pregunta[:1000], titulo[:200], texto[:600]))
         db.commit()
 
 
