@@ -180,11 +180,11 @@ function goHome() {
         <span v-if="open">Administración</span>
       </button>
       <!-- Solicitudes a Tuniche y sus respuestas -->
-      <button class="theme-btn requests" :class="{ compact: !open }" title="Solicitudes a Tuniche" @click="emit('requests')">
+      <button class="theme-btn requests" :class="{ compact: !open }" title="Feedback a Tuniche" @click="emit('requests')">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-7l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
         </svg>
-        <span v-if="open">Solicitudes</span>
+        <span v-if="open">Feedback</span>
         <span v-if="requestsBadge" class="req-badge" :class="{ dot: !open }">{{ open ? requestsBadge : '' }}</span>
       </button>
       <button

@@ -23,7 +23,8 @@ log = logging.getLogger("solicitudes")
 
 TIPOS = {
     "observacion": "Un dato no me calza",
-    "solicitud": "Necesito información",
+    "solicitud": "Falta información",
+    "erronea": "Información errónea",
     "sugerencia": "Sugerencia",
     "otro": "Otro",
 }

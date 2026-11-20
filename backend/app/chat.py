@@ -1669,7 +1669,7 @@ SOLICITUD_RE = re.compile(
     r"|\b(avis\w+|inform\w+|reclam\w+|escrib\w+|contact\w+)(le|les)? (a |al |con )(tuniche|la empresa|el area|el equipo"
     r"|soporte|el encargado|la encargada|alguien)\b|\bhablar con (alguien|una persona|un ejecutivo|el encargado)\b")
 SOLICITUD = ("Claro. Te abrí el formulario para que escribas tu solicitud u observación: queda registrada, la revisa "
-             "el equipo de Tuniche y la respuesta te llega aquí mismo, en «Solicitudes».")
+             "el equipo de Tuniche y la respuesta te llega aquí mismo, en «Feedback».")
 RESTRINGIDO_RE = re.compile(
     r"\b(clientes?|recibidor(es)?|consignatari\w+|etiquetas?|naves?|notas? de venta|orden(es)? de embarque)\b")
 RESTRINGIDO = ("Esa información no se entrega por este chat: no muestro clientes, etiquetas, naves, notas de venta ni "

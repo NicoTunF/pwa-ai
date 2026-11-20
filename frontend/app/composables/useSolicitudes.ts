@@ -46,7 +46,8 @@ const mias = ref<Solicitud[]>([])
 const bandeja = ref<Solicitud[]>([])
 const tipos = ref<Record<string, string>>({
   observacion: 'Un dato no me calza',
-  solicitud: 'Necesito información',
+  solicitud: 'Falta información',
+  erronea: 'Información errónea',
   sugerencia: 'Sugerencia',
   otro: 'Otro'
 })
