@@ -1,0 +1,626 @@
+<script setup lang="ts">
+// Panel de administración: uso del chat, quiénes responden solicitudes y bloqueos.
+// Solo lo ven los RUT listados en ADMIN_RUTS; el backend vuelve a comprobarlo en cada ruta.
+
+const props = defineProps<{ open: boolean }>()
+const emit = defineEmits<{ close: [] }>()
+
+interface Uso {
+  dias: number
+  consultas: number
+  usuarios_activos: number
+  mediana_ms: number | null
+  bajo_5s: number | null
+  bajo_20s: number | null
+  por_dia: { dia: string, consultas: number }[]
+  por_usuario: { rut: string, nombre: string, consultas: number, ultima: string }[]
+  motores: Record<string, number>
+  sin_respuesta: { fecha: string, rut: string, pregunta: string, motivo: string }[]
+  valoraciones: { sirvio: number, no_sirvio: number }
+  no_sirvieron: { fecha: string, rut: string, pregunta: string, titulo: string }[]
+  solicitudes: { abiertas: number, respondidas: number, cerradas: number }
+  faltas: { fecha: string, rut: string, motivo: string, pregunta: string }[]
+}
+interface Responsable { rut: string, nombre: string, agregado: string, por: string }
+interface Bloqueo { rut: string, nombre: string, nivel: number, desde: string, hasta: string | null, vigente: boolean, ultima_pregunta: string, motivo: string }
+
+const { public: { apiBase } } = useRuntimeConfig()
+const { expire } = useAuth()
+const { confirm } = useConfirm()
+const api = $fetch.create({
+  baseURL: apiBase,
+  onResponseError({ response }) {
+    if (response.status === 401) expire()
+  }
+})
+
+const vista = ref<'uso' | 'responsables' | 'bloqueos'>('uso')
+const dias = ref(14)
+const uso = ref<Uso | null>(null)
+const responsables = ref<Responsable[]>([])
+const bloqueos = ref<Bloqueo[]>([])
+const maximo = ref(3)
+const cargando = ref(false)
+const error = ref('')
+const nuevo = reactive({ rut: '', nombre: '' })
+
+function detalle(err: any, porDefecto: string) {
+  const d = err?.data?.detail
+  return typeof d === 'string' ? d : (err?.response ? porDefecto : 'No pude conectar con el servidor.')
+}
+
+async function cargar() {
+  cargando.value = true
+  error.value = ''
+  try {
+    if (vista.value === 'uso') {
+      uso.value = await api<Uso>('/api/admin/uso', { query: { dias: dias.value } })
+    } else if (vista.value === 'responsables') {
+      responsables.value = (await api<{ responsables: Responsable[] }>('/api/admin/responsables')).responsables
+    } else {
+      const r = await api<{ bloqueos: Bloqueo[], maximo: number }>('/api/admin/bloqueos')
+      bloqueos.value = r.bloqueos
+      maximo.value = r.maximo
+    }
+  } catch (err: any) {
+    error.value = detalle(err, 'No pude cargar la información.')
+  } finally {
+    cargando.value = false
+  }
+}
+
+watch(() => props.open, (abierto) => {
+  if (abierto) cargar()
+})
+watch([vista, dias], () => {
+  if (props.open) cargar()
+})
+
+async function agregar() {
+  error.value = ''
+  try {
+    await api('/api/admin/responsables', { method: 'POST', body: { rut: nuevo.rut, nombre: nuevo.nombre } })
+    nuevo.rut = ''
+    nuevo.nombre = ''
+    await cargar()
+  } catch (err: any) {
+    error.value = detalle(err, 'No pude agregar al responsable.')
+  }
+}
+
+async function quitar(r: Responsable) {
+  const ok = await confirm({
+    title: '¿Quitar a este responsable?',
+    message: `${r.nombre || r.rut} dejará de ver la bandeja de solicitudes.`,
+    confirmText: 'Quitar',
+    danger: true
+  })
+  if (!ok) return
+  try {
+    await api(`/api/admin/responsables/${encodeURIComponent(r.rut)}`, { method: 'DELETE' })
+    await cargar()
+  } catch (err: any) {
+    error.value = detalle(err, 'No pude quitar al responsable.')
+  }
+}
+
+async function desbloquear(b: Bloqueo) {
+  const ok = await confirm({
+    title: '¿Desbloquear a este usuario?',
+    message: `${b.nombre || b.rut} podrá volver a usar el chat y su historial de faltas parte de cero.`,
+    confirmText: 'Desbloquear'
+  })
+  if (!ok) return
+  try {
+    await api(`/api/admin/bloqueos/${encodeURIComponent(b.rut)}/desbloquear`, { method: 'POST' })
+    await cargar()
+  } catch (err: any) {
+    error.value = detalle(err, 'No pude desbloquear al usuario.')
+  }
+}
+
+const maxDia = computed(() => Math.max(1, ...(uso.value?.por_dia ?? []).map(d => d.consultas)))
+const segundos = (ms: number | null) => (ms == null ? '—' : `${(ms / 1000).toLocaleString('es-CL', { maximumFractionDigits: 1 })} s`)
+const pct = (v: number | null) => (v == null ? '—' : `${v.toLocaleString('es-CL')} %`)
+const corta = (f: string) => {
+  const [d, h] = f.split(' ')
+  const [, m, dia] = (d ?? '').split('-')
+  return `${dia}-${m} ${(h ?? '').slice(0, 5)}`.trim()
+}
+const NIVELES: Record<number, string> = { 1: '30 minutos', 2: '1 hora' }
+
+function onKey(e: KeyboardEvent) {
+  if (props.open && e.key === 'Escape') emit('close')
+}
+onMounted(() => window.addEventListener('keydown', onKey))
+onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+</script>
+
+<template>
+  <Transition name="panel">
+    <div v-if="open" class="overlay" @click.self="emit('close')">
+      <section class="panel" role="dialog" aria-modal="true" aria-label="Administración">
+        <header class="head">
+          <h2>Administración</h2>
+          <button type="button" class="icon" title="Cerrar" aria-label="Cerrar" @click="emit('close')">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <path d="M6 6l12 12M18 6L6 18" />
+            </svg>
+          </button>
+        </header>
+
+        <nav class="tabs">
+          <button type="button" :class="{ active: vista === 'uso' }" @click="vista = 'uso'">Uso</button>
+          <button type="button" :class="{ active: vista === 'responsables' }" @click="vista = 'responsables'">Responsables</button>
+          <button type="button" :class="{ active: vista === 'bloqueos' }" @click="vista = 'bloqueos'">Bloqueos</button>
+        </nav>
+
+        <p v-if="error" class="error">{{ error }}</p>
+
+        <div class="body">
+          <!-- Uso -->
+          <template v-if="vista === 'uso'">
+            <label class="periodo">
+              <span>Período</span>
+              <select v-model.number="dias">
+                <option :value="7">Últimos 7 días</option>
+                <option :value="14">Últimos 14 días</option>
+                <option :value="30">Últimos 30 días</option>
+                <option :value="90">Últimos 90 días</option>
+              </select>
+            </label>
+            <p v-if="cargando && !uso" class="empty">Cargando…</p>
+            <template v-if="uso">
+              <div class="stats">
+                <div><strong>{{ uso.consultas.toLocaleString('es-CL') }}</strong><span>Consultas</span></div>
+                <div><strong>{{ uso.usuarios_activos }}</strong><span>Usuarios activos</span></div>
+                <div><strong>{{ segundos(uso.mediana_ms) }}</strong><span>Demora mediana</span></div>
+                <div><strong>{{ pct(uso.bajo_5s) }}</strong><span>Bajo 5 s</span></div>
+                <div><strong>{{ pct(uso.bajo_20s) }}</strong><span>Bajo 20 s</span></div>
+                <div><strong>{{ uso.valoraciones.sirvio }} / {{ uso.valoraciones.no_sirvio }}</strong><span>Sirvió / no sirvió</span></div>
+                <div><strong>{{ uso.solicitudes.abiertas }}</strong><span>Solicitudes por atender</span></div>
+                <div><strong>{{ uso.sin_respuesta.length }}</strong><span>Sin respuesta</span></div>
+              </div>
+
+              <h3>Consultas por día</h3>
+              <p v-if="!uso.por_dia.length" class="hint">Sin consultas en el período.</p>
+              <div v-else class="dias">
+                <div v-for="d in uso.por_dia" :key="d.dia" class="dia" :title="`${d.dia}: ${d.consultas}`">
+                  <span class="barra" :style="{ height: `${Math.max(4, 100 * d.consultas / maxDia)}%` }" />
+                  <span class="n">{{ d.consultas }}</span>
+                  <span class="f">{{ d.dia.slice(8) }}-{{ d.dia.slice(5, 7) }}</span>
+                </div>
+              </div>
+
+              <h3>Por usuario</h3>
+              <table v-if="uso.por_usuario.length">
+                <thead><tr><th>Usuario</th><th class="num">Consultas</th><th>Última</th></tr></thead>
+                <tbody>
+                  <tr v-for="u in uso.por_usuario" :key="u.rut">
+                    <td>{{ u.nombre || u.rut }}</td><td class="num">{{ u.consultas }}</td><td>{{ corta(u.ultima) }}</td>
+                  </tr>
+                </tbody>
+              </table>
+              <p v-else class="hint">Nadie ha consultado en el período.</p>
+
+              <h3>Preguntas sin respuesta</h3>
+              <p v-if="!uso.sin_respuesta.length" class="hint">Ninguna.</p>
+              <ul v-else class="lista">
+                <li v-for="(s, i) in uso.sin_respuesta" :key="i">
+                  <span class="meta">{{ corta(s.fecha) }} · {{ s.rut }} · {{ s.motivo }}</span>
+                  {{ s.pregunta }}
+                </li>
+              </ul>
+
+              <h3>Respuestas que no sirvieron</h3>
+              <p v-if="!uso.no_sirvieron.length" class="hint">Ninguna.</p>
+              <ul v-else class="lista">
+                <li v-for="(s, i) in uso.no_sirvieron" :key="i">
+                  <span class="meta">{{ corta(s.fecha) }} · {{ s.rut }} · {{ s.titulo }}</span>
+                  {{ s.pregunta }}
+                </li>
+              </ul>
+
+              <h3>Preguntas maliciosas</h3>
+              <p v-if="!uso.faltas.length" class="hint">Ninguna.</p>
+              <ul v-else class="lista">
+                <li v-for="(s, i) in uso.faltas" :key="i">
+                  <span class="meta">{{ corta(s.fecha) }} · {{ s.rut }} · {{ s.motivo }}</span>
+                  {{ s.pregunta }}
+                </li>
+              </ul>
+            </template>
+          </template>
+
+          <!-- Responsables de solicitudes -->
+          <template v-else-if="vista === 'responsables'">
+            <p class="hint">
+              Quienes aparecen aquí ven la bandeja de solicitudes y pueden responderlas. Los administradores
+              ya la ven. Quién puede entrar a la app lo define sistuniche, no esta lista.
+            </p>
+            <form class="alta" @submit.prevent="agregar">
+              <input v-model="nuevo.rut" placeholder="RUT (12.345.678-9)" maxlength="14" required>
+              <input v-model="nuevo.nombre" placeholder="Nombre" maxlength="80">
+              <button type="submit" :disabled="!nuevo.rut.trim()">Agregar</button>
+            </form>
+            <p v-if="!responsables.length && !cargando" class="hint">Todavía no hay responsables además de los administradores.</p>
+            <table v-else>
+              <thead><tr><th>RUT</th><th>Nombre</th><th>Agregado</th><th /></tr></thead>
+              <tbody>
+                <tr v-for="r in responsables" :key="r.rut">
+                  <td>{{ r.rut }}</td><td>{{ r.nombre }}</td><td>{{ corta(r.agregado) }}</td>
+                  <td class="num"><button type="button" class="ghost" @click="quitar(r)">Quitar</button></td>
+                </tr>
+              </tbody>
+            </table>
+          </template>
+
+          <!-- Bloqueos -->
+          <template v-else>
+            <p class="hint">
+              Se admiten {{ maximo - 1 }} preguntas maliciosas por día; a la {{ maximo }}.ª el usuario queda bloqueado
+              30 minutos, si reincide 1 hora, y la tercera vez hasta que lo desbloquees aquí.
+            </p>
+            <p v-if="!bloqueos.length && !cargando" class="hint">Nadie ha sido bloqueado.</p>
+            <article v-for="b in bloqueos" :key="b.rut" class="bloqueo" :class="{ vigente: b.vigente }">
+              <div>
+                <strong>{{ b.nombre || b.rut }}</strong>
+                <span class="meta">
+                  {{ b.vigente ? 'Bloqueado' : 'Bloqueo vencido' }} · nivel {{ b.nivel }}
+                  ({{ NIVELES[b.nivel] ?? 'hasta desbloqueo' }}) · desde {{ corta(b.desde) }}
+                  <template v-if="b.hasta"> hasta {{ corta(b.hasta) }}</template>
+                </span>
+                <span class="meta">{{ b.motivo }}: «{{ b.ultima_pregunta }}»</span>
+              </div>
+              <button type="button" @click="desbloquear(b)">{{ b.vigente ? 'Desbloquear' : 'Borrar historial' }}</button>
+            </article>
+          </template>
+        </div>
+      </section>
+    </div>
+  </Transition>
+</template>
+
+<style scoped>
+.overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  justify-content: flex-end;
+  background: var(--backdrop);
+  backdrop-filter: blur(2px);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 620px;
+  height: 100%;
+  background: var(--panel);
+  border-left: 1px solid var(--border-2);
+  box-shadow: -20px 0 60px rgba(0, 0, 0, 0.3);
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 18px 10px;
+}
+
+.head h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text);
+}
+
+.tabs {
+  display: flex;
+  gap: 6px;
+  padding: 0 18px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+.tabs button {
+  background: transparent;
+  color: var(--text-2);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.tabs button:hover {
+  background: var(--hover);
+  filter: none;
+}
+
+.tabs button.active {
+  background: var(--chip-bg);
+  color: var(--text);
+  border-color: var(--border-strong);
+}
+
+.body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px 18px 28px;
+}
+
+.error {
+  margin: 12px 18px 0;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: var(--danger-bg);
+  color: var(--danger);
+  font-size: 13px;
+}
+
+.hint,
+.empty {
+  margin: 0 0 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+
+h3 {
+  margin: 22px 0 8px;
+  font-size: 13px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-2);
+}
+
+.periodo {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+  font-size: 13px;
+  color: var(--text-2);
+}
+
+select,
+input {
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 9px;
+  padding: 7px 10px;
+  font: inherit;
+  font-size: 14px;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.stats div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--panel-2);
+}
+
+.stats strong {
+  font-size: 17px;
+  color: var(--text);
+}
+
+.stats span {
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.dias {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 120px;
+  padding-bottom: 18px;
+  overflow-x: auto;
+}
+
+.dia {
+  position: relative;
+  display: flex;
+  flex: 0 0 26px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  height: 100%;
+}
+
+.barra {
+  width: 100%;
+  min-width: 14px;
+  border-radius: 4px 4px 0 0;
+  background: var(--accent);
+  opacity: 0.75;
+}
+
+.dia .n {
+  position: absolute;
+  top: -2px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.dia .f {
+  position: absolute;
+  bottom: -18px;
+  font-size: 9px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+
+th,
+td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+th {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.num {
+  text-align: right;
+}
+
+.lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.lista li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+  font-size: 13px;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: block;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.alta {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.alta input {
+  flex: 1;
+  min-width: 0;
+}
+
+.bloqueo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel-2);
+  font-size: 14px;
+  color: var(--text);
+}
+
+.bloqueo.vigente {
+  border-color: var(--danger);
+}
+
+button {
+  flex-shrink: 0;
+  background: var(--accent);
+  color: var(--accent-text);
+  border: 1px solid transparent;
+  border-radius: 9px;
+  padding: 7px 13px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:hover {
+  filter: brightness(0.95);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+button.ghost,
+button.icon {
+  background: transparent;
+  color: var(--text-2);
+  border-color: var(--border-strong);
+  font-weight: 500;
+}
+
+button.icon {
+  display: flex;
+  padding: 6px;
+  border-color: transparent;
+}
+
+button.ghost:hover,
+button.icon:hover {
+  background: var(--hover);
+  filter: none;
+}
+
+.panel-enter-active,
+.panel-leave-active {
+  transition: opacity var(--dur-2) var(--ease);
+}
+
+.panel-enter-active .panel,
+.panel-leave-active .panel {
+  transition: transform var(--dur-2) var(--ease);
+}
+
+.panel-enter-from,
+.panel-leave-to {
+  opacity: 0;
+}
+
+.panel-enter-from .panel,
+.panel-leave-to .panel {
+  transform: translateX(24px);
+}
+
+@media (max-width: 640px) {
+  .panel {
+    max-width: none;
+    border-left: none;
+  }
+
+  .stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .alta {
+    flex-direction: column;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .panel-enter-active,
+  .panel-leave-active,
+  .panel-enter-active .panel,
+  .panel-leave-active .panel {
+    transition: none;
+  }
+}
+</style>

@@ -17,7 +17,7 @@ import os
 import re
 import time
 
-from app import historial
+from app import admin, historial
 
 log = logging.getLogger("solicitudes")
 
@@ -82,20 +82,16 @@ def _limpio(texto) -> str:
 
 
 # ---------- quién responde ----------
-
-def _rut_limpio(rut) -> str:
-    return re.sub(r"[^0-9K]", "", str(rut or "").upper())
-
+#
+# Lo decide `admin`: un administrador, un RUT de SOLICITUDES_RESPONSABLES o alguien con el rol
+# "responsable" en la lista de usuarios que se maneja desde la app.
 
 def es_responsable(usuario: dict | None) -> bool:
-    """¿Este usuario atiende las solicitudes? Sus RUT van en SOLICITUDES_RESPONSABLES, separados por coma."""
-    propio = _rut_limpio((usuario or {}).get("rut"))
-    lista = {_rut_limpio(r) for r in os.getenv("SOLICITUDES_RESPONSABLES", "").split(",")}
-    return bool(propio) and propio in lista - {""}
+    return admin.es_responsable(usuario)
 
 
 def hay_responsables() -> bool:
-    return any(_rut_limpio(r) for r in os.getenv("SOLICITUDES_RESPONSABLES", "").split(","))
+    return admin.hay_responsables()
 
 
 # ---------- escribir ----------

@@ -25,6 +25,7 @@ from app import auth, main  # noqa: E402
 # cookie `prueba=responsable` (en la consola del navegador: document.cookie = "prueba=responsable") entra
 # quien las atiende
 os.environ.setdefault("SOLICITUDES_RESPONSABLES", "11111111-1")
+os.environ.setdefault("ADMIN_RUTS", "11111111-1")  # la misma persona de prueba administra
 USUARIOS = {"responsable": {"rut": "11111111-1", "name": "Rosa Responsable"}}
 
 

@@ -11,6 +11,8 @@ defineProps<{
   userName?: string
   // Respuestas sin leer (y solicitudes por atender, para quien las responde)
   requestsBadge?: number
+  // Muestra la entrada al panel de administración
+  isAdmin?: boolean
 }>()
 
 const emit = defineEmits<{
@@ -24,6 +26,7 @@ const emit = defineEmits<{
   install: []
   logout: []
   requests: []
+  admin: []
 }>()
 
 // Edición del título de un chat
@@ -168,6 +171,13 @@ function goHome() {
           <path d="M12 7v7M9 11l3 3 3-3" />
         </svg>
         <span v-if="open">Instalar app</span>
+      </button>
+      <!-- Panel de administración (solo administradores) -->
+      <button v-if="isAdmin" class="theme-btn" :class="{ compact: !open }" title="Administración" @click="emit('admin')">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+        </svg>
+        <span v-if="open">Administración</span>
       </button>
       <!-- Solicitudes a Tuniche y sus respuestas -->
       <button class="theme-btn requests" :class="{ compact: !open }" title="Solicitudes a Tuniche" @click="emit('requests')">

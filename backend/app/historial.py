@@ -22,7 +22,8 @@ MAX_CHAT_BYTES = 3_000_000   # un chat con varias tablas largas pesa cientos de 
 MAX_CHATS = 300              # por usuario; al pasarse se borran los más antiguos
 ID_RE = re.compile(r"[A-Za-z0-9-]{8,64}")
 
-_lock = threading.Lock()
+# Reentrante: solicitudes y admin lo toman y, dentro, consultan quién es responsable (que también lo toma)
+_lock = threading.RLock()
 _conn: sqlite3.Connection | None = None
 
 
@@ -68,6 +69,10 @@ def _db() -> sqlite3.Connection:
             );
             """
         )
+        # El nombre de quien pregunta se guarda desde el punto 7 (para la vista de uso)
+        columnas = {fila[1] for fila in _conn.execute("PRAGMA table_info(consultas)")}
+        if "nombre" not in columnas:
+            _conn.execute("ALTER TABLE consultas ADD COLUMN nombre TEXT")
     return _conn
 
 
@@ -153,9 +158,9 @@ def registrar(usuario: dict, pregunta: str, respuesta: dict, ms: int) -> None:
         with _lock:
             db = _db()
             db.execute(
-                "INSERT INTO consultas (fecha, rut, pregunta, motor, titulo, ms) VALUES (?, ?, ?, ?, ?, ?)",
+                "INSERT INTO consultas (fecha, rut, pregunta, motor, titulo, ms, nombre) VALUES (?, ?, ?, ?, ?, ?, ?)",
                 (time.strftime("%Y-%m-%d %H:%M:%S"), _rut(usuario), pregunta[:1000],
-                 respuesta.get("motor"), str(titulo)[:200], ms),
+                 respuesta.get("motor"), str(titulo)[:200], ms, str(usuario.get("name", ""))[:120]),
             )
             db.commit()
     except Exception as err:

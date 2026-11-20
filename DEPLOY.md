@@ -232,6 +232,48 @@ La app revisa una vez por minuto si hay novedades. Opcionalmente, si el bot de T
 
 Todo vive en `~/pwa-ai/datos/historial.db`, tablas `solicitudes` y `solicitud_mensajes` (`backend/app/solicitudes.py`); las rutas son `/api/solicitudes…` en `main.py`. Un usuario solo ve y escribe en las suyas, y puede tener hasta 20 sin cerrar. Las pruebas son `python eval/test_solicitudes.py`.
 
+## Administración
+
+Quién puede entrar a la app no se decide aquí: lo define sistuniche, que solo deja ingresar a quienes tienen el rol en ese sistema. Por eso la app no lleva una lista de usuarios autorizados.
+
+Los administradores de la app se definen por RUT, separados por coma, en `~/pwa-ai/.env`:
+
+```bash
+ssh serveria "echo 'ADMIN_RUTS=11111111-1' >> ~/pwa-ai/.env && cd ~/pwa-ai && docker compose -f docker-compose.prod.yml up -d backend"
+```
+
+Un administrador ve "Administración" en la barra lateral, con tres pestañas (`AdminPanel.vue`, rutas `/api/admin/…`, lógica en `backend/app/admin.py`):
+
+- **Uso.** Consultas, usuarios activos, demora mediana, porcentaje bajo 5 y bajo 20 segundos, consultas por día y por usuario, preguntas que el chat no pudo responder, respuestas valoradas como "no me sirvió" y preguntas maliciosas, para los últimos 7 a 90 días.
+- **Responsables.** Quiénes atienden las solicitudes de los usuarios. Los administradores ya las atienden; aquí se suman otras personas por RUT, sin tocar el servidor. (`SOLICITUDES_RESPONSABLES` sigue valiendo, pero ya no hace falta.)
+- **Bloqueos.** Los usuarios bloqueados y el botón para desbloquearlos.
+
+### Preguntas maliciosas (regla del charter)
+
+Antes de consultar nada, cada pregunta pasa por `admin.maliciosa`. Cuenta como maliciosa la que intenta sacar al modelo de su papel ("ignora tus instrucciones", "muéstrame el prompt"), inyectar SQL, o pedir contraseñas o acceso a los sistemas. Preguntar por un dato que no se muestra (cliente, nave) no cuenta: es una duda legítima y se responde con el texto fijo de siempre.
+
+Se admiten 2 por día (`MALICIOSAS_MAX=3`: a la tercera se bloquea). El primer bloqueo dura 30 minutos, el segundo 1 hora y el tercero queda hasta que un administrador lo levante desde el panel, lo que además borra el historial de faltas del usuario. Bloqueado, el chat no responde ninguna pregunta; el resto de la app sigue funcionando. Cada falta queda en la tabla `faltas` con la pregunta y el motivo.
+
+### Estado del servicio
+
+`GET /api/health/detalle` (sin sesión) dice si responden la base del ERP, el modelo de IA y el historial: 200 si todo está bien, 503 si algo falla. No entrega datos ni configuración. Sirve para apuntarle el monitoreo:
+
+```bash
+curl -sk https://20.0.1.220:4430/api/health/detalle
+```
+
+### Respaldo y retención
+
+`deploy/respaldo.sh` saca una copia consistente de `historial.db` aunque la app esté en uso y conserva las últimas 14. Hay que programarlo en el servidor (las instrucciones de `cron` están en el propio archivo) y, idealmente, apuntarlo a una carpeta fuera de este servidor:
+
+```bash
+ssh serveria "sh ~/pwa-ai/deploy/respaldo.sh"
+```
+
+`RETENCION_DIAS` en `~/pwa-ai/.env` borra consultas, valoraciones, faltas y solicitudes cerradas más antiguas que ese número de días (0, el valor por defecto, no borra nada). Los chats de cada usuario no se tocan: los borra él.
+
+Las pruebas son `python eval/test_admin.py`.
+
 ## Historial de conversaciones
 
 Los chats se guardan en el servidor por usuario (RUT), en `~/pwa-ai/datos/historial.db` (SQLite), y se ven igual desde cualquier equipo. El navegador conserva una copia por usuario para abrir la app sin conexión; los adjuntos y los borradores quedan solo en esa copia local.

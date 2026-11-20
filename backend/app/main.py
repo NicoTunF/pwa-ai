@@ -1,5 +1,6 @@
 import json
 import logging
+import os
 import queue
 import threading
 import time
@@ -10,7 +11,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
-from app import auth
+from app import admin, auth
 from app import chat as chat_engine
 from app import dominios
 from app import historial
@@ -46,6 +47,14 @@ def _precargar():
                     dom.catalogs()
         except Exception as err:
             logging.getLogger("precarga").warning("No se pudieron precargar los catálogos: %s", err)
+        try:
+            # Retención: RETENCION_DIAS > 0 borra el registro más antiguo que eso (0 = no se borra nada)
+            dias = int(os.getenv("RETENCION_DIAS", "0") or 0)
+            borradas = admin.purgar(dias)
+            if any(borradas.values()):
+                logging.getLogger("retencion").info("Retención de %s días: se borraron %s", dias, borradas)
+        except Exception as err:
+            logging.getLogger("retencion").warning("No se pudo aplicar la retención: %s", err)
         time.sleep(45 * 60)
 
 
@@ -70,6 +79,27 @@ def health():
     return {"status": "ok"}
 
 
+@app.get("/api/health/detalle")
+def health_detalle():
+    """Estado de cada pieza, para el monitoreo: la base del ERP, el modelo de IA y el historial.
+    Responde 200 si todo está bien y 503 si algo falla. No entrega datos ni configuración."""
+    partes = {}
+    try:
+        with get_connection() as conn:
+            conn.cursor().execute("SELECT 1").fetchone()
+        partes["base"] = "ok"
+    except Exception:
+        partes["base"] = "error"
+    partes["ia"] = "apagada" if not ia.activo() else ("ok" if ia._disponible() else "error")
+    try:
+        historial._db().execute("SELECT 1").fetchone()
+        partes["historial"] = "ok"
+    except Exception:
+        partes["historial"] = "error"
+    bien = "error" not in partes.values()
+    return JSONResponse(status_code=200 if bien else 503, content={"status": "ok" if bien else "error", **partes})
+
+
 # ---------- Sesión ----------
 
 class LoginRequest(BaseModel):
@@ -82,13 +112,13 @@ def auth_login(body: LoginRequest, request: Request, response: Response):
     """Valida rut y contraseña contra sistuniche y deja la cookie de sesión."""
     usuario = auth.login(request, body.rut, body.password)
     auth.poner_cookie(response, request, usuario)
-    return {**usuario, "responsable": solicitudes.es_responsable(usuario)}
+    return {**usuario, "responsable": solicitudes.es_responsable(usuario), "admin": admin.es_admin(usuario)}
 
 
 @app.get("/api/auth/me")
 def auth_me(usuario: dict = Depends(auth.exigir_sesion)):
-    # "responsable": atiende las solicitudes de los usuarios (ve la bandeja y responde)
-    return {**usuario, "responsable": solicitudes.es_responsable(usuario)}
+    # "responsable": atiende las solicitudes; "admin": ve el panel de administración
+    return {**usuario, "responsable": solicitudes.es_responsable(usuario), "admin": admin.es_admin(usuario)}
 
 
 @app.post("/api/auth/logout")
@@ -229,10 +259,29 @@ def recepcion_fruta_export():
     return _xlsx_response(content, "recepcion-fruta.xlsx")
 
 
+def _guardia(usuario: dict, body: ChatRequest) -> dict | None:
+    """Lo que se responde sin consultar nada: si el usuario está bloqueado o si la pregunta es maliciosa
+    (regla del charter). None si la pregunta puede seguir su curso."""
+    vigente = admin.bloqueo(usuario)
+    if vigente:
+        texto = vigente["mensaje"]
+    else:
+        motivo = admin.maliciosa(body.message)
+        if not motivo:
+            return None
+        texto = admin.anotar_falta(usuario, body.message, motivo)
+    respuesta = {"text": texto, "context": body.context or {}, "motor": "bloqueo"}
+    historial.registrar(usuario, body.message, {"motor": "bloqueo", "answer": {"title": "Pregunta no permitida"}}, 0)
+    return respuesta
+
+
 @app.post("/api/chat")
 def chat(body: ChatRequest, usuario: dict = Depends(auth.exigir_sesion)):
     if not body.message.strip():
         raise HTTPException(status_code=400, detail="message es requerido")
+    frenada = _guardia(usuario, body)
+    if frenada:
+        return frenada
     inicio = time.monotonic()
     try:
         respuesta = chat_engine.answer(body.message, body.context)
@@ -256,6 +305,10 @@ def chat_stream(body: ChatRequest, usuario: dict = Depends(auth.exigir_sesion)):
     """
     if not body.message.strip():
         raise HTTPException(status_code=400, detail="message es requerido")
+    frenada = _guardia(usuario, body)
+    if frenada:
+        linea = "data: " + json.dumps({"tipo": "fin", "respuesta": frenada}, ensure_ascii=False) + "\n\n"
+        return StreamingResponse(iter([linea]), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
     eventos: queue.Queue = queue.Queue()
 
     def trabajar():
@@ -305,6 +358,57 @@ def chats_guardar(chat_id: str, chat: dict, usuario: dict = Depends(auth.exigir_
 @app.delete("/api/chats/{chat_id}")
 def chats_borrar(chat_id: str, usuario: dict = Depends(auth.exigir_sesion)):
     historial.borrar(usuario, chat_id)
+    return {"ok": True}
+
+
+# ---------- Administración ----------
+
+def _exigir_admin(usuario: dict = Depends(auth.exigir_sesion)) -> dict:
+    if not admin.es_admin(usuario):
+        raise HTTPException(status_code=403, detail="Solo los administradores pueden entrar aquí.")
+    return usuario
+
+
+class Responsable(BaseModel):
+    rut: str
+    nombre: str = ""
+
+
+@app.get("/api/admin/uso")
+def admin_uso(dias: int = Query(14, ge=1, le=90), _admin: dict = Depends(_exigir_admin)):
+    """Cuánto se usa el chat, cuánto demora, qué no se respondió y qué no sirvió."""
+    return admin.uso(dias)
+
+
+@app.get("/api/admin/responsables")
+def admin_responsables(_admin: dict = Depends(_exigir_admin)):
+    """Quiénes responden las solicitudes de los usuarios (además de los administradores)."""
+    return {"responsables": admin.responsables()}
+
+
+@app.post("/api/admin/responsables")
+def admin_responsable_guardar(body: Responsable, usuario: dict = Depends(_exigir_admin)):
+    try:
+        admin.guardar_responsable(usuario, body.rut, body.nombre)
+    except ValueError as err:
+        raise HTTPException(status_code=422, detail=str(err))
+    return {"ok": True}
+
+
+@app.delete("/api/admin/responsables/{rut}")
+def admin_responsable_quitar(rut: str, _admin: dict = Depends(_exigir_admin)):
+    admin.quitar_responsable(rut)
+    return {"ok": True}
+
+
+@app.get("/api/admin/bloqueos")
+def admin_bloqueos(_admin: dict = Depends(_exigir_admin)):
+    return {"bloqueos": admin.bloqueos(), "maximo": admin.maxima()}
+
+
+@app.post("/api/admin/bloqueos/{rut}/desbloquear")
+def admin_desbloquear(rut: str, _admin: dict = Depends(_exigir_admin)):
+    admin.desbloquear(rut)
     return {"ok": True}
 
 

@@ -8,6 +8,8 @@ export interface Session {
   name: string
   // Atiende las solicitudes de los usuarios (ve la bandeja y responde)
   responsable?: boolean
+  // Ve el panel de administración (uso, responsables y bloqueos)
+  admin?: boolean
 }
 
 const session = ref<Session | null>(null)

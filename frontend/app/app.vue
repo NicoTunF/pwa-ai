@@ -31,6 +31,7 @@ const { session, checked, init: initAuth, logout } = useAuth()
 const { confirm, choose } = useConfirm()
 // Solicitudes a Tuniche y sus respuestas (el flujo de vuelta)
 const solicitudes = useSolicitudes()
+const adminOpen = ref(false)
 const userName = computed(() => session.value?.name ?? '')
 
 // Saludo según la hora del día
@@ -90,6 +91,7 @@ watch(session, async (s) => {
   if (!s) {
     reset()
     solicitudes.olvidar()
+    adminOpen.value = false
     return
   }
   solicitudes.vigilar()
@@ -393,7 +395,9 @@ watch(() => chat.value?.compareForm, (form) => {
       :can-install="canInstall"
       :user-name="userName"
       :requests-badge="solicitudes.pendientes.value"
+      :is-admin="!!session?.admin"
       @requests="solicitudes.abrir()"
+      @admin="adminOpen = true"
       @toggle="sidebarOpen = !sidebarOpen"
       @new="newChat"
       @home="goToHome"
@@ -647,6 +651,7 @@ watch(() => chat.value?.compareForm, (form) => {
     </main>
 
     <SolicitudesPanel />
+    <AdminPanel v-if="session?.admin" :open="adminOpen" @close="adminOpen = false" />
     <ConfirmDialog />
   </div>
 </template>

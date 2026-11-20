@@ -13,6 +13,11 @@ services:
       - OLLAMA_URL=http://host.docker.internal:11434
       - OLLAMA_MODELO=${OLLAMA_MODELO:-qwen2.5:14b}
       - IA_REDACCION=${IA_REDACCION:-si}
+      # Administradores de la app (ven el panel: uso, responsables de solicitudes y bloqueos): sus RUT separados por coma, en ~/pwa-ai/.env
+      - ADMIN_RUTS=${ADMIN_RUTS:-}
+      # Preguntas maliciosas que se admiten antes de bloquear, y días que se conserva el registro (0 = siempre)
+      - MALICIOSAS_MAX=${MALICIOSAS_MAX:-3}
+      - RETENCION_DIAS=${RETENCION_DIAS:-0}
       # Quiénes responden las solicitudes de los usuarios: sus RUT separados por coma, en ~/pwa-ai/.env
       - SOLICITUDES_RESPONSABLES=${SOLICITUDES_RESPONSABLES:-}
       # Opcional: chat de Telegram al que se avisa cada solicitud nueva (requiere el bot conectado)
