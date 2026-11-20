@@ -499,7 +499,7 @@ class SolicitudMensaje(BaseModel):
 
 def _exigir_responsable(usuario: dict = Depends(auth.exigir_sesion)) -> dict:
     if not solicitudes.es_responsable(usuario):
-        raise HTTPException(status_code=403, detail="Solo los responsables de las solicitudes pueden ver la bandeja.")
+        raise HTTPException(status_code=403, detail="Solo los responsables de feedback pueden ver la bandeja.")
     return usuario
 
 

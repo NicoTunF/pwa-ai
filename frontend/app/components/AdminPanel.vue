@@ -124,7 +124,7 @@ async function agregar() {
 async function quitar(r: Responsable) {
   const ok = await confirm({
     title: '¿Quitar a este responsable?',
-    message: `${r.nombre || r.rut} dejará de ver la bandeja de solicitudes.`,
+    message: `${r.nombre || r.rut} dejará de ver la bandeja de feedback.`,
     confirmText: 'Quitar',
     danger: true
   })
@@ -221,7 +221,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 </div>
                 <div><strong>{{ segundos(uso.mediana_ms) }}</strong><span>Respuesta completa (mediana)</span></div>
                 <div><strong>{{ uso.valoraciones.sirvio }} / {{ uso.valoraciones.no_sirvio }}</strong><span>Sirvió / no sirvió</span></div>
-                <div><strong>{{ uso.solicitudes.abiertas }}</strong><span>Solicitudes por atender</span></div>
+                <div><strong>{{ uso.solicitudes.abiertas }}</strong><span>Feedback por atender</span></div>
                 <div><strong>{{ uso.sin_respuesta.length }}</strong><span>Sin respuesta</span></div>
               </div>
               <p class="hint nota">
@@ -295,7 +295,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <!-- Responsables de solicitudes -->
           <template v-else-if="vista === 'responsables'">
             <p class="hint">
-              Quienes aparecen aquí ven la bandeja de solicitudes y pueden responderlas. Los administradores
+              Quienes aparecen aquí ven la bandeja de feedback y pueden responderlo. Los administradores
               ya la ven. Quién puede entrar a la app lo define sistuniche, no esta lista.
             </p>
             <form class="alta" @submit.prevent="agregar">
@@ -318,7 +318,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
           <!-- Registro de lo que hicieron los administradores -->
           <template v-else-if="vista === 'registro'">
             <p class="hint">
-              Lo que hizo cada administrador desde este panel: responsables agregados o quitados, desbloqueos y
+              Lo que hizo cada administrador desde este panel: responsables de feedback agregados o quitados, desbloqueos y
               descargas del registro de uso. No se puede editar ni borrar desde la app.
             </p>
             <p v-if="!acciones.length && !cargando" class="hint">Todavía no hay acciones registradas.</p>

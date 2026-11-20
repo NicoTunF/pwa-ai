@@ -574,7 +574,7 @@ def _answer_una(message: str, context: dict | None) -> dict:
     # Los nombres del dominio se suman para reconocerlos; el modelo sigue viendo los de recepción
     cats = dominios.catalogos(dom)
 
-    # Dejar una solicitud u observación a Tuniche no es una consulta: la app abre el formulario
+    # Dejar feedback a Tuniche (una solicitud, una observación) no es una consulta: la app abre el formulario
     pedido = SOLICITUD_RE.search(t)
     if pedido and not pendiente:
         resto = message[pedido.end():].strip(" :,.;-") if len(norm(message)) == len(message) else ""
@@ -1664,11 +1664,11 @@ AVANCE_RE = re.compile(
     r"|recibid\w+ (y|e|vs|versus|contra|menos) (lo )?procesad\w+|procesad\w+ (y|vs|versus|contra) (lo )?recibid\w+"
     r"|pendientes? de (procesar|embalar))\b")
 SOLICITUD_RE = re.compile(
-    r"\b(dej\w+|envi\w+|mand\w+|hacer|hago|ingres\w+|pon\w+|quiero|quisiera|necesito|tengo) (una |un |mi |les |le )*"
-    r"(solicitud|observacion|reclamo|comentario|mensaje|aviso|sugerencia)\b"
+    r"\b(dej\w+|envi\w+|mand\w+|hacer|hago|ingres\w+|pon\w+|quiero|quisiera|necesito|tengo|dar|darles?|doy) (una |un |mi |les |le )*"
+    r"(feedback|solicitud|observacion|reclamo|comentario|mensaje|aviso|sugerencia)\b"
     r"|\b(avis\w+|inform\w+|reclam\w+|escrib\w+|contact\w+)(le|les)? (a |al |con )(tuniche|la empresa|el area|el equipo"
     r"|soporte|el encargado|la encargada|alguien)\b|\bhablar con (alguien|una persona|un ejecutivo|el encargado)\b")
-SOLICITUD = ("Claro. Te abrí el formulario para que escribas tu solicitud u observación: queda registrada, la revisa "
+SOLICITUD = ("Claro. Te abrí el formulario para que escribas tu feedback: queda registrado, lo revisa "
              "el equipo de Tuniche y la respuesta te llega aquí mismo, en «Feedback».")
 RESTRINGIDO_RE = re.compile(
     r"\b(clientes?|recibidor(es)?|consignatari\w+|etiquetas?|naves?|notas? de venta|orden(es)? de embarque)\b")
@@ -2519,7 +2519,7 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
         saluda = bool(re.search(r"^(hola|buenas|buenos dias|hey)\b", t))
         if intent == "otro":
             base = _help("Eso no lo puedo responder", "Solo respondo preguntas sobre la recepción de fruta. Por ejemplo:", context)
-            base["answer"]["suggestions"] = [{"label": "Enviar una solicitud a Tuniche", "question": "Quiero dejar una solicitud"},
+            base["answer"]["suggestions"] = [{"label": "Enviar feedback a Tuniche", "question": "Quiero dejar feedback"},
                                              *base["answer"]["suggestions"]]
         elif saluda:
             base = _help("¡Hola! ¿En qué te ayudo?", "Respondo preguntas sobre la recepción de fruta. Puedo darte:", context)

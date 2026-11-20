@@ -153,7 +153,7 @@ with historial._lock:
 check("al desbloquear, las faltas quedan como evidencia", (quedan[0] >= 9, quedan[1] >= 9), (True, True))
 acciones = [a["accion"] for a in main.admin_auditoria(jefe)["acciones"]]
 check("queda anotado lo que hizo el administrador", acciones,
-      ["Desbloqueó a un usuario", "Quitó un responsable de solicitudes", "Agregó un responsable de solicitudes"])
+      ["Desbloqueó a un usuario", "Quitó un responsable de feedback", "Agregó un responsable de feedback"])
 check("y quién lo hizo", main.admin_auditoria(jefe)["acciones"][0]["nombre"], "Jefe Admin")
 
 antes = admin.uso(14)

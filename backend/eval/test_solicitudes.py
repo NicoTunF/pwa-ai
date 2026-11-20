@@ -147,6 +147,8 @@ check("tope de abiertas", beto.post("/api/solicitudes", json={"texto": "una más
 
 # ---------- el chat ofrece el formulario ----------
 for frase, texto, tipo in (("Quiero dejar una solicitud", "", "solicitud"),
+                           ("Quiero dejar feedback", "", "solicitud"),
+                           ("quiero dar feedback: falta la planilla de ayer", "falta la planilla de ayer", "solicitud"),
                            ("quiero dejar una observacion: los kilos de ayer no me calzan", "los kilos de ayer no me calzan", "observacion"),
                            ("necesito hablar con alguien", "", "solicitud"),
                            ("tengo una sugerencia", "", "sugerencia"),
@@ -154,7 +156,7 @@ for frase, texto, tipo in (("Quiero dejar una solicitud", "", "solicitud"),
     evaluar.llamadas.clear()
     out = chat.answer(frase, {})
     check(f"chat: «{frase}» abre el formulario", (out.get("solicitud"), bool(evaluar.llamadas)), ({"texto": texto, "tipo": tipo}, False))
-for frase in ("kilos de cerezas en diciembre", "¿cuántos envases se recibieron?", "kilos por variedad"):
+for frase in ("kilos de cerezas en diciembre", "¿cuántos envases se recibieron?", "kilos por variedad", "dame los kilos por productor"):
     check(f"chat: «{frase}» sigue siendo una consulta", "solicitud" in chat.answer(frase, {}), False)
 
 print()

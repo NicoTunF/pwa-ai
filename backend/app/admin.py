@@ -181,7 +181,7 @@ def guardar_responsable(admin: dict, rut: str, nombre: str = "") -> None:
             (clave, str(rut).strip()[:20], str(nombre).strip()[:120], _ahora(), str(admin.get("name", ""))[:120]))
         db.commit()
     _cache.clear()
-    auditar(admin, "Agregó un responsable de solicitudes", f"{str(nombre).strip() or 'Sin nombre'} ({str(rut).strip()[:20]})")
+    auditar(admin, "Agregó un responsable de feedback", f"{str(nombre).strip() or 'Sin nombre'} ({str(rut).strip()[:20]})")
 
 
 def quitar_responsable(admin: dict, rut: str) -> None:
@@ -192,7 +192,7 @@ def quitar_responsable(admin: dict, rut: str) -> None:
         db.commit()
     _cache.clear()
     if fila:
-        auditar(admin, "Quitó un responsable de solicitudes", f"{fila[1] or 'Sin nombre'} ({fila[0]})")
+        auditar(admin, "Quitó un responsable de feedback", f"{fila[1] or 'Sin nombre'} ({fila[0]})")
 
 
 # ---------- preguntas maliciosas y bloqueos ----------
