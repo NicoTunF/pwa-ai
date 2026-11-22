@@ -20,6 +20,10 @@ import uvicorn  # noqa: E402
 from fastapi import Request  # noqa: E402
 
 from app import auth, main  # noqa: E402
+from app import inicio  # noqa: E402
+
+# La base es simulada: las cifras de la portada se calculan igual, aunque no haya conexión configurada
+inicio.is_db_configured = lambda: True
 
 # Dos usuarios de prueba para ver las solicitudes de ida y vuelta: por defecto entra el productor; con la
 # cookie `prueba=responsable` (en la consola del navegador: document.cookie = "prueba=responsable") entra

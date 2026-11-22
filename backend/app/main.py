@@ -16,6 +16,7 @@ from app import chat as chat_engine
 from app import dominios
 from app import historial
 from app import ia
+from app import inicio
 from app import recepcion as rf
 from app import solicitudes
 from app import telegram_bot
@@ -45,6 +46,7 @@ def _precargar():
                 for dom in dominios.DOMINIOS.values():
                     dom._cache["at"] = 0.0  # se releen aunque no hayan vencido: así nunca vencen con un usuario esperando
                     dom.catalogs()
+                inicio.cifras()  # la portada no espera a la base en la primera visita
         except Exception as err:
             logging.getLogger("precarga").warning("No se pudieron precargar los catálogos: %s", err)
         try:
@@ -146,6 +148,17 @@ def db_health():
         return {"status": "ok", "db": row.db, "version": row.version}
     except Exception as err:
         return JSONResponse(status_code=503, content={"status": "error", "error": str(err)})
+
+
+@app.get("/api/inicio", dependencies=[Depends(auth.exigir_sesion)])
+def inicio_cifras():
+    """Las cifras de la portada (recibido hoy, temporada, existencia y avance), con la pregunta que abre
+    cada una. Si la base no responde, la portada se muestra sin ellas."""
+    try:
+        return inicio.cifras()
+    except Exception as err:
+        logging.getLogger("inicio").warning("No se pudieron entregar las cifras de la portada: %s", err)
+        return {"cifras": [], "actualizado": ""}
 
 
 @app.get("/api/recepcion-fruta")

@@ -215,6 +215,25 @@ check("sin retención no borra nada", admin.purgar(0), {})
 check("con retención borra solo lo antiguo", admin.purgar(365)["consultas"], 1)
 check("lo reciente sigue", admin.uso(14)["consultas"] > 10, True)
 
+# ---------- cifras de la portada ----------
+from app import inicio  # noqa: E402
+
+inicio.is_db_configured = lambda: True   # la base es la simulada
+datos = main.inicio_cifras()
+check("portada: cuatro cifras, cada una con su pregunta", ([bool(c["value"] and c["question"]) for c in datos["cifras"]], bool(datos["actualizado"])),
+      ([True] * 4, True))
+check("portada: las preguntas de las cifras no son maliciosas", [c["question"] for c in datos["cifras"] if admin.maliciosa(c["question"])], [])
+check("portada: exige sesión", "exigir_sesion" in {d.call.__name__ for r in main.app.routes if getattr(r, "path", "") == "/api/inicio"
+                                                   for d in r.dependant.dependencies}, True)
+original_resumen = main.rf.resumen
+main.rf.resumen = lambda filtros: (_ for _ in ()).throw(RuntimeError("base caída"))
+parcial = inicio._calcular()
+main.rf.resumen = original_resumen
+check("portada: si una consulta falla, se muestran las demás cifras", [c["label"] for c in parcial["cifras"]], ["En existencia"])
+inicio._guardado.update(en=0.0, datos=None)
+inicio.is_db_configured = lambda: False
+check("portada: sin base configurada no hay cifras ni error", main.inicio_cifras(), {"cifras": [], "actualizado": ""})
+
 # ---------- estado del servicio ----------
 r = main.health_detalle()
 check("estado: dice cada pieza, sin datos", sorted(__import__("json").loads(r.body)), ["base", "historial", "ia", "status"])

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import type { Chat, ChatMessage } from '~/composables/useChats'
 import type { Tag } from '~/components/TagBar.vue'
+import type { Cifra } from '~/components/HomeStats.vue'
+import type { Topic } from '~/components/HomeTopics.vue'
 
 // Consultas preseteadas que se muestran como tags junto al input
 const tags: Tag[] = [
@@ -21,6 +23,52 @@ const tags: Tag[] = [
   { label: 'Exportar Excel', kind: 'export' }
 ]
 
+// Portada: una tarjeta por tema con preguntas listas para enviar, y las herramientas
+const topics: Topic[] = [
+  {
+    title: 'Recepción',
+    items: [
+      { label: 'Kilos recibidos esta semana', question: 'Kilos recibidos esta semana' },
+      { label: 'Productores con más kilos', question: 'Productores con más kilos esta temporada' }
+    ]
+  },
+  {
+    title: 'Proceso',
+    items: [
+      { label: 'Kilos procesados por variedad', question: 'Kilos procesados por variedad' },
+      { label: 'Rendimiento de exportación', question: 'Rendimiento de exportación por productor' }
+    ]
+  },
+  {
+    title: 'Packing',
+    items: [
+      { label: 'Cajas embaladas por calibre', question: 'Cajas embaladas por calibre' },
+      { label: 'Pallets por categoría', question: 'Pallets por categoría' }
+    ]
+  },
+  {
+    title: 'Existencia',
+    items: [
+      { label: 'Fruta en planta por variedad', question: 'Existencia en planta por variedad' },
+      { label: 'Avance de las cerezas', question: '¿Cuál es el avance de las cerezas?' }
+    ]
+  },
+  {
+    title: 'Envases',
+    items: [
+      { label: 'Saldo por productor', question: 'Saldo de envases por productor' },
+      { label: 'Devueltos este mes', question: 'Envases devueltos este mes' }
+    ]
+  },
+  {
+    title: 'Herramientas',
+    items: [
+      { label: 'Elegir un rango de fechas', tool: 'dates' },
+      { label: 'Comparar dos cosas', tool: 'compare' }
+    ]
+  }
+]
+
 const {
   chats, activeChat, activeId, sidebarOpen, ready,
   load, flush, reset, newChat, goHome, selectChat, renameChat, deleteChat, isBusy,
@@ -36,6 +84,22 @@ const { confirm, choose } = useConfirm()
 const solicitudes = useSolicitudes()
 const adminOpen = ref(false)
 const userName = computed(() => session.value?.name ?? '')
+// En el saludo, solo el nombre de pila y sin gritar: sistuniche lo entrega en mayúsculas
+const firstName = computed(() => {
+  const nombre = userName.value.trim().split(/\s+/)[0] ?? ''
+  return nombre ? nombre.charAt(0).toLocaleUpperCase('es') + nombre.slice(1).toLocaleLowerCase('es') : ''
+})
+
+// Cifras de la portada (recibido hoy, temporada, existencia, avance). Si no llegan, la portada va sin ellas
+const { public: { apiBase } } = useRuntimeConfig()
+const inicio = ref<{ cifras: Cifra[], actualizado: string }>({ cifras: [], actualizado: '' })
+async function cargarInicio() {
+  try {
+    inicio.value = await $fetch<{ cifras: Cifra[], actualizado: string }>('/api/inicio', { baseURL: apiBase })
+  } catch {
+    // sin cifras: se conserva lo que hubiera
+  }
+}
 
 // Saludo según la hora del día
 const greeting = computed(() => {
@@ -71,6 +135,8 @@ onBeforeUnmount(() => narrowQuery?.removeEventListener('change', updateNarrow))
 const chat = computed(() => activeChat.value)
 const busy = computed(() => isBusy(chat.value))
 const hasMessages = computed(() => !!chat.value?.messages.length)
+// El chat más reciente con conversación, para retomarlo desde la portada
+const lastChat = computed(() => chats.value.find(c => c.messages.length && c.id !== activeId.value) ?? null)
 const busyIds = computed(() => chats.value.filter(c => isBusy(c)).map(c => c.id))
 const lastTableMsg = computed(() => [...(chat.value?.messages ?? [])].reverse().find(m => m.table))
 const activeForms = computed(() => {
@@ -98,6 +164,7 @@ watch(session, async (s) => {
     return
   }
   solicitudes.vigilar()
+  cargarInicio()
   // Al ingresar, recargar o volver a abrir la app se parte en la pantalla principal
   await load(s.rut)
   scrollToBottom(false)
@@ -169,12 +236,27 @@ watch(activeId, () => (awayFromBottom.value = false))
 
 function startNewChat() {
   newChat()
+  cargarInicio()
   nextTick(() => input.value?.focus())
 }
 
 function goToHome() {
   goHome()
+  cargarInicio()
   nextTick(() => input.value?.focus())
+}
+
+// Una pregunta de la portada (cifra o tarjeta): parte sin filtros de preguntas anteriores
+function askFromHome(question: string) {
+  const c = chat.value
+  if (c && !busy.value) ask(c, question, true)
+}
+
+function useTool(tool: 'dates' | 'compare') {
+  const c = chat.value
+  if (!c || busy.value) return
+  if (tool === 'dates') openDateForm(c)
+  else openCompareForm(c)
 }
 
 async function scrollToBottom(smooth = true) {
@@ -563,10 +645,11 @@ watch(() => chat.value?.compareForm, (form) => {
             <img :class="{ visible: theme === 'dark' }" src="/logo-dark.png" alt="">
             <img :class="{ visible: theme === 'light' }" src="/logo-light.png" alt="">
           </div>
-          <p class="greeting">{{ greeting }}, {{ userName }}</p>
-          <h1 class="hello">¿Qué quieres saber de la fruta?</h1>
-          <p class="topics">Recepción, proceso, packing, existencia y envases</p>
+          <p class="greeting">{{ greeting }}<template v-if="firstName">, {{ firstName }}</template></p>
+          <h1 class="hello">{{ inicio.cifras.length ? 'Así va la fruta hoy' : '¿Qué quieres saber de la fruta?' }}</h1>
         </div>
+
+        <HomeStats v-if="!hasMessages && inicio.cifras.length" :cifras="inicio.cifras" :disabled="busy" @ask="askFromHome" />
 
         <DateRangeForm
           v-if="chat.dateForm"
@@ -614,12 +697,12 @@ watch(() => chat.value?.compareForm, (form) => {
           v-model="chat.draft"
           v-model:attachments="chat.attachments"
           :disabled="busy"
-          :placeholder="isNarrow ? 'Escribe tu pregunta...' : 'Pregunta por kilos, plantas, productores, fechas...'"
+          :placeholder="isNarrow ? 'Escribe tu pregunta' : 'Por ejemplo: kilos de cerezas esta semana'"
           @submit="send"
         >
           <template #start>
             <button
-              v-if="isNarrow"
+              v-if="isNarrow && hasMessages"
               type="button"
               class="tags-toggle"
               :class="{ active: tagsOpen }"
@@ -640,17 +723,19 @@ watch(() => chat.value?.compareForm, (form) => {
           </template>
         </ChatInput>
 
-        <Transition name="tags">
-          <TagBar
-            v-if="!hasMessages && showTags"
-            :tags="tags"
-            :busy="busy"
-            :active="activeForms"
-            :can-export="!!lastTableMsg"
-            :exporting="!!exportingId"
-            @use="useTag"
-          />
-        </Transition>
+        <!-- Portada: temas con preguntas listas, y debajo cómo retomar lo último -->
+        <template v-if="!hasMessages">
+          <HomeTopics :topics="topics" :narrow="isNarrow" :disabled="busy" @ask="askFromHome" @tool="useTool" />
+          <div v-if="lastChat || (inicio.cifras.length && inicio.actualizado)" class="home-foot">
+            <button v-if="lastChat" type="button" class="resume" :title="'Volver a: ' + lastChat.title" @click="selectChat(lastChat.id)">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" />
+              </svg>
+              <span>Continuar: {{ lastChat.title }}</span>
+            </button>
+            <span v-if="inicio.cifras.length && inicio.actualizado" class="updated">Cifras de las {{ inicio.actualizado }}</span>
+          </div>
+        </template>
       </div>
     </main>
 
@@ -883,10 +968,46 @@ html, body {
   color: var(--muted);
 }
 
-.topics {
-  margin: 6px 0 0;
-  font-size: 13px;
-  color: var(--muted-2);
+/* Pie de la portada: retomar el último chat y de cuándo son las cifras */
+.home-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 24px;
+  font-size: 12px;
+  color: var(--muted);
+}
+
+.home-foot .updated {
+  flex-shrink: 0;
+  margin-left: auto;
+}
+
+.resume {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  padding: 4px 8px;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  color: var(--text-3);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.resume span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.resume:hover {
+  color: var(--text);
+  border-color: var(--border-strong);
 }
 
 @keyframes intro-in {
@@ -1269,9 +1390,22 @@ html, body {
   padding-right: 60px;
 }
 
-/* En un chat nuevo, los tags quedan bajo el input con un poco más de aire */
+/* Portada: saludo, cifras, input y temas, con un poco más de aire entre ellos */
 .screen:not(.has-messages) .composer {
-  gap: 16px;
+  gap: 14px;
+}
+
+/* En pantallas bajas o en el celular la portada puede no caber: se desplaza ella, no la página */
+.screen:not(.has-messages) {
+  justify-content: flex-start;
+  overflow-y: auto;
+  padding-top: 24px;
+  padding-bottom: 24px;
+}
+
+/* Si cabe, queda centrada; si no, parte desde arriba y se puede bajar */
+.screen:not(.has-messages) .composer {
+  margin-block: auto;
 }
 
 @media (max-width: 768px) {
