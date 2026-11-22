@@ -736,7 +736,7 @@ watch(() => chat.value?.compareForm, (form) => {
               </svg>
               <span>Continuar: {{ lastChat.title }}</span>
             </button>
-            <span v-if="inicio.cifras.length && inicio.actualizado" class="updated">Cifras de las {{ inicio.actualizado }}</span>
+            <span v-if="inicio.cifras.length && inicio.actualizado" class="updated">Cifras del {{ inicio.actualizado }}</span>
           </div>
         </template>
       </div>

@@ -88,7 +88,7 @@ def _calcular() -> dict:
     agregar("temporada", de_temporada)
     agregar("existencia", existencia)
     agregar("avance", avance)
-    return {"cifras": cifras, "actualizado": time.strftime("%H:%M")}
+    return {"cifras": cifras, "actualizado": time.strftime("%d-%m-%Y %H:%M")}
 
 
 def _renovar() -> None:
