@@ -13,6 +13,7 @@ Regla del charter para preguntas maliciosas: se admiten N; a la N-ésima el usua
 30 minutos; si reincide, 1 hora; si vuelve a reincidir, hasta que un administrador lo desbloquee.
 """
 
+import json
 import logging
 import os
 import re
@@ -460,6 +461,120 @@ def registro(dias: int = 14, con_admins: bool = False) -> tuple[list, list]:
                       for f in filas if limpio(f[1]) not in admins]
 
 
+# ---------- todo a Excel ----------
+
+def libro(dias: int = 30, con_admins: bool = False) -> list[dict]:
+    """Todos los datos de administración del período, hoja por hoja, para un solo archivo Excel."""
+    from app import revision  # aquí y no arriba: revision usa este módulo
+
+    dias = min(max(int(dias), 1), 90)
+    desde = _desde(dias)
+    u = uso(dias, con_admins)
+    cuenta = revision.casos(dias, "pendientes", con_admins)["cuenta"]
+    admins = set() if con_admins else _lista_env("ADMIN_RUTS")
+
+    def seg(ms):
+        return round(ms / 1000, 1) if isinstance(ms, int) else None
+
+    with historial._lock:
+        db = _db()
+        nombres = _nombres(db)
+        valoraciones = db.execute("SELECT fecha, rut, valor, pregunta, titulo, texto FROM valoraciones WHERE fecha >= ? "
+                                  "ORDER BY fecha DESC", (desde,)).fetchall()
+        faltas = db.execute("SELECT fecha, rut, motivo, pregunta, perdonada FROM faltas WHERE fecha >= ? ORDER BY n DESC",
+                            (desde,)).fetchall()
+        feedback, mensajes = [], []
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'solicitudes'").fetchone():
+            feedback = db.execute("SELECT n, creada, actualizada, rut, nombre, tipo, estado, referencia FROM solicitudes "
+                                  "WHERE creada >= ? OR estado <> 'cerrada' ORDER BY n DESC", (desde,)).fetchall()
+            numeros = {f[0] for f in feedback}
+            mensajes = [m for m in db.execute("SELECT solicitud, fecha, lado, nombre, texto FROM solicitud_mensajes ORDER BY id")
+                        if m[0] in numeros]
+        acciones = db.execute("SELECT fecha, rut, nombre, accion, detalle FROM auditoria WHERE fecha >= ? ORDER BY n DESC",
+                              (desde,)).fetchall()
+
+    def quien(rut):
+        return nombres.get(limpio(rut), "")
+
+    def fuera(rut):
+        return limpio(rut) in admins
+
+    try:
+        from app import solicitudes as _solicitudes
+        tipos_feedback = _solicitudes.TIPOS
+    except Exception:
+        tipos_feedback = {}
+
+    def referencia(texto):
+        try:
+            ref = json.loads(texto) if texto else {}
+        except ValueError:
+            return ""
+        return " · ".join(str(ref[k]) for k in ("pregunta", "titulo") if ref.get(k))
+
+    resumen = [
+        ["Período", f"Últimos {dias} días"],
+        ["Incluye a los administradores", "Sí" if con_admins else "No"],
+        ["Consultas", u["consultas"]],
+        ["  de ellas, con botones de consulta rápida", u["rapidas"]],
+        ["Usuarios activos", u["usuarios_activos"]],
+        ["Cifras en pantalla, mediana (s)", seg(u["cifras_mediana_ms"])],
+        ["Cifras en pantalla bajo 5 s (%)", u["cifras_bajo_5s"]],
+        ["  preguntas con ese tiempo medido", u["cifras_medidas"]],
+        ["Respuesta completa, mediana (s)", seg(u["mediana_ms"])],
+        ["Respuesta completa bajo 5 s (%)", u["bajo_5s"]],
+        ["Respuesta completa bajo 20 s (%)", u["bajo_20s"]],
+        ["Respuestas valoradas «me sirvió»", u["valoraciones"]["sirvio"]],
+        ["Respuestas valoradas «no me sirvió»", u["valoraciones"]["no_sirvio"]],
+        ["Preguntas sin respuesta", len(u["sin_respuesta"])],
+        ["Descargas", u["descargas_total"]],
+        ["Feedback por atender", u["solicitudes"]["abiertas"]],
+        ["Feedback respondido", u["solicitudes"]["respondidas"]],
+        ["Feedback cerrado", u["solicitudes"]["cerradas"]],
+        ["Casos por revisar", cuenta["pendientes"]],
+        ["Casos revisados", cuenta["revisadas"]],
+        ["  de ellos, mal entendidos", cuenta["mal"]],
+        *[[f"Respondió el motor «{m}»", n] for m, n in sorted(u["motores"].items())],
+    ]
+    columnas_registro, filas_registro = registro(dias, con_admins)
+    columnas_revision, filas_revision = revision.hoja(dias, con_admins)
+    emitido = f"Emitido el {time.strftime('%d-%m-%Y %H:%M')} · últimos {dias} días"
+    hojas = [
+        {"nombre": "Resumen", "titulo": "Administración del chat de fruta", "columnas": ["Indicador", "Valor"], "filas": resumen},
+        {"nombre": "Consultas", "titulo": "Registro de consultas y descargas", "columnas": columnas_registro, "filas": filas_registro},
+        {"nombre": "Por día", "titulo": "Consultas por día", "columnas": ["Día", "Consultas"],
+         "filas": [[d["dia"], d["consultas"]] for d in u["por_dia"]]},
+        {"nombre": "Por usuario", "titulo": "Uso por usuario", "columnas": ["RUT", "Usuario", "Consultas", "Descargas", "Última"],
+         "filas": [[x["rut"], x["nombre"], x["consultas"], x["descargas"], x["ultima"]] for x in u["por_usuario"]]},
+        {"nombre": "Revisión", "titulo": "Casos revisados", "columnas": columnas_revision, "filas": filas_revision},
+        {"nombre": "Valoraciones", "titulo": "Valoración de las respuestas",
+         "columnas": ["Fecha", "RUT", "Usuario", "Valoración", "Pregunta", "Respuesta", "Texto"],
+         "filas": [[v[0], v[1], quien(v[1]), "Me sirvió" if v[2] > 0 else "No me sirvió", v[3], v[4], v[5]]
+                   for v in valoraciones if not fuera(v[1])]},
+        {"nombre": "Feedback", "titulo": "Feedback de los usuarios (del período, y todo lo que sigue sin cerrar)",
+         "columnas": ["N°", "Creado", "Actualizado", "RUT", "Usuario", "Tipo", "Estado", "Sobre"],
+         "filas": [[f[0], f[1], f[2], f[3], f[4] or quien(f[3]), tipos_feedback.get(f[5], f[5]), f[6], referencia(f[7])]
+                   for f in feedback]},
+        {"nombre": "Feedback mensajes", "titulo": "Mensajes de cada feedback",
+         "columnas": ["N° feedback", "Fecha", "Escribió", "Nombre", "Texto"],
+         "filas": [[m[0], m[1], "Tuniche" if m[2] == "tuniche" else "Usuario", m[3] or "", m[4]] for m in mensajes]},
+        {"nombre": "Preguntas maliciosas", "titulo": "Preguntas no permitidas",
+         "columnas": ["Fecha", "RUT", "Usuario", "Motivo", "Pregunta", "Sigue contando"],
+         "filas": [[f[0], f[1], quien(f[1]), f[2], f[3], "No" if f[4] else "Sí"] for f in faltas]},
+        {"nombre": "Bloqueos", "titulo": "Usuarios bloqueados",
+         "columnas": ["RUT", "Usuario", "Nivel", "Desde", "Hasta", "Vigente", "Motivo", "Última pregunta"],
+         "filas": [[b["rut"], b["nombre"], b["nivel"], b["desde"], b["hasta"] or "Hasta desbloqueo", "Sí" if b["vigente"] else "No",
+                    b["motivo"], b["ultima_pregunta"]] for b in bloqueos()]},
+        {"nombre": "Responsables", "titulo": "Responsables de feedback", "columnas": ["RUT", "Nombre", "Agregado", "Por"],
+         "filas": [[r["rut"], r["nombre"], r["agregado"], r["por"]] for r in responsables()]},
+        {"nombre": "Registro de acciones", "titulo": "Acciones de los administradores",
+         "columnas": ["Fecha", "RUT", "Administrador", "Acción", "Detalle"], "filas": [list(a) for a in acciones]},
+    ]
+    for h in hojas:
+        h["info"] = [emitido]
+    return hojas
+
+
 # ---------- retención ----------
 
 def purgar(dias: int) -> dict:
@@ -483,4 +598,7 @@ def purgar(dias: int) -> dict:
                 db.execute("DELETE FROM solicitudes WHERE n = ?", (n,))
             borradas["solicitudes"] = len(viejas)
         db.commit()
+    # La revisión de una consulta se va con ella
+    from app import revision
+    borradas["revisiones"] = revision.limpiar()
     return borradas

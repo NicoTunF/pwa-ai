@@ -254,6 +254,65 @@ columnas, filas = admin.registro(14)
 check("registro: el Excel trae las columnas de revisión", (columnas[9:12], [x for x in filas if x[9] == CHAT[:8]][-1][10]),
       (["Chat", "Cómo llegó", "Detenida"], "Editó la pregunta"))
 
+# ---------- revisión de casos ----------
+from app import revision  # noqa: E402
+
+CHAT2 = "chat-0002-cccc"
+
+
+def pregunta_en(chat_id, ref, texto, origen="escrita"):
+    main.chat(main.ChatRequest(message=texto, context={}, chat=chat_id, ref=ref, origen=origen), rosa)
+    with historial._lock:
+        return historial._db().execute("SELECT n FROM consultas WHERE ref = ?", (ref,)).fetchone()[0]
+
+
+n1 = pregunta_en(CHAT2, "ref-00011-aaaa", "kilos de santa rosa")
+n2 = pregunta_en(CHAT2, "ref-00012-aaaa", "kilos del grupo santa rosa", "edicion")
+n3 = pregunta_en(CHAT2, "ref-00013-aaaa", "kilos por variedad")
+main.chat_detenida(main.Detenida(ref="ref-00013-aaaa"), rosa)
+r = main.admin_casos(14, "pendientes", False, jefe)
+por_n = {c["n"]: c for c in r["casos"]}
+check("revisión: la pregunta que después se reformuló es dudosa", por_n[n1]["motivos"], ["Después reformuló la pregunta"])
+check("revisión: la detenida también; la reformulación en sí, no", (por_n[n3]["motivos"], n2 in por_n), (["El usuario la detuvo"], False))
+check("revisión: trae el hilo del chat", [(h["pregunta"], h["actual"]) for h in por_n[n1]["hilo"]],
+      [("kilos de santa rosa", True), ("kilos del grupo santa rosa", False), ("kilos por variedad", False)])
+check("revisión: las preguntas del administrador quedan fuera salvo que se pidan",
+      (all(c["rut"] != jefe["rut"] for c in main.admin_casos(14, "todas", False, jefe)["casos"]),
+       any(admin.limpio(c["rut"]) == admin.limpio(jefe["rut"]) for c in main.admin_casos(14, "todas", True, jefe)["casos"])), (True, True))
+pendientes = r["cuenta"]["pendientes"]
+check("revisión: veredicto inválido o consulta inexistente",
+      (codigo(main.admin_revisar, n1, main.Revision(veredicto="regular"), jefe), codigo(main.admin_revisar, 999999, main.Revision(veredicto="bien"), jefe)),
+      (422, 404))
+main.admin_revisar(n1, main.Revision(veredicto="mal", nota="Santa Rosa es el grupo productor"), jefe)
+main.admin_revisar(n3, main.Revision(veredicto="bien"), jefe)
+r = main.admin_casos(14, "mal", False, jefe)
+check("revisión: queda el veredicto, la nota y quién revisó",
+      [(c["n"], c["revision"]["veredicto"], c["revision"]["nota"], c["revision"]["por"]) for c in r["casos"]],
+      [(n1, "mal", "Santa Rosa es el grupo productor", "Jefe Admin")])
+check("revisión: los revisados salen de pendientes", (r["cuenta"]["pendientes"], r["cuenta"]["revisadas"], r["cuenta"]["mal"]), (pendientes - 2, 2, 1))
+main.admin_revisar(n3, main.Revision(veredicto=""), jefe)
+check("revisión: se puede quitar", main.admin_casos(14, "revisadas", False, jefe)["cuenta"]["revisadas"], 1)
+
+# ---------- todo a Excel ----------
+from io import BytesIO  # noqa: E402
+
+from openpyxl import load_workbook  # noqa: E402
+
+libro = load_workbook(BytesIO(main.admin_export(30, False, jefe).body))
+check("exportar todo: una hoja por tema", libro.sheetnames,
+      ["Resumen", "Consultas", "Por día", "Por usuario", "Revisión", "Valoraciones", "Feedback", "Feedback mensajes",
+       "Preguntas maliciosas", "Bloqueos", "Responsables", "Registro de acciones"])
+hoja = libro["Revisión"]
+check("exportar todo: la revisión con su nota", [c.value for c in hoja[5]][5:7], ["Mal entendida", "Santa Rosa es el grupo productor"])
+check("exportar todo: el resumen trae los indicadores", [f[0].value for f in libro["Resumen"].iter_rows(min_row=5, max_row=7)],
+      ["Período", "Incluye a los administradores", "Consultas"])
+check("exportar todo: queda anotado en el registro de acciones", main.admin_auditoria(jefe)["acciones"][0]["accion"],
+      "Descargó todos los datos de administración")
+with historial._lock:
+    historial._db().execute("DELETE FROM consultas WHERE n = ?", (n1,))
+    historial._db().commit()
+check("retención: la revisión se va con su consulta", (revision.limpiar(), main.admin_casos(14, "mal", False, jefe)["cuenta"]["mal"]), (1, 0))
+
 # ---------- cifras de la portada ----------
 from app import inicio  # noqa: E402
 

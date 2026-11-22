@@ -19,10 +19,11 @@ from app import historial
 from app import ia
 from app import inicio
 from app import recepcion as rf
+from app import revision
 from app import solicitudes
 from app import telegram_bot
 from app.db import get_connection, is_db_configured
-from app.export import build_xlsx, build_xlsx_large
+from app.export import build_xlsx, build_xlsx_large, build_xlsx_libro
 from app.pdf import build_pdf
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s:     %(name)s - %(message)s")
@@ -498,6 +499,38 @@ def admin_uso_export(dias: int = Query(14, ge=1, le=90), admins: bool = Query(Fa
     content = build_xlsx(f"Registro de uso, últimos {dias} días", columnas, filas, [],
                          [f"Exportado el {time.strftime('%d-%m-%Y %H:%M')}"])
     return _xlsx_response(content, "registro-uso.xlsx")
+
+
+@app.get("/api/admin/export")
+def admin_export(dias: int = Query(30, ge=1, le=90), admins: bool = Query(False), usuario: dict = Depends(_exigir_admin)):
+    """Todos los datos de administración del período en un solo Excel, una hoja por tema."""
+    hojas = admin.libro(dias, con_admins=admins)
+    admin.auditar(usuario, "Descargó todos los datos de administración", f"últimos {dias} días, {len(hojas)} hojas")
+    return _xlsx_response(build_xlsx_libro(hojas), "administracion-chat-fruta.xlsx")
+
+
+class Revision(BaseModel):
+    veredicto: str = ""
+    nota: str = ""
+
+
+@app.get("/api/admin/casos")
+def admin_casos(dias: int = Query(14, ge=1, le=90), filtro: str = Query("pendientes"), admins: bool = Query(False),
+                _admin: dict = Depends(_exigir_admin)):
+    """Las preguntas para revisar: cómo las entendió el modelo, qué se respondió y por qué son dudosas."""
+    return revision.casos(dias, filtro, con_admins=admins)
+
+
+@app.post("/api/admin/casos/{n}/revision")
+def admin_revisar(n: int, body: Revision, usuario: dict = Depends(_exigir_admin)):
+    """Deja el veredicto de una pregunta («bien» o «mal» entendida) y la nota; vacío la quita."""
+    try:
+        revision.revisar(usuario, n, body.veredicto, body.nota)
+    except ValueError as err:
+        raise HTTPException(status_code=422, detail=str(err))
+    except LookupError as err:
+        raise HTTPException(status_code=404, detail=str(err))
+    return {"ok": True}
 
 
 @app.get("/api/admin/auditoria")

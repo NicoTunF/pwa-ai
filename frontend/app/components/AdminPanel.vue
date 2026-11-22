@@ -42,7 +42,7 @@ const api = $fetch.create({
   }
 })
 
-const vista = ref<'uso' | 'responsables' | 'bloqueos' | 'registro'>('uso')
+const vista = ref<'uso' | 'revision' | 'responsables' | 'bloqueos' | 'registro'>('uso')
 const dias = ref(14)
 // Las pruebas de los administradores quedan fuera del uso, salvo que se pidan
 const conAdmins = ref(false)
@@ -65,7 +65,9 @@ async function cargar() {
   cargando.value = true
   error.value = ''
   try {
-    if (vista.value === 'uso') {
+    if (vista.value === 'revision') {
+      // la pestaña de revisión carga lo suyo (AdminCasos)
+    } else if (vista.value === 'uso') {
       uso.value = await api<Uso>('/api/admin/uso', { query: { dias: dias.value, admins: conAdmins.value } })
     } else if (vista.value === 'responsables') {
       responsables.value = (await api<{ responsables: Responsable[] }>('/api/admin/responsables')).responsables
@@ -89,6 +91,27 @@ watch(() => props.open, (abierto) => {
 watch([vista, dias, conAdmins], () => {
   if (props.open) cargar()
 })
+
+// Todo lo de administración (uso, consultas, revisión, valoraciones, feedback, bloqueos, responsables y
+// registro de acciones) en un solo Excel, una hoja por tema
+const exportando = ref(false)
+async function exportarTodo() {
+  exportando.value = true
+  error.value = ''
+  try {
+    const blob = await api<Blob>('/api/admin/export', { query: { dias: dias.value, admins: conAdmins.value }, responseType: 'blob' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `administracion-chat-fruta-${new Date().toISOString().slice(0, 10)}.xlsx`
+    a.click()
+    URL.revokeObjectURL(url)
+  } catch (err: any) {
+    error.value = detalle(err, 'No pude generar el Excel.')
+  } finally {
+    exportando.value = false
+  }
+}
 
 // El registro del período (consultas y descargas, fila por fila) en Excel
 async function descargarRegistro() {
@@ -175,6 +198,15 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
       <section class="panel" role="dialog" aria-modal="true" aria-label="Administración">
         <header class="head">
           <h2>Administración</h2>
+          <button
+            type="button"
+            class="ghost exportar"
+            :disabled="exportando"
+            :title="`Uso, consultas, revisión, valoraciones, feedback, bloqueos, responsables y registro de acciones de los últimos ${dias} días`"
+            @click="exportarTodo"
+          >
+            {{ exportando ? 'Preparando…' : 'Exportar todo a Excel' }}
+          </button>
           <button type="button" class="icon" title="Cerrar" aria-label="Cerrar" @click="emit('close')">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
               <path d="M6 6l12 12M18 6L6 18" />
@@ -184,6 +216,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
         <nav class="tabs">
           <button type="button" :class="{ active: vista === 'uso' }" @click="vista = 'uso'">Uso</button>
+          <button type="button" :class="{ active: vista === 'revision' }" @click="vista = 'revision'">Revisión</button>
           <button type="button" :class="{ active: vista === 'responsables' }" @click="vista = 'responsables'">Responsables</button>
           <button type="button" :class="{ active: vista === 'bloqueos' }" @click="vista = 'bloqueos'">Bloqueos</button>
           <button type="button" :class="{ active: vista === 'registro' }" @click="vista = 'registro'">Registro</button>
@@ -292,6 +325,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             </template>
           </template>
 
+          <!-- Revisión de casos -->
+          <AdminCasos v-else-if="vista === 'revision'" :active="open && vista === 'revision'" />
+
           <!-- Responsables de solicitudes -->
           <template v-else-if="vista === 'responsables'">
             <p class="hint">
@@ -386,6 +422,11 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   padding: 16px 18px 10px;
 }
 
+.head .exportar {
+  margin-left: auto;
+  margin-right: 8px;
+}
+
 .head h2 {
   margin: 0;
   font-size: 17px;
@@ -395,6 +436,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 .tabs {
   display: flex;
+  flex-wrap: wrap;
   gap: 6px;
   padding: 0 18px 12px;
   border-bottom: 1px solid var(--border);

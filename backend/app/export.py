@@ -12,10 +12,31 @@ HEADER_FONT = Font(bold=True, color="FFFFFF")
 
 def build_xlsx(title: str, columns: list[str], rows: list[list], measures: list[str] | None = None,
                info: list[str] | None = None, sheet: str = "Datos") -> bytes:
-    measures = set(measures or [])
     wb = Workbook()
     ws = wb.active
     ws.title = sheet[:31]
+    _llenar(ws, title, columns, rows, measures, info)
+    buf = BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def build_xlsx_libro(hojas: list[dict]) -> bytes:
+    """Un libro con varias hojas. Cada hoja: {"nombre", "titulo", "columnas", "filas", "info"?, "medidas"?}."""
+    wb = Workbook()
+    wb.remove(wb.active)
+    for h in hojas:
+        ws = wb.create_sheet(str(h["nombre"])[:31])
+        _llenar(ws, h.get("titulo") or h["nombre"], h["columnas"], h["filas"], h.get("medidas"), h.get("info"))
+    buf = BytesIO()
+    wb.save(buf)
+    return buf.getvalue()
+
+
+def _llenar(ws, title: str, columns: list[str], rows: list[list], measures: list[str] | None = None,
+            info: list[str] | None = None) -> None:
+    """Escribe en la hoja el título, las notas y la tabla, con su formato."""
+    measures = set(measures or [])
 
     # Cabecera: título y filtros, luego una fila en blanco y la tabla
     ws.append([title])
@@ -53,10 +74,6 @@ def build_xlsx(title: str, columns: list[str], rows: list[list], measures: list[
     ws.freeze_panes = ws.cell(header_row + 1, 1)
     if rows:
         ws.auto_filter.ref = f"A{header_row}:{get_column_letter(len(columns))}{last}"
-
-    buf = BytesIO()
-    wb.save(buf)
-    return buf.getvalue()
 
 
 def build_xlsx_large(title: str, columns: list[str], rows, sheet: str = "Datos") -> bytes:

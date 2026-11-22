@@ -242,15 +242,18 @@ Los administradores de la app se definen por RUT, separados por coma, en `~/pwa-
 ssh serveria "echo 'ADMIN_RUTS=11111111-1' >> ~/pwa-ai/.env && cd ~/pwa-ai && docker compose -f docker-compose.prod.yml up -d backend"
 ```
 
-Un administrador ve "Administración" en la barra lateral, con cuatro pestañas (`AdminPanel.vue`, rutas `/api/admin/…`, lógica en `backend/app/admin.py`):
+Un administrador ve "Administración" en la barra lateral, con cinco pestañas (`AdminPanel.vue`, rutas `/api/admin/…`, lógica en `backend/app/admin.py`):
 
 - **Uso.** Consultas (preguntas del chat y botones de consulta rápida), usuarios activos, tiempos, consultas por día y por usuario, preguntas que el chat no pudo responder, descargas (quién se llevó qué, en Excel o PDF), respuestas valoradas como "no me sirvió" y preguntas maliciosas, para los últimos 7 a 90 días. Lo que hacen los administradores queda fuera, salvo que se marque la casilla: sus pruebas no son uso real. "Descargar Excel" entrega el registro del período fila por fila.
   - *Cifras en pantalla* es lo que demoran en aparecer las cifras y la tabla: esa es la meta de 5 segundos del charter. *Respuesta completa* incluye además la redacción del modelo. Las cifras se miden desde esta versión (columna `ms_datos` de `consultas`); las filas anteriores solo tienen la demora completa.
+- **Revisión.** Cada pregunta con lo que entendió el modelo (intención, filtros, desglose), los filtros que traía el chat, lo que se respondió y el hilo de la conversación. "Por revisar" muestra las dudosas: las que el usuario detuvo, reformuló, pidió regenerar o valoró mal, las que el chat no supo responder, las que dieron error y las que hubo que corregirle al modelo. El administrador marca cada una como bien o mal entendida y, si estuvo mal, anota cómo debió entenderse (tabla `revisiones`, lógica en `backend/app/revision.py`). Las mal entendidas son la lista de trabajo para ajustar instrucciones, reglas y sinónimos y para sumar casos al set de evaluación. La revisión se borra junto con su consulta cuando actúa la retención.
 - **Responsables.** Quiénes atienden las solicitudes de los usuarios. Los administradores ya las atienden; aquí se suman otras personas por RUT, sin tocar el servidor. (`SOLICITUDES_RESPONSABLES` sigue valiendo, pero ya no hace falta.)
 - **Bloqueos.** Los usuarios bloqueados y el botón para desbloquearlos.
 - **Registro.** Lo que hizo cada administrador desde el panel: responsables agregados o quitados, desbloqueos y descargas del registro de uso (tabla `auditoria`). No se edita ni se borra desde la app, y la retención no lo toca.
 
 Al agregar un responsable se comprueba el dígito verificador del RUT.
+
+"Exportar todo a Excel", arriba del panel, entrega un solo archivo con una hoja por tema: resumen de indicadores, consultas, uso por día y por usuario, revisión, valoraciones, feedback y sus mensajes, preguntas maliciosas, bloqueos, responsables y registro de acciones (`admin.libro`, ruta `/api/admin/export`). Usa el período y la casilla de administradores de la pestaña Uso, y la descarga queda en el registro de acciones. El archivo tiene datos personales: hay que tratarlo con el mismo cuidado que el servidor.
 
 ### Preguntas maliciosas (regla del charter)
 
