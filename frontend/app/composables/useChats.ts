@@ -128,6 +128,10 @@ const activeId = ref<string | null>(null)
 const sidebarOpen = ref(true)
 const ready = ref(false)
 
+// Cómo llegó una pregunta: escrita, desde un botón o sugerencia, un formulario, o corrigiendo la anterior
+export type Origen = 'escrita' | 'sugerida' | 'formulario' | 'edicion' | 'regenerar'
+interface ChatBody { message: string, context: Record<string, unknown>, chat: string, ref: string, origen: Origen }
+
 function uid() {
   return globalThis.crypto?.randomUUID?.() ?? `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
 }
@@ -388,7 +392,7 @@ export function useChats() {
 
   // Pide la respuesta por partes y la va mostrando en `reply`: primero el estado, después las cifras
   // y la tabla, y el texto a medida que se escribe. Devuelve la respuesta definitiva.
-  async function streamChat(body: { message: string, context: Record<string, unknown> }, reply: ChatMessage, advance: Advance, signal: AbortSignal) {
+  async function streamChat(body: ChatBody, reply: ChatMessage, advance: Advance, signal: AbortSignal) {
     let received = 0
     try {
       const res = await fetch(`${apiBase}/api/chat/stream`, {
@@ -450,6 +454,8 @@ export function useChats() {
 
   // Una consulta en curso por chat: con esto se puede detener
   const running = new Map<string, AbortController>()
+  // El identificador de la pregunta en curso de cada chat, para avisar al servidor si se detiene
+  const refs = new Map<string, string>()
 
   // Detiene la consulta en curso del chat. Lo que ya había llegado (cifras, tabla, parte del texto) se conserva
   function stop(chat: Chat | null) {
@@ -493,6 +499,9 @@ export function useChats() {
       if (controller.signal.aborted) {
         // Detenida por el usuario: no es un error. Queda lo que alcanzó a llegar; los filtros del chat no cambian
         reply.stopped = true
+        // Se anota en el registro de uso: es una señal de que la respuesta no iba bien o demoraba
+        const ref = refs.get(chat.id)
+        if (ref) api('/api/chat/detenida', { baseURL: apiBase, method: 'POST', body: { ref } }).catch(() => {})
         if (!reply.answer && !reply.table && !reply.text) reply.text = 'Detuviste esta consulta.'
       } else {
         reply.answer = undefined
@@ -503,7 +512,10 @@ export function useChats() {
         reply.error = true
       }
     } finally {
-      if (running.get(chat.id) === controller) running.delete(chat.id)
+      if (running.get(chat.id) === controller) {
+        running.delete(chat.id)
+        refs.delete(chat.id)
+      }
       reply.loading = false
       delete reply.status
       chat.updatedAt = Date.now()
@@ -511,12 +523,16 @@ export function useChats() {
   }
 
   // Pregunta escrita o preset de texto. `fresh` ignora los filtros previos del chat.
-  function ask(chat: Chat, question: string, fresh = false, attachments: Attachment[] = []) {
+  // `origen` dice cómo llegó la pregunta (queda en el registro de uso).
+  function ask(chat: Chat, question: string, fresh = false, attachments: Attachment[] = [], origen: Origen = 'escrita') {
     const context = fresh ? {} : chat.context
+    const ref = uid()
+    refs.set(chat.id, ref)
     // Se guarda cómo estaba el chat antes de preguntar, para poder editar o regenerar
     chat.lastTurn = question ? { question, context: JSON.parse(JSON.stringify(context)) } : null
     chat.editing = false
-    return request(chat, question, (reply, advance, signal) => streamChat({ message: question, context }, reply, advance, signal), attachments)
+    return request(chat, question, (reply, advance, signal) =>
+      streamChat({ message: question, context, chat: chat.id, ref, origen }, reply, advance, signal), attachments)
   }
 
   // ¿Se puede editar o regenerar? Solo la última pregunta, y si su respuesta ya terminó
@@ -551,14 +567,14 @@ export function useChats() {
     const turn = rewind(chat)
     if (!turn) return
     chat.context = turn.context
-    return ask(chat, turn.question)
+    return ask(chat, turn.question, false, [], 'regenerar')
   }
 
   // Envía la corrección de la última pregunta, que reemplaza a la anterior
   function resend(chat: Chat, question: string) {
     if (canRedo(chat)) rewind(chat)
     chat.editing = false
-    return ask(chat, question)
+    return ask(chat, question, false, [], 'edicion')
   }
 
   // Preset que llama directo a un endpoint (GET)

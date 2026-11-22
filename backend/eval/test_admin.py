@@ -215,6 +215,45 @@ check("sin retención no borra nada", admin.purgar(0), {})
 check("con retención borra solo lo antiguo", admin.purgar(365)["consultas"], 1)
 check("lo reciente sigue", admin.uso(14)["consultas"] > 10, True)
 
+# ---------- registro ampliado: para revisar cómo se entendió cada pregunta ----------
+CHAT, REF1, REF2 = "chat-0001-aaaa", "ref-00001-aaaa", "ref-00002-bbbb"
+
+
+def fila(ref):
+    with historial._lock:
+        cur = historial._db().execute("SELECT chat, origen, detenida, contexto, filtros, texto, version, senales, plan "
+                                      "FROM consultas WHERE ref = ?", (ref,))
+        return cur.fetchone()
+
+
+main.chat(main.ChatRequest(message="kilos por variedad de cerezas", context={"Especie": "CEREZAS", "_tabla": {"rows": [1]}},
+                           chat=CHAT, ref=REF1, origen="edicion"), rosa)
+f = fila(REF1)
+check("registro: chat, origen y versión del motor", (f[0], f[1], f[2], f[6] == main.VERSION and len(f[6])), (CHAT, "edicion", 0, 8))
+check("registro: filtros que traía el chat, sin la tabla", f[3], '{"Especie":"CEREZAS"}')
+check("registro: filtros y texto de la respuesta", ("CEREZAS" in (f[4] or ""), bool(f[5])), (True, True))
+main.chat_detenida(main.Detenida(ref=REF1), rosa)
+check("registro: detenida después de responder", fila(REF1)[2], 1)
+main.chat_detenida(main.Detenida(ref=REF2), rosa)   # el aviso llega antes de que termine la respuesta
+main.chat(main.ChatRequest(message="kilos por productor", context={}, chat=CHAT, ref=REF2, origen="inventado"), rosa)
+check("registro: detenida antes de responder, y un origen desconocido no se guarda", (fila(REF2)[2], fila(REF2)[1]), (1, None))
+main.chat_detenida(main.Detenida(ref=REF2), ana)
+main.chat_detenida(main.Detenida(ref="x"), rosa)
+check("registro: nadie marca la pregunta de otro", historial._detenidas, {(historial._rut(ana), REF2): historial._detenidas.get((historial._rut(ana), REF2))})
+historial._detenidas.clear()
+
+# la traza: el plan del modelo y lo que se le corrige quedan en el registro
+main.ia.trazar()
+main.ia.anotar("planes", {"intencion": "ranking", "agrupar_por": "variedad", "especie": "CEREZAS", "productor": "", "_ctx": 1})
+main.ia.anotar("filtros_descartados", {"Productor": "AGRICOLA X"})
+d = main._detalle(main.ChatRequest(message="x", context={}, chat=CHAT, ref=REF1), {"motor": "ia", "answer": {"filters": ["Especie: CEREZAS"], "lead": "hola"}})
+check("registro: plan del modelo sin campos vacíos ni internos", d["plan"], {"intencion": "ranking", "agrupar_por": "variedad", "especie": "CEREZAS"})
+check("registro: correcciones al modelo", (d["senales"], d["modelo"] != ""), ({"filtros_descartados": [{"Productor": "AGRICOLA X"}]}, True))
+main.ia.trazar()
+columnas, filas = admin.registro(14)
+check("registro: el Excel trae las columnas de revisión", (columnas[9:12], [x for x in filas if x[9] == CHAT[:8]][-1][10]),
+      (["Chat", "Cómo llegó", "Detenida"], "Editó la pregunta"))
+
 # ---------- cifras de la portada ----------
 from app import inicio  # noqa: E402
 

@@ -1,3 +1,4 @@
+import hashlib
 import json
 import logging
 import os
@@ -80,6 +81,51 @@ class ChatRequest(BaseModel):
     message: str
     # Filtros de la respuesta anterior del mismo chat (fechas, facilitie, especie...)
     context: dict | None = None
+    # Para el registro: a qué chat pertenece la pregunta, su identificador y cómo llegó
+    # ("escrita", "sugerida", "formulario", "edicion" o "regenerar")
+    chat: str = ""
+    ref: str = ""
+    origen: str = ""
+
+
+ORIGENES = ("escrita", "sugerida", "formulario", "edicion", "regenerar")
+
+
+def _huella() -> str:
+    """Huella del motor del chat: cambia cuando cambian sus reglas, instrucciones o dominios. Sirve para
+    comparar en el registro las respuestas de antes y después de un cambio."""
+    h = hashlib.sha1()
+    for modulo in (chat_engine, ia, dominios, rf):
+        try:
+            with open(modulo.__file__, "rb") as f:
+                h.update(f.read())
+        except OSError:
+            pass
+    return h.hexdigest()[:8]
+
+
+VERSION = _huella()
+
+
+def _detalle(body: ChatRequest, respuesta: dict | None) -> dict:
+    """Lo que se anota de una pregunta para poder revisarla después (ver historial.DETALLE)."""
+    traza = ia.traza()
+    planes = [{k: v for k, v in p.items() if not k.startswith("_") and v not in ("", None, [], {})}
+              for p in traza.get("planes", [])]
+    answer = (respuesta or {}).get("answer") or {}
+    return {
+        "chat": body.chat if historial.ID_RE.fullmatch(body.chat or "") else "",
+        "ref": body.ref if historial.ID_RE.fullmatch(body.ref or "") else "",
+        "origen": body.origen if body.origen in ORIGENES else "",
+        # Solo los filtros: la tabla y los turnos anteriores que viajan en el contexto no hacen falta aquí
+        "contexto": {k: v for k, v in (body.context or {}).items() if not k.startswith("_") and v},
+        "plan": planes[0] if len(planes) == 1 else planes,
+        "senales": {k: v for k, v in traza.items() if k != "planes"},
+        "filtros": answer.get("filters"),
+        "texto": answer.get("lead") or (respuesta or {}).get("text"),
+        "modelo": ia.modelo() if (respuesta or {}).get("motor") == "ia" else "",
+        "version": VERSION,
+    }
 
 
 @app.get("/api/health")
@@ -309,7 +355,8 @@ def _guardia(usuario: dict, body: ChatRequest) -> dict | None:
             return None
         texto = admin.anotar_falta(usuario, body.message, motivo)
     respuesta = {"text": texto, "context": body.context or {}, "motor": "bloqueo"}
-    historial.registrar(usuario, body.message, {"motor": "bloqueo", "answer": {"title": "Pregunta no permitida"}}, 0)
+    historial.registrar(usuario, body.message, {"motor": "bloqueo", "answer": {"title": "Pregunta no permitida"}}, 0,
+                        detalle={"chat": body.chat if historial.ID_RE.fullmatch(body.chat or "") else "", "version": VERSION})
     return respuesta
 
 
@@ -321,14 +368,28 @@ def chat(body: ChatRequest, usuario: dict = Depends(auth.exigir_sesion)):
     if frenada:
         return frenada
     inicio = time.monotonic()
+    ia.trazar()
     try:
         respuesta = chat_engine.answer(body.message, body.context)
     except Exception as err:
         historial.registrar(usuario, body.message, {"motor": "error", "answer": {"title": str(err)}},
-                            int((time.monotonic() - inicio) * 1000))
+                            int((time.monotonic() - inicio) * 1000), detalle=_detalle(body, None))
         raise _error_base(err)
-    historial.registrar(usuario, body.message, respuesta, int((time.monotonic() - inicio) * 1000))
+    historial.registrar(usuario, body.message, respuesta, int((time.monotonic() - inicio) * 1000),
+                        detalle=_detalle(body, respuesta))
     return respuesta
+
+
+class Detenida(BaseModel):
+    ref: str = ""
+
+
+@app.post("/api/chat/detenida")
+def chat_detenida(body: Detenida, usuario: dict = Depends(auth.exigir_sesion)):
+    """El usuario detuvo una pregunta en curso. Solo se anota: es una señal de que la respuesta no iba bien
+    o demoraba demasiado."""
+    historial.marcar_detenida(usuario, body.ref)
+    return {"ok": True}
 
 
 @app.post("/api/chat/stream")
@@ -359,15 +420,16 @@ def chat_stream(body: ChatRequest, usuario: dict = Depends(auth.exigir_sesion)):
             eventos.put(evento)
 
         ia.escuchar(emitir)
+        ia.trazar()
         try:
             respuesta = chat_engine.answer(body.message, body.context)
             historial.registrar(usuario, body.message, respuesta, int((time.monotonic() - inicio) * 1000),
-                                ms_datos=cifras[0] if cifras else None)
+                                ms_datos=cifras[0] if cifras else None, detalle=_detalle(body, respuesta))
             eventos.put({"tipo": "fin", "respuesta": respuesta})
         except Exception as err:
             logging.getLogger("chat").exception("Falló la respuesta en vivo")
             historial.registrar(usuario, body.message, {"motor": "error", "answer": {"title": str(err)}},
-                                int((time.monotonic() - inicio) * 1000))
+                                int((time.monotonic() - inicio) * 1000), detalle=_detalle(body, None))
             eventos.put({"tipo": "error", "detalle": "Error consultando la BD"})
         finally:
             ia.escuchar(None)

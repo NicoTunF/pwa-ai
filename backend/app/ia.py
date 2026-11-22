@@ -244,6 +244,29 @@ def _post(payload: dict) -> dict:
 
 _canal = threading.local()
 
+# ---------- traza de la pregunta en curso ----------
+#
+# Lo que pasó al responder: cómo entendió el modelo la pregunta (el plan) y qué hubo que corregirle
+# (un filtro que agregó por su cuenta, una redacción con cifras que no estaban en los datos). Queda
+# en el registro de consultas, para revisar después dónde falla y mejorar instrucciones y reglas.
+
+_traza = threading.local()
+
+
+def trazar() -> None:
+    """Empieza la traza de una pregunta en el hilo actual."""
+    _traza.datos = {}
+
+
+def anotar(clave: str, valor) -> None:
+    datos = getattr(_traza, "datos", None)
+    if datos is not None:
+        datos.setdefault(clave, []).append(valor)
+
+
+def traza() -> dict:
+    return getattr(_traza, "datos", None) or {}
+
 
 def escuchar(emitir_evento) -> None:
     """Deja (o quita, con None) el receptor de eventos del hilo actual."""
@@ -394,6 +417,7 @@ def interpretar(mensaje: str, contexto: dict, cats: dict, rango: dict) -> dict |
         log.warning("IA no disponible (%s): se responde con el motor por reglas", err)
         return None
     log.info("IA %s en %.1fs: %s", modelo(), time.monotonic() - inicio, json.dumps(plan, ensure_ascii=False))
+    anotar("planes", dict(plan))
     # La conversación con el modelo se guarda para el paso 2 (redactar): al continuar la misma
     # conversación, Ollama reutiliza lo ya procesado y no relee las instrucciones
     plan["_mensajes"] = [*mensajes, {"role": "assistant", "content": json.dumps(plan, ensure_ascii=False)}]

@@ -792,6 +792,7 @@ def _recordar(out: dict, message: str, context: dict, plan: dict | None = None) 
         elif texto:
             log.warning("Redacción descartada (cifras o afirmaciones que no están en los datos): %s",
                         texto.replace("\n", " "))
+            ia.anotar("redaccion_descartada", texto[:400])
     ctx["_ultimo"] = {"pregunta": message, "datos": datos}
     # Los últimos turnos con datos, para poder volver a una consulta anterior del mismo chat
     turno = {"pregunta": message[:200], "titulo": a.get("title", ""),
@@ -2388,6 +2389,7 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
         for col in [c for c in own if c in rf.CATALOG_COLUMNS and c != "NombreTemporada" and isinstance(own[c], str)]:
             if not _mencionado(own[col], t):
                 log.info("Filtro descartado (la pregunta no lo nombra): %s = %s", col, own[col])
+                ia.anotar("filtros_descartados", {col: own[col]})
                 own.pop(col)
     # Campos y desgloses que el modelo no conoce (envase, tipo de fruta, cuartel, grupo de variedad,
     # tipo de recepción): se leen del texto
@@ -2559,6 +2561,7 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
         if not cifras_ok(texto, datos) or _afirma_de_mas(texto, datos, t):
             log.warning("Conversación descartada (cifras o afirmaciones que no están en los datos): %s",
                         texto.replace("\n", " "))
+            ia.anotar("redaccion_descartada", texto[:400])
             texto = ("No puedo responder eso con seguridad usando solo los datos de la respuesta anterior. "
                      "Pídemelo como una consulta nueva, por ejemplo con otro desglose, otra fecha u otro filtro.")
         return {"text": texto, "context": context}

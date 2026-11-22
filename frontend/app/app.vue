@@ -249,7 +249,7 @@ function goToHome() {
 // Una pregunta de la portada (cifra o tarjeta): parte sin filtros de preguntas anteriores
 function askFromHome(question: string) {
   const c = chat.value
-  if (c && !busy.value) ask(c, question, true)
+  if (c && !busy.value) ask(c, question, true, [], 'sugerida')
 }
 
 function useTool(tool: 'dates' | 'compare') {
@@ -330,7 +330,7 @@ async function useTag(tag: Tag) {
   if (busy.value) return
   if (tag.kind === 'endpoint') return askEndpoint(c, tag.question, tag.endpoint)
   // Los presets parten sin los filtros de preguntas anteriores
-  if (tag.kind === 'chat') return ask(c, tag.question, true)
+  if (tag.kind === 'chat') return ask(c, tag.question, true, [], 'sugerida')
   if (tag.kind === 'dates') return openDateForm(c)
   if (tag.kind === 'compare') return openCompareForm(c)
 }
@@ -422,7 +422,7 @@ function submitDates() {
   if (!c?.dateForm) return
   const { desde, hasta } = c.dateForm
   c.dateForm = null
-  ask(c, `Kilos por planta entre ${toDisplay(desde)} y ${toDisplay(hasta)}`, true)
+  ask(c, `Kilos por planta entre ${toDisplay(desde)} y ${toDisplay(hasta)}`, true, [], 'formulario')
 }
 
 // ---------- formulario de comparación ----------
@@ -455,7 +455,7 @@ function submitCompare() {
   if (!c || !f) return
   const por = f.por ? ` por ${f.por === 'dia' ? 'día' : f.por === 'facility' ? 'planta' : f.por}` : ''
   c.compareForm = null
-  ask(c, `Comparar ${f.a.trim()} vs ${f.b.trim()}${por}`, true)
+  ask(c, `Comparar ${f.a.trim()} vs ${f.b.trim()}${por}`, true, [], 'formulario')
 }
 
 // Si un formulario quedó abierto en un chat guardado, carga lo que necesita
@@ -525,7 +525,7 @@ watch(() => chat.value?.compareForm, (form) => {
                   :answer="msg.answer"
                   :streaming="msg.loading && !msg.table?.page"
                   :disabled="busy"
-                  @ask="question => !busy && ask(chat, question)"
+                  @ask="question => !busy && ask(chat, question, false, [], 'sugerida')"
                 >
                   <ResultTable
                     v-if="msg.table"

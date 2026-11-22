@@ -291,4 +291,15 @@ El mismo archivo tiene la tabla `consultas`: una fila por pregunta con fecha, RU
 ssh serveria "docker exec pwa-ai-backend-1 python3 -c \"import sqlite3; [print(*r, sep=' | ') for r in sqlite3.connect('/data/historial.db').execute('SELECT fecha, rut, motor, ms, pregunta, titulo FROM consultas ORDER BY n DESC LIMIT 30')]\""
 ```
 
+Cada pregunta guarda además lo necesario para revisar después cómo se entendió y mejorar el chat (instrucciones, reglas, sinónimos y casos de evaluación):
+
+- `chat` y `ref`: el chat al que pertenece y el identificador de la pregunta. Con `chat` se reconstruye la conversación.
+- `origen`: cómo llegó (`escrita`, `sugerida` desde un botón, `formulario`, `edicion` o `regenerar`). Las dos últimas indican que la respuesta anterior no convenció.
+- `detenida`: 1 si el usuario la detuvo (la app avisa a `POST /api/chat/detenida`).
+- `contexto`: los filtros que el chat traía de antes; `plan`: cómo entendió el modelo la pregunta (intención, filtros, desglose); `senales`: lo que hubo que corregirle (filtros que agregó por su cuenta, redacción descartada por cifras que no estaban en los datos).
+- `filtros` y `texto`: los filtros con que se respondió y el texto entregado.
+- `modelo` y `version`: el modelo que respondió y una huella del motor (cambia cuando cambian `chat.py`, `ia.py`, `dominios.py` o `recepcion.py`), para comparar antes y después de un cambio.
+
+Todo sale en el Excel del registro de uso (Administración → Uso → Descargar Excel) y se borra con la misma retención que el resto de la consulta.
+
 `~/pwa-ai/datos` debe estar en los respaldos del servidor y no se copia desde el PC al desplegar. Contiene datos personales (RUT y lo que cada persona pregunta).

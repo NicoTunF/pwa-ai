@@ -22,6 +22,24 @@ MAX_CHAT_BYTES = 3_000_000   # un chat con varias tablas largas pesa cientos de 
 MAX_CHATS = 300              # por usuario; al pasarse se borran los más antiguos
 ID_RE = re.compile(r"[A-Za-z0-9-]{8,64}")
 
+# Lo que se anota de cada pregunta, además de lo básico, para poder revisarla después:
+#   chat      el chat al que pertenece (une las preguntas de una misma conversación)
+#   ref       identificador de la pregunta que pone la app (con él se marca si el usuario la detuvo)
+#   origen    cómo llegó: "escrita", "sugerida" (un botón), "formulario", "edicion" o "regenerar".
+#             Las dos últimas dicen que la respuesta anterior no convenció
+#   contexto  los filtros que el chat traía de antes (JSON): sin ellos una pregunta de seguimiento no se entiende
+#   plan      cómo entendió el modelo la pregunta (JSON): intención, filtros y desglose
+#   senales   lo que hubo que corregirle al modelo (JSON): filtros que agregó solo, redacción descartada
+#   filtros   los filtros con que finalmente se respondió (JSON, tal como los ve el usuario)
+#   texto     el texto de la respuesta
+#   modelo    el modelo que respondió
+#   version   huella del motor del chat: cambia cuando cambian sus reglas o instrucciones
+DETALLE = ("chat", "ref", "origen", "contexto", "plan", "senales", "filtros", "texto", "modelo", "version")
+MAX_JSON = 6000
+
+# Preguntas que el usuario detuvo antes de que el servidor terminara de responderlas: (rut, ref) → cuándo
+_detenidas: dict = {}
+
 # Reentrante: solicitudes y admin lo toman y, dentro, consultan quién es responsable (que también lo toma)
 _lock = threading.RLock()
 _conn: sqlite3.Connection | None = None
@@ -79,6 +97,13 @@ def _db() -> sqlite3.Connection:
             _conn.execute("ALTER TABLE consultas ADD COLUMN tipo TEXT NOT NULL DEFAULT 'chat'")
         if "ms_datos" not in columnas:
             _conn.execute("ALTER TABLE consultas ADD COLUMN ms_datos INTEGER")
+        # Para revisar cómo se entendió cada pregunta y mejorar el chat (ver DETALLE más abajo)
+        for columna in DETALLE:
+            if columna not in columnas:
+                _conn.execute(f"ALTER TABLE consultas ADD COLUMN {columna} TEXT")
+        if "detenida" not in columnas:
+            _conn.execute("ALTER TABLE consultas ADD COLUMN detenida INTEGER NOT NULL DEFAULT 0")
+        _conn.execute("CREATE INDEX IF NOT EXISTS consultas_ref ON consultas (ref)")
     return _conn
 
 
@@ -157,22 +182,55 @@ def valorar(usuario: dict, mensaje: str, valor: int, pregunta: str = "", titulo:
 
 # ---------- registro de consultas ----------
 
+def _json(valor) -> str | None:
+    """El valor como JSON compacto para guardarlo, o None si no hay nada. Lo muy largo se corta."""
+    if not valor:
+        return None
+    texto = json.dumps(valor, ensure_ascii=False, separators=(",", ":"), default=str)
+    return texto if len(texto) <= MAX_JSON else texto[:MAX_JSON] + "…"
+
+
 def registrar(usuario: dict, pregunta: str, respuesta: dict, ms: int, ms_datos: int | None = None,
-              tipo: str = "chat") -> None:
+              tipo: str = "chat", detalle: dict | None = None) -> None:
     """Anota una pregunta del chat, una consulta rápida o una descarga. Nunca interrumpe la respuesta si falla.
 
-    ms_datos es lo que demoraron en aparecer las cifras; si no se indica, es la demora completa."""
+    ms_datos es lo que demoraron en aparecer las cifras; si no se indica, es la demora completa.
+    detalle trae lo que permite revisar la pregunta después (ver DETALLE)."""
     try:
         titulo = (respuesta.get("answer") or {}).get("title") or "(texto)"
+        detalle = detalle or {}
+        rut = _rut(usuario)
+        ref = str(detalle.get("ref") or "")
+        extra = [(_json(detalle.get(c)) if c in ("contexto", "plan", "senales", "filtros") else
+                  (str(detalle.get(c))[:2000] if detalle.get(c) else None)) for c in DETALLE]
         with _lock:
             db = _db()
+            # El aviso de que el usuario la detuvo pudo llegar antes de que terminara de responderse
+            detenida = 1 if ref and _detenidas.pop((rut, ref), None) else 0
             db.execute(
-                "INSERT INTO consultas (fecha, rut, pregunta, motor, titulo, ms, nombre, tipo, ms_datos) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-                (time.strftime("%Y-%m-%d %H:%M:%S"), _rut(usuario), pregunta[:1000],
+                "INSERT INTO consultas (fecha, rut, pregunta, motor, titulo, ms, nombre, tipo, ms_datos, detenida, "
+                + ", ".join(DETALLE) + ") VALUES (" + ", ".join("?" * (10 + len(DETALLE))) + ")",
+                (time.strftime("%Y-%m-%d %H:%M:%S"), rut, pregunta[:1000],
                  respuesta.get("motor"), str(titulo)[:200], ms, str(usuario.get("name", ""))[:120],
-                 tipo, ms if ms_datos is None else ms_datos),
+                 tipo, ms if ms_datos is None else ms_datos, detenida, *extra),
             )
             db.commit()
     except Exception as err:
         log.warning("No se pudo registrar la consulta: %s", err)
+
+
+def marcar_detenida(usuario: dict, ref: str) -> None:
+    """El usuario detuvo esta pregunta. Si todavía se está respondiendo, queda anotado para cuando se registre."""
+    if not ID_RE.fullmatch(ref or ""):
+        return
+    rut = _rut(usuario)
+    with _lock:
+        db = _db()
+        marcadas = db.execute("UPDATE consultas SET detenida = 1 WHERE ref = ? AND rut = ?", (ref, rut)).rowcount
+        db.commit()
+        if not marcadas:
+            ahora = time.time()
+            for clave in [k for k, cuando in _detenidas.items() if ahora - cuando > 600]:
+                _detenidas.pop(clave, None)   # avisos que nunca tuvieron su pregunta
+            if len(_detenidas) < 500:
+                _detenidas[(rut, ref)] = ahora
