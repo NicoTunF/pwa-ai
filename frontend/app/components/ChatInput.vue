@@ -10,10 +10,13 @@ const props = defineProps<{
   placeholder?: string
   // El chat todavía no lee fotos ni documentos: el botón "+" solo se muestra si se pide
   attachable?: boolean
+  // Hay una consulta en curso: en vez de enviar, el botón la detiene
+  running?: boolean
 }>()
 
 const emit = defineEmits<{
   submit: []
+  stop: []
 }>()
 
 const root = ref<HTMLFormElement>()
@@ -306,10 +309,24 @@ defineExpose({ focus: () => area.value?.focus() })
       @keydown="onKeydown"
     />
 
-    <!-- Con texto: botón de enviar a la derecha del input -->
+    <!-- Con una consulta en curso: botón para detenerla. Si no, con texto: botón de enviar -->
     <Transition name="send">
       <button
-        v-if="hasContent"
+        v-if="running"
+        key="stop"
+        type="button"
+        class="send-btn stop-btn"
+        title="Detener la consulta"
+        aria-label="Detener la consulta"
+        @click.stop="emit('stop')"
+      >
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
+          <rect x="5" y="5" width="14" height="14" rx="2.5" />
+        </svg>
+      </button>
+      <button
+        v-else-if="hasContent"
+        key="send"
         type="submit"
         class="send-btn"
         :disabled="!canSend"

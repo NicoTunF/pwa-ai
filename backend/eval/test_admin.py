@@ -229,7 +229,7 @@ original_resumen = main.rf.resumen
 main.rf.resumen = lambda filtros: (_ for _ in ()).throw(RuntimeError("base caída"))
 parcial = inicio._calcular()
 main.rf.resumen = original_resumen
-check("portada: si una consulta falla, se muestran las demás cifras", [c["label"] for c in parcial["cifras"]], ["En existencia"])
+check("portada: si una consulta falla, se muestran las demás cifras", [c["label"] for c in parcial["cifras"]], ["Sin procesar en planta"])
 inicio._guardado.update(en=0.0, datos=None)
 inicio.is_db_configured = lambda: False
 check("portada: sin base configurada no hay cifras ni error", main.inicio_cifras(), {"cifras": [], "actualizado": ""})

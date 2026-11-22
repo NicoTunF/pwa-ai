@@ -3,7 +3,7 @@
 Son cuatro, cada una con la pregunta que abre su detalle en el chat:
 
   recibido hoy (o la última recepción, si hoy no hubo) · total de la temporada actual ·
-  fruta en existencia · cuánto de lo recibido ya está procesado
+  fruta en planta sin procesar · cuánto de lo recibido ya está procesado
 
 Se calculan con las mismas funciones que usa el chat, así que calzan con sus respuestas. Se guardan
 unos minutos en memoria: la portada no espera a la base y, si una cifra falla, simplemente no aparece.
@@ -69,8 +69,10 @@ def _calcular() -> dict:
                 "question": "Resumen de esta temporada"}
 
     def existencia():
-        kilos = dominios.EXISTENCIA.resumen({})["valores"]["Kilos"]
-        return {"label": "En existencia", "value": _peso(kilos), "question": "Existencia en planta por variedad"}
+        # Solo la fruta recibida que sigue en planta sin procesar (origen "Recepcion"), no la ya embalada:
+        # es la misma cifra que da la respuesta de avance. El detalle la muestra junto a los otros orígenes
+        kilos = dominios.EXISTENCIA.resumen({"Origen": "Recepcion"})["valores"]["Kilos"]
+        return {"label": "Sin procesar en planta", "value": _peso(kilos), "question": "Existencia por origen"}
 
     def avance():
         if not temporada or not recibido_temporada:

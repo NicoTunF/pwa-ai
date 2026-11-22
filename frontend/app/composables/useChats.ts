@@ -47,6 +47,8 @@ export interface ChatMessage {
   status?: string
   // Valoración del usuario: 1 le sirvió, -1 no le sirvió
   rating?: 1 | -1
+  // El usuario detuvo la respuesta antes de que terminara
+  stopped?: boolean
 }
 
 // La última pregunta de un chat y los filtros que había antes de hacerla: con eso se puede
@@ -386,14 +388,15 @@ export function useChats() {
 
   // Pide la respuesta por partes y la va mostrando en `reply`: primero el estado, después las cifras
   // y la tabla, y el texto a medida que se escribe. Devuelve la respuesta definitiva.
-  async function streamChat(body: { message: string, context: Record<string, unknown> }, reply: ChatMessage, advance: Advance) {
+  async function streamChat(body: { message: string, context: Record<string, unknown> }, reply: ChatMessage, advance: Advance, signal: AbortSignal) {
     let received = 0
     try {
       const res = await fetch(`${apiBase}/api/chat/stream`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
         credentials: 'include',
-        body: JSON.stringify(body)
+        body: JSON.stringify(body),
+        signal
       })
       if (res.status === 401) expire()
       if (!res.ok || !res.body) throw Object.assign(new Error(`HTTP ${res.status}`), { status: res.status })
@@ -437,14 +440,23 @@ export function useChats() {
       return final as ChatResponse
     } catch (err: any) {
       // Si la respuesta en vivo no alcanzó a partir (proxy o red que no la permite), se pide completa
-      if (received || err?.status === 401 || err?.data) throw err
-      const res = await api<ChatResponse>('/api/chat', { baseURL: apiBase, method: 'POST', body })
+      // (si el usuario la detuvo, no se vuelve a pedir)
+      if (signal.aborted || received || err?.status === 401 || err?.data) throw err
+      const res = await api<ChatResponse>('/api/chat', { baseURL: apiBase, method: 'POST', body, signal })
       for (const previous of res.antes ?? []) advance(previous)
       return res
     }
   }
 
-  async function request(chat: Chat, question: string, call: (reply: ChatMessage, advance: Advance) => Promise<ChatResponse>, attachments: Attachment[] = []) {
+  // Una consulta en curso por chat: con esto se puede detener
+  const running = new Map<string, AbortController>()
+
+  // Detiene la consulta en curso del chat. Lo que ya había llegado (cifras, tabla, parte del texto) se conserva
+  function stop(chat: Chat | null) {
+    if (chat) running.get(chat.id)?.abort()
+  }
+
+  async function request(chat: Chat, question: string, call: (reply: ChatMessage, advance: Advance, signal: AbortSignal) => Promise<ChatResponse>, attachments: Attachment[] = []) {
     pushMessage(chat, { role: 'user', text: question, ...(attachments.length ? { attachments } : {}) })
     if (attachments.length) {
       // El backend todavía no lee archivos: se avisa en vez de ignorarlos en silencio
@@ -468,21 +480,30 @@ export function useChats() {
       reply = pushMessage(chat, { role: 'bot', loading: true })
       return reply
     }
+    const controller = new AbortController()
+    running.set(chat.id, controller)
     try {
-      const res = await call(reply, advance)
+      const res = await call(reply, advance, controller.signal)
       reply.text = res.text
       reply.answer = res.answer
       reply.table = res.table
       if (res.context) chat.context = res.context
       if (res.solicitud) useSolicitudes().nueva({ texto: res.solicitud.texto ?? '', tipo: res.solicitud.tipo })
     } catch (err: any) {
-      reply.answer = undefined
-      reply.table = undefined
-      reply.text = err?.data?.detail
-        ? 'No pude consultar los datos en este momento. Intenta de nuevo en unos minutos.'
-        : 'No pude conectar con el servidor. Revisa tu conexión e intenta de nuevo.'
-      reply.error = true
+      if (controller.signal.aborted) {
+        // Detenida por el usuario: no es un error. Queda lo que alcanzó a llegar; los filtros del chat no cambian
+        reply.stopped = true
+        if (!reply.answer && !reply.table && !reply.text) reply.text = 'Detuviste esta consulta.'
+      } else {
+        reply.answer = undefined
+        reply.table = undefined
+        reply.text = err?.data?.detail
+          ? 'No pude consultar los datos en este momento. Intenta de nuevo en unos minutos.'
+          : 'No pude conectar con el servidor. Revisa tu conexión e intenta de nuevo.'
+        reply.error = true
+      }
     } finally {
+      if (running.get(chat.id) === controller) running.delete(chat.id)
       reply.loading = false
       delete reply.status
       chat.updatedAt = Date.now()
@@ -495,7 +516,7 @@ export function useChats() {
     // Se guarda cómo estaba el chat antes de preguntar, para poder editar o regenerar
     chat.lastTurn = question ? { question, context: JSON.parse(JSON.stringify(context)) } : null
     chat.editing = false
-    return request(chat, question, (reply, advance) => streamChat({ message: question, context }, reply, advance), attachments)
+    return request(chat, question, (reply, advance, signal) => streamChat({ message: question, context }, reply, advance, signal), attachments)
   }
 
   // ¿Se puede editar o regenerar? Solo la última pregunta, y si su respuesta ya terminó
@@ -544,9 +565,10 @@ export function useChats() {
   function askEndpoint(chat: Chat, question: string, endpoint: string) {
     chat.lastTurn = null
     chat.editing = false
-    return request(chat, question, () => api<ChatResponse>(endpoint, {
+    return request(chat, question, (_reply, _advance, signal) => api<ChatResponse>(endpoint, {
       baseURL: apiBase,
-      query: { limit: PAGE_SIZE, offset: 0 }
+      query: { limit: PAGE_SIZE, offset: 0 },
+      signal
     }))
   }
 
@@ -665,6 +687,7 @@ export function useChats() {
     renameChat,
     deleteChat,
     isBusy,
+    stop,
     ask,
     canRedo,
     regenerate,

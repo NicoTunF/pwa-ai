@@ -71,7 +71,7 @@ const topics: Topic[] = [
 
 const {
   chats, activeChat, activeId, sidebarOpen, ready,
-  load, flush, reset, newChat, goHome, selectChat, renameChat, deleteChat, isBusy,
+  load, flush, reset, newChat, goHome, selectChat, renameChat, deleteChat, isBusy, stop,
   ask, canRedo, regenerate, resend, askEndpoint, loadMore, fetchDateRange, fetchCatalogs, exportTable, rate, PAGE_SIZE
 } = useChats()
 const { theme, init: initTheme, toggle: toggleTheme } = useTheme()
@@ -581,6 +581,7 @@ watch(() => chat.value?.compareForm, (form) => {
                     @pdf="downloadPdf(msg)"
                   />
                 </div>
+                <p v-if="msg.stopped && (msg.answer || msg.table)" class="msg-stopped">Detuviste esta respuesta: puede estar incompleta.</p>
                 <!-- Valoración de la respuesta: alimenta el registro de qué se responde bien y qué no -->
                 <div v-if="msg.role === 'bot' && !msg.loading && !msg.error && (msg.answer?.stats?.length || msg.table)" class="msg-rate">
                   <span>¿Te sirvió?</span>
@@ -697,8 +698,10 @@ watch(() => chat.value?.compareForm, (form) => {
           v-model="chat.draft"
           v-model:attachments="chat.attachments"
           :disabled="busy"
+          :running="busy"
           :placeholder="isNarrow ? 'Escribe tu pregunta' : 'Por ejemplo: kilos de cerezas esta semana'"
           @submit="send"
+          @stop="stop(chat)"
         >
           <template #start>
             <button
@@ -1182,6 +1185,12 @@ html, body {
   flex-wrap: wrap;
   gap: 6px;
   margin-top: 10px;
+}
+
+.msg-stopped {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .msg-rate {
