@@ -246,6 +246,8 @@ def _registrar(chat_id: int, nombre: str, question: str, context: dict, fresh: b
         respuesta = res if error is None else {"motor": "error", "answer": {"title": str(error)}}
         historial.registrar({"rut": f"TG-{chat_id}", "name": nombre or f"Telegram {chat_id}"}, question, respuesta or {},
                             int((time.monotonic() - inicio) * 1000), detalle=detalle)
+        from app import admin
+        admin.anotar_actividad({"rut": f"TG-{chat_id}", "name": nombre or f"Telegram {chat_id}"}, canal="telegram")
     except Exception as err:
         log.warning("No se pudo registrar la pregunta de Telegram: %s", err)
 

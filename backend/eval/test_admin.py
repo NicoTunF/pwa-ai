@@ -301,7 +301,7 @@ from openpyxl import load_workbook  # noqa: E402
 
 libro = load_workbook(BytesIO(main.admin_export(30, False, jefe).body))
 check("exportar todo: una hoja por tema", libro.sheetnames,
-      ["Resumen", "Consultas", "Por día", "Por usuario", "Revisión", "Valoraciones", "Feedback", "Feedback mensajes",
+      ["Resumen", "Consultas", "Por día", "Por usuario", "Usuarios", "Revisión", "Valoraciones", "Feedback", "Feedback mensajes",
        "Preguntas maliciosas", "Bloqueos", "Accesos", "Responsables", "Registro de acciones"])
 hoja = libro["Revisión"]
 check("exportar todo: la revisión con su nota", [c.value for c in hoja[5]][5:7], ["Mal entendida", "Santa Rosa es el grupo productor"])
@@ -718,6 +718,81 @@ check("portada: si una consulta falla, se muestran las demás cifras", [c["label
 inicio._guardado.update(en=0.0, datos=None)
 inicio.is_db_configured = lambda: False
 check("portada: sin base configurada no hay cifras ni error", main.inicio_cifras(), {"cifras": [], "actualizado": ""})
+
+# ---------- usuarios activos: quién está en línea, quién entró hoy y quién no ha vuelto ----------
+from types import SimpleNamespace  # noqa: E402
+
+os.environ["SESION_SECRETO"] = "s" * 40
+with historial._lock:
+    admin._db().execute("DELETE FROM actividad")
+    admin._db().commit()
+admin._vistos.clear()
+
+
+def pide(usuario):
+    """Una petición con la cookie de sesión de ese usuario."""
+    return SimpleNamespace(cookies={main.auth.COOKIE: main.auth.crear_token(usuario)})
+
+
+def ficha(nombre, con_admins=False):
+    return next((u for u in main.admin_usuarios(con_admins, jefe)["usuarios"] if u["nombre"] == nombre), None)
+
+
+def atrasar(rut, segundos, **campos):
+    """Hace como si la última actividad de ese usuario hubiera sido hace un rato."""
+    antes = time.time() - segundos
+    fecha = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(antes))
+    with historial._lock:
+        admin._db().execute("UPDATE actividad SET momento = ?, ultima = ?, ingreso = COALESCE(?, ingreso) WHERE rut = ?",
+                            (antes, fecha, campos.get("ingreso"), admin.limpio(rut)))
+        admin._db().commit()
+    admin._vistos.clear()
+
+
+check("activos: sin sesión no se anota a nadie", (codigo(main.auth.exigir_sesion, SimpleNamespace(cookies={})), main.admin_usuarios(True, jefe)["total"]), (401, 0))
+main.auth.exigir_sesion(pide(ana))
+u = ficha("Ana Productora")
+check("activos: cualquier petición con sesión deja al usuario en línea", (u["estado"], u["rut"], u["ingreso"]), ("en_linea", "33.333.333-3", ""))
+atrasar(ana["rut"], 400)
+admin._vistos[admin.limpio(ana["rut"])] = time.time()
+main.auth.exigir_sesion(pide(ana))
+check("activos: se escribe como mucho una vez por minuto", ficha("Ana Productora")["estado"] != "en_linea", True)
+admin._vistos.clear()
+main.auth.exigir_sesion(pide(ana))
+check("activos: pasado el minuto, vuelve a quedar en línea", ficha("Ana Productora")["estado"], "en_linea")
+main.auth_logout(pide(ana), main.Response())
+check("activos: al cerrar la sesión deja de estar en línea, pero cuenta como activa hoy",
+      (ficha("Ana Productora")["estado"], main.admin_usuarios(False, jefe)["en_linea"], main.admin_usuarios(False, jefe)["hoy"]),
+      ("hoy", 0, 1))
+
+main.auth.login, main.auth.poner_cookie = (lambda _request, rut, _password: {"rut": rut, "name": "Nora Nueva"}), (lambda *a: None)
+main.auth_login(nora, None, None)
+main.auth.login, main.auth.poner_cookie = login_original, cookie_original
+check("activos: el ingreso queda con su hora", bool(ficha("Nora Nueva")["ingreso"]), True)
+ayer = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(time.time() - 3 * 3600))
+atrasar("77.777.777-7", 26 * 3600, ingreso=ayer)
+check("activos: sin actividad hoy pero con la sesión todavía vigente", ficha("Nora Nueva")["estado"], "sesion")
+atrasar("77.777.777-7", 40 * 86400, ingreso="2020-01-01 10:00:00")
+r = main.admin_usuarios(False, jefe)
+check("activos: quien no ha vuelto en 30 días queda inactivo y se cuenta aparte",
+      (ficha("Nora Nueva")["estado"], r["sin_volver"], r["semana"], r["minutos"]), ("inactivo", 1, 1, 5))
+
+main.auth.exigir_sesion(pide(jefe))
+check("activos: los administradores quedan fuera, salvo que se pidan", (ficha("Jefe Admin"), ficha("Jefe Admin", True)["estado"]), (None, "en_linea"))
+main.auth.exigir_sesion(pide(carla))
+check("activos: cuenta las preguntas de hoy de cada usuario", ficha("Carla Nueva")["preguntas_hoy"] > 5, True)
+admin.anotar_actividad({"rut": "TG-555", "name": "Tito Telegram"}, canal="telegram")
+check("activos: los de Telegram quedan con su canal", (ficha("Tito Telegram")["rut"], ficha("Tito Telegram")["canal"]), ("TG-555", "telegram"))
+hoja = {f[1].value: [c.value for c in f] for f in load_workbook(BytesIO(main.admin_export(30, False, jefe).body))["Usuarios"].iter_rows(min_row=5)}
+check("activos: salen en el Excel", (hoja["Tito Telegram"][2], hoja["Tito Telegram"][6], hoja["Nora Nueva"][2]), ("En línea", "Telegram", "Inactivo"))
+check("activos: la retención borra a quien no ha vuelto", (admin.purgar(35)["actividad"], ficha("Nora Nueva")), (1, None))
+check("activos: el latido exige sesión", "exigir_sesion" in {d.call.__name__ for r in main.app.routes if getattr(r, "path", "") == "/api/auth/latido"
+                                                            for d in r.dependant.dependencies}, True)
+with historial._lock:
+    admin._db().execute("DELETE FROM actividad")
+    admin._sembrar_actividad(admin._db())
+sembrado = ficha("Carla Nueva")
+check("activos: la primera vez parte con lo que ya se sabía de cada usuario", (bool(sembrado), sembrado and sembrado["preguntas_hoy"] > 5), (True, True))
 
 # ---------- estado del servicio ----------
 r = main.health_detalle()

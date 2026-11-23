@@ -14,8 +14,27 @@ export interface Session {
 
 const session = ref<Session | null>(null)
 const checked = ref(false)
+
+// Latido: mientras hay sesión y la app está a la vista, avisa cada minuto que sigue abierta.
+// Con eso el panel de administración sabe quién está en línea aunque no esté preguntando.
+let latido: ReturnType<typeof setInterval> | undefined
+let latir = () => {}
+function alVolver() {
+  if (document.visibilityState === 'visible') latir()
+}
+function vigilarLatido(activo: boolean) {
+  if (!import.meta.client) return
+  if (latido) clearInterval(latido)
+  latido = undefined
+  document.removeEventListener('visibilitychange', alVolver)
+  if (!activo) return
+  latido = setInterval(alVolver, 60_000)
+  document.addEventListener('visibilitychange', alVolver)
+}
+
 function remember(value: Session | null) {
   session.value = value
+  vigilarLatido(!!value)
   try {
     if (value) localStorage.setItem(SESSION_KEY, JSON.stringify(value))
     else localStorage.removeItem(SESSION_KEY)
@@ -26,6 +45,11 @@ function remember(value: Session | null) {
 
 export function useAuth() {
   const { public: { apiBase } } = useRuntimeConfig()
+
+  latir = () => {
+    // Si falla no pasa nada: es solo un aviso, y una sesión vencida la detecta la próxima consulta
+    $fetch('/api/auth/latido', { baseURL: apiBase, method: 'POST' }).catch(() => {})
+  }
 
   // Pregunta al backend si la cookie sigue vigente
   async function init() {

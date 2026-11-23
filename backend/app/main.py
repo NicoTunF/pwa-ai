@@ -207,6 +207,7 @@ def auth_login(body: LoginRequest, request: Request, response: Response):
             admin.anotar_acceso(body.rut, "", "fallido" if err.status_code == 401 else "frenado")
         raise
     admin.anotar_acceso(usuario["rut"], usuario.get("name", ""), "ok")
+    admin.anotar_actividad(usuario, ingreso=True)
     auth.poner_cookie(response, request, usuario)
     return {**usuario, "responsable": solicitudes.es_responsable(usuario), "admin": admin.es_admin(usuario)}
 
@@ -217,8 +218,16 @@ def auth_me(usuario: dict = Depends(auth.exigir_sesion)):
     return {**usuario, "responsable": solicitudes.es_responsable(usuario), "admin": admin.es_admin(usuario)}
 
 
+@app.post("/api/auth/latido", dependencies=[Depends(auth.exigir_sesion)])
+def auth_latido():
+    """El navegador avisa cada minuto que la app sigue abierta y a la vista. La sesión ya dejó anotada la
+    actividad (auth.exigir_sesion): con esto el panel sabe quién está en línea aunque no esté preguntando."""
+    return {"ok": True}
+
+
 @app.post("/api/auth/logout")
-def auth_logout(response: Response):
+def auth_logout(request: Request, response: Response):
+    admin.anotar_salida(auth.sesion(request))
     auth.quitar_cookie(response)
     return {"ok": True}
 
@@ -552,6 +561,12 @@ def admin_uso(dias: int = Query(14, ge=1, le=admin.MAX_DIAS), admins: bool = Que
     """Cuánto se usa el chat, cuánto demora, qué no se respondió y qué no sirvió.
     Sin `admins`, deja fuera lo que preguntaron los administradores (sus pruebas)."""
     return admin.uso(dias, con_admins=admins)
+
+
+@app.get("/api/admin/usuarios")
+def admin_usuarios(admins: bool = Query(False), _admin: dict = Depends(_exigir_admin)):
+    """Quién está usando la app ahora, quién la usó hoy y cuándo se vio por última vez a cada usuario."""
+    return admin.usuarios_activos(con_admins=admins, sesion_s=auth.duracion())
 
 
 @app.get("/api/admin/uso/export")

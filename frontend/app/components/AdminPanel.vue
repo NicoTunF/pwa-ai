@@ -33,6 +33,18 @@ interface Uso {
   descargadas: number
   accesos: { ok: number, fallidos: number, usuarios: number, sin_preguntar: number }
 }
+interface Activo {
+  rut: string
+  nombre: string
+  estado: 'en_linea' | 'hoy' | 'sesion' | 'inactivo'
+  ingreso: string
+  ultima: string
+  dias: number
+  preguntas_hoy: number
+  canal: string
+  bloqueado: boolean
+}
+interface Activos { minutos: number, en_linea: number, hoy: number, semana: number, sin_volver: number, total: number, usuarios: Activo[] }
 interface Accion { fecha: string, rut: string, nombre: string, accion: string, detalle: string }
 interface Responsable { rut: string, nombre: string, agregado: string, por: string }
 interface Bloqueo { rut: string, nombre: string, nivel: number, desde: string, hasta: string | null, vigente: boolean, ultima_pregunta: string, motivo: string }
@@ -47,13 +59,14 @@ const api = $fetch.create({
   }
 })
 
-const vista = ref<'uso' | 'revision' | 'responsables' | 'bloqueos' | 'registro'>('uso')
+const vista = ref<'uso' | 'usuarios' | 'revision' | 'responsables' | 'bloqueos' | 'registro'>('uso')
 const dias = ref(14)
 // Las pruebas de los administradores quedan fuera del uso, salvo que se pidan
 const conAdmins = ref(false)
 const acciones = ref<Accion[]>([])
 const bajando = ref(false)
 const uso = ref<Uso | null>(null)
+const activos = ref<Activos | null>(null)
 const responsables = ref<Responsable[]>([])
 const bloqueos = ref<Bloqueo[]>([])
 const maximo = ref(3)
@@ -66,14 +79,16 @@ function detalle(err: any, porDefecto: string) {
   return typeof d === 'string' ? d : (err?.response ? porDefecto : 'No pude conectar con el servidor.')
 }
 
-async function cargar() {
-  cargando.value = true
+async function cargar(silencio = false) {
+  cargando.value = !silencio
   error.value = ''
   try {
     if (vista.value === 'revision') {
       // la pestaña de revisión carga lo suyo (AdminCasos)
     } else if (vista.value === 'uso') {
       uso.value = await api<Uso>('/api/admin/uso', { query: { dias: dias.value, admins: conAdmins.value } })
+    } else if (vista.value === 'usuarios') {
+      activos.value = await api<Activos>('/api/admin/usuarios', { query: { admins: conAdmins.value } })
     } else if (vista.value === 'responsables') {
       responsables.value = (await api<{ responsables: Responsable[] }>('/api/admin/responsables')).responsables
     } else if (vista.value === 'registro') {
@@ -96,6 +111,19 @@ watch(() => props.open, (abierto) => {
 watch([vista, dias, conAdmins], () => {
   if (props.open) cargar()
 })
+
+// La lista de usuarios activos se refresca sola mientras se está mirando
+let refresco: ReturnType<typeof setInterval> | undefined
+watch([() => props.open, vista], ([abierto, cual]) => {
+  if (refresco) clearInterval(refresco)
+  refresco = undefined
+  if (abierto && cual === 'usuarios') {
+    refresco = setInterval(() => {
+      if (document.visibilityState === 'visible') cargar(true)
+    }, 30_000)
+  }
+})
+const ESTADOS: Record<Activo['estado'], string> = { en_linea: 'En línea', hoy: 'Activo hoy', sesion: 'Sesión vigente', inactivo: 'Inactivo' }
 
 // Todo lo de administración (uso, consultas, revisión, valoraciones, feedback, bloqueos, responsables y
 // registro de acciones) en un solo Excel, una hoja por tema
@@ -213,7 +241,10 @@ function onKey(e: KeyboardEvent) {
   if (props.open && e.key === 'Escape') emit('close')
 }
 onMounted(() => window.addEventListener('keydown', onKey))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKey)
+  if (refresco) clearInterval(refresco)
+})
 </script>
 
 <template>
@@ -240,6 +271,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
         <nav class="tabs">
           <button type="button" :class="{ active: vista === 'uso' }" @click="vista = 'uso'">Uso</button>
+          <button type="button" :class="{ active: vista === 'usuarios' }" @click="vista = 'usuarios'">Usuarios</button>
           <button type="button" :class="{ active: vista === 'revision' }" @click="vista = 'revision'">Revisión</button>
           <button type="button" :class="{ active: vista === 'responsables' }" @click="vista = 'responsables'">Responsables</button>
           <button type="button" :class="{ active: vista === 'bloqueos' }" @click="vista = 'bloqueos'">Bloqueos</button>
@@ -380,6 +412,46 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                   {{ s.pregunta }}
                 </li>
               </ul>
+            </template>
+          </template>
+
+          <!-- Usuarios activos -->
+          <template v-else-if="vista === 'usuarios'">
+            <p class="hint">
+              Quién tiene la app abierta ahora y cuándo se vio por última vez a cada usuario. «En línea» es actividad en los
+              últimos {{ activos?.minutos ?? 5 }} minutos; la lista se actualiza sola cada 30 segundos.
+            </p>
+            <label class="check">
+              <input v-model="conAdmins" type="checkbox">
+              <span>Incluir a los administradores</span>
+            </label>
+            <p v-if="cargando && !activos" class="empty">Cargando…</p>
+            <template v-if="activos">
+              <div class="stats">
+                <div :class="{ vivo: activos.en_linea > 0 }"><strong>{{ activos.en_linea }}</strong><span>En línea ahora</span></div>
+                <div><strong>{{ activos.hoy }}</strong><span>Activos hoy</span></div>
+                <div><strong>{{ activos.semana }}</strong><span>Activos en 7 días</span></div>
+                <div><strong>{{ activos.sin_volver }}</strong><span>Sin volver en 30 días</span></div>
+              </div>
+              <p v-if="!activos.usuarios.length" class="hint nota">Todavía no se ha visto a ningún usuario.</p>
+              <table v-else class="activos">
+                <thead>
+                  <tr><th>Usuario</th><th>Estado</th><th>Ingresó</th><th>Última actividad</th><th class="num">Preguntas hoy</th></tr>
+                </thead>
+                <tbody>
+                  <tr v-for="u in activos.usuarios" :key="u.rut">
+                    <td :title="u.rut">
+                      {{ u.nombre || u.rut }}
+                      <span v-if="u.canal === 'telegram'" class="marca">Telegram</span>
+                      <span v-if="u.bloqueado" class="marca mal">Bloqueado</span>
+                    </td>
+                    <td><span class="estado" :class="u.estado"><i />{{ ESTADOS[u.estado] }}</span></td>
+                    <td>{{ u.ingreso ? corta(u.ingreso) : '—' }}</td>
+                    <td>{{ corta(u.ultima) }}</td>
+                    <td class="num">{{ u.preguntas_hoy || '—' }}</td>
+                  </tr>
+                </tbody>
+              </table>
             </template>
           </template>
 
@@ -613,6 +685,59 @@ input {
 
 .stats div.alerta {
   border-color: var(--danger);
+}
+
+.stats div.vivo {
+  border-color: var(--ok, #2e9e5b);
+}
+
+.activos {
+  margin-top: 14px;
+}
+
+.estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+  color: var(--text-2);
+}
+
+.estado i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--border-strong);
+}
+
+.estado.en_linea {
+  color: var(--text);
+}
+
+.estado.en_linea i {
+  background: var(--ok, #2e9e5b);
+}
+
+.estado.hoy i {
+  background: var(--accent);
+}
+
+.estado.inactivo {
+  color: var(--muted);
+}
+
+.marca {
+  margin-left: 6px;
+  padding: 1px 6px;
+  border: 1px solid var(--border-strong);
+  border-radius: 6px;
+  font-size: 10px;
+  color: var(--muted);
+}
+
+.marca.mal {
+  border-color: var(--danger);
+  color: var(--danger);
 }
 
 .stats strong {

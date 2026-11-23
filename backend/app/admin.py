@@ -9,6 +9,7 @@ el rol en ese sistema. Los administradores de esta app se definen por RUT en ADM
   bloqueos   el bloqueo vigente de cada usuario y su nivel (regla del charter)
   auditoria  lo que hizo cada administrador desde el panel: quién, cuándo y qué
   accesos    cada ingreso a la app y cada intento fallido: quién y cuándo (sin la contraseña)
+  actividad  la última vez que se vio a cada usuario (una fila por persona): quién está en línea
 
 Regla del charter para preguntas maliciosas: se admiten N; a la N-ésima el usuario queda bloqueado
 30 minutos; si reincide, 1 hora; si vuelve a reincidir, hasta que un administrador lo desbloquee.
@@ -78,8 +79,19 @@ def _db():
                 resultado TEXT NOT NULL
             );
             CREATE INDEX IF NOT EXISTS accesos_fecha ON accesos (fecha);
+            CREATE TABLE IF NOT EXISTS actividad (
+                rut     TEXT PRIMARY KEY,
+                escrito TEXT NOT NULL,
+                nombre  TEXT,
+                ingreso TEXT,
+                ultima  TEXT NOT NULL,
+                momento REAL NOT NULL,
+                canal   TEXT NOT NULL DEFAULT '',
+                salio   INTEGER NOT NULL DEFAULT 0
+            );
             """
         )
+        _sembrar_actividad(db)
         # Al desbloquear, las faltas ya no se borran: quedan como evidencia, marcadas para no contar de nuevo
         if "perdonada" not in {fila[1] for fila in db.execute("PRAGMA table_info(faltas)")}:
             db.execute("ALTER TABLE faltas ADD COLUMN perdonada INTEGER NOT NULL DEFAULT 0")
@@ -146,6 +158,132 @@ def anotar_acceso(rut: str, nombre: str, resultado: str) -> None:
             db.commit()
     except Exception as err:
         log.warning("No se pudo anotar el ingreso: %s", err)
+
+
+# ---------- usuarios activos ----------
+
+EN_LINEA = 300          # segundos sin actividad hasta dejar de contar como «en línea»
+CADA = 60               # la actividad de un usuario se escribe, como mucho, una vez por minuto
+ESTADOS = {"en_linea": "En línea", "hoy": "Activo hoy", "sesion": "Sesión vigente", "inactivo": "Inactivo"}
+
+_vistos: dict = {}
+
+
+def _clave_usuario(rut) -> str:
+    """Los de Telegram no traen RUT: quedan como «TG-<id del chat>», tal cual."""
+    escrito = str(rut or "").strip().upper()
+    return escrito[:20] if escrito.startswith("TG-") else limpio(escrito)
+
+
+def _momento(fecha: str) -> float:
+    try:
+        return time.mktime(time.strptime(fecha, "%Y-%m-%d %H:%M:%S"))
+    except (TypeError, ValueError):
+        return 0.0
+
+
+def _sembrar_actividad(db) -> None:
+    """La primera vez, la tabla parte con lo que ya se sabe de cada usuario: su último ingreso y su última consulta."""
+    if db.execute("SELECT 1 FROM actividad LIMIT 1").fetchone():
+        return
+    vistos: dict = {}
+
+    def ficha(rut, nombre, fecha):
+        v = vistos.setdefault(_clave_usuario(rut), {"escrito": str(rut).strip()[:20], "nombre": "", "ingreso": None, "ultima": fecha, "canal": ""})
+        v["ultima"] = max(v["ultima"], fecha)
+        v["nombre"] = nombre or v["nombre"]
+        return v
+
+    for rut, nombre, fecha, canal in db.execute("SELECT rut, nombre, fecha, canal FROM consultas ORDER BY n"):
+        ficha(rut, nombre, fecha)["canal"] = canal or ""
+    for rut, nombre, fecha in db.execute("SELECT rut, nombre, fecha FROM accesos WHERE resultado = 'ok' ORDER BY n"):
+        ficha(rut, nombre, fecha)["ingreso"] = fecha
+    db.executemany("INSERT OR IGNORE INTO actividad (rut, escrito, nombre, ingreso, ultima, momento, canal) VALUES (?, ?, ?, ?, ?, ?, ?)",
+                   [(clave, v["escrito"], v["nombre"], v["ingreso"], v["ultima"], _momento(v["ultima"]), v["canal"])
+                    for clave, v in vistos.items() if clave])
+    db.commit()
+
+
+def anotar_actividad(usuario: dict | None, canal: str = "", ingreso: bool = False) -> None:
+    """Deja constancia de que el usuario está usando la app. Se llama en cada petición con sesión, pero escribe
+    como mucho una vez por minuto por persona. Nunca interrumpe la petición si falla."""
+    try:
+        escrito = str((usuario or {}).get("rut") or "").strip()[:20]
+        clave = _clave_usuario(escrito)
+        ahora = time.time()
+        if not clave or (not ingreso and ahora - _vistos.get(clave, 0) < CADA):
+            return
+        _vistos[clave] = ahora
+        fecha = _ahora()
+        with historial._lock:
+            db = _db()
+            db.execute(
+                "INSERT INTO actividad (rut, escrito, nombre, ingreso, ultima, momento, canal, salio) VALUES (?, ?, ?, ?, ?, ?, ?, 0) "
+                "ON CONFLICT (rut) DO UPDATE SET escrito = excluded.escrito, "
+                "nombre = CASE WHEN excluded.nombre <> '' THEN excluded.nombre ELSE actividad.nombre END, "
+                "ingreso = COALESCE(excluded.ingreso, actividad.ingreso), ultima = excluded.ultima, "
+                "momento = excluded.momento, canal = excluded.canal, salio = 0",
+                (clave, escrito, str((usuario or {}).get("name", ""))[:120], fecha if ingreso else None, fecha, ahora, canal))
+            db.commit()
+    except Exception as err:
+        log.warning("No se pudo anotar la actividad: %s", err)
+
+
+def anotar_salida(usuario: dict | None) -> None:
+    """El usuario cerró su sesión: deja de contar como en línea de inmediato."""
+    try:
+        clave = _clave_usuario((usuario or {}).get("rut"))
+        _vistos.pop(clave, None)
+        with historial._lock:
+            db = _db()
+            db.execute("UPDATE actividad SET salio = 1 WHERE rut = ?", (clave,))
+            db.commit()
+    except Exception as err:
+        log.warning("No se pudo anotar la salida: %s", err)
+
+
+def usuarios_activos(con_admins: bool = False, sesion_s: int = 12 * 3600) -> dict:
+    """Quién está usando la app: en línea (actividad en los últimos minutos), activo hoy, con la sesión todavía
+    vigente o inactivo. `sesion_s` es lo que dura una sesión."""
+    ahora = time.time()
+    hoy = time.strftime("%Y-%m-%d")
+    admins = set() if con_admins else _lista_env("ADMIN_RUTS")
+    with historial._lock:
+        db = _db()
+        filas = db.execute("SELECT rut, escrito, nombre, ingreso, ultima, momento, canal, salio FROM actividad "
+                           "ORDER BY momento DESC").fetchall()
+        preguntas: dict = {}
+        for rut, cuantas in db.execute("SELECT rut, COUNT(*) FROM consultas WHERE fecha >= ? AND tipo IS NOT 'descarga' GROUP BY rut",
+                                       (hoy + " 00:00:00",)):
+            preguntas[_clave_usuario(rut)] = preguntas.get(_clave_usuario(rut), 0) + cuantas
+        bloqueados = {rut for rut, hasta in db.execute("SELECT rut, hasta FROM bloqueos") if hasta is None or hasta > ahora}
+        nombres = _nombres(db)
+
+    usuarios = []
+    for rut, escrito, nombre, ingreso, ultima, momento, canal, salio in filas:
+        if rut in admins:
+            continue
+        if not salio and ahora - momento <= EN_LINEA:
+            estado = "en_linea"
+        elif ultima[:10] == hoy:
+            estado = "hoy"
+        elif not salio and ingreso and ahora - _momento(ingreso) < sesion_s:
+            estado = "sesion"
+        else:
+            estado = "inactivo"
+        usuarios.append({"rut": escrito, "nombre": nombre or nombres.get(rut, ""), "estado": estado, "ingreso": ingreso or "",
+                         "ultima": ultima, "dias": int((ahora - momento) // 86400), "preguntas_hoy": preguntas.get(rut, 0),
+                         "canal": canal or "", "bloqueado": rut in bloqueados})
+    return {
+        "minutos": EN_LINEA // 60,
+        "con_admins": con_admins,
+        "en_linea": sum(1 for u in usuarios if u["estado"] == "en_linea"),
+        "hoy": sum(1 for u in usuarios if u["ultima"][:10] == hoy),
+        "semana": sum(1 for u in usuarios if u["dias"] < 7),
+        "sin_volver": sum(1 for u in usuarios if u["dias"] >= 30),
+        "total": len(usuarios),
+        "usuarios": usuarios[:300],
+    }
 
 
 # ---------- roles ----------
@@ -660,6 +798,10 @@ def libro(dias: int = 30, con_admins: bool = False) -> list[dict]:
          "filas": [[d["dia"], d["consultas"]] for d in u["por_dia"]]},
         {"nombre": "Por usuario", "titulo": "Uso por usuario", "columnas": ["RUT", "Usuario", "Consultas", "Descargas", "Última"],
          "filas": [[x["rut"], x["nombre"], x["consultas"], x["descargas"], x["ultima"]] for x in u["por_usuario"]]},
+        {"nombre": "Usuarios", "titulo": "Usuarios y su última actividad (al momento de emitir)",
+         "columnas": ["RUT", "Usuario", "Estado", "Último ingreso", "Última actividad", "Preguntas hoy", "Canal", "Bloqueado"],
+         "filas": [[x["rut"], x["nombre"], ESTADOS[x["estado"]], x["ingreso"], x["ultima"], x["preguntas_hoy"],
+                    CANALES.get(x["canal"], x["canal"]), "Sí" if x["bloqueado"] else ""] for x in usuarios_activos(con_admins)["usuarios"]]},
         {"nombre": "Revisión", "titulo": "Casos revisados", "columnas": columnas_revision, "filas": filas_revision},
         {"nombre": "Valoraciones", "titulo": "Valoración de las respuestas",
          "columnas": ["Fecha", "RUT", "Usuario", "Valoración", "Pregunta", "Respuesta", "Texto"],
@@ -695,8 +837,8 @@ def libro(dias: int = 30, con_admins: bool = False) -> list[dict]:
 # ---------- retención ----------
 
 def purgar(dias: int) -> dict:
-    """Borra consultas, valoraciones, faltas e ingresos más antiguos que `dias`, y las solicitudes cerradas de esa
-    antigüedad. Los chats del usuario no se tocan: son suyos y los borra él. La auditoría tampoco: es el
+    """Borra consultas, valoraciones, faltas e ingresos más antiguos que `dias`, a quienes no han vuelto en ese
+    tiempo de la lista de usuarios activos, y las solicitudes cerradas de esa antigüedad. Los chats del usuario no se tocan: son suyos y los borra él. La auditoría tampoco: es el
     registro de control de lo que hicieron los administradores."""
     if dias <= 0:
         return {}
@@ -708,6 +850,7 @@ def purgar(dias: int) -> dict:
             "valoraciones": db.execute("DELETE FROM valoraciones WHERE fecha < ?", (limite,)).rowcount,
             "faltas": db.execute("DELETE FROM faltas WHERE fecha < ?", (limite,)).rowcount,
             "accesos": db.execute("DELETE FROM accesos WHERE fecha < ?", (limite,)).rowcount,
+            "actividad": db.execute("DELETE FROM actividad WHERE ultima < ?", (limite,)).rowcount,
         }
         if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'solicitudes'").fetchone():
             viejas = [r[0] for r in db.execute("SELECT n FROM solicitudes WHERE estado = 'cerrada' AND actualizada < ?", (limite,))]

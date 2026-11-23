@@ -119,6 +119,8 @@ def exigir_sesion(request: Request) -> dict:
     usuario = sesion(request)
     if not usuario:
         raise HTTPException(status_code=401, detail="Sesión no iniciada o vencida")
+    from app import admin  # aquí y no arriba: este módulo no depende del resto de la app
+    admin.anotar_actividad(usuario)
     return usuario
 
 
