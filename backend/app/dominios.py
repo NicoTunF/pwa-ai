@@ -159,7 +159,8 @@ class Dominio:
         data = {}
         for clave in self.con_catalogo:
             col = self.columnas[clave]
-            _, rows = rf.run(f"SELECT DISTINCT {col} FROM {self.vista_catalogo} WHERE {col} IS NOT NULL AND {col} <> ''")
+            _, rows = rf.run(f"SELECT DISTINCT {col} FROM {self.vista_catalogo} WHERE {col} IS NOT NULL AND {col} <> ''",
+                             anotar=False)
             data[clave] = [r[0] for r in rows]
         self._cache.update(at=time.time(), data=data)
         return data

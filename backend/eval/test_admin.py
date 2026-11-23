@@ -478,6 +478,18 @@ check("base: cada consulta queda con su SQL en una línea, parámetros y filas",
       ({k: anotadas[0][k] for k in ("sql", "params", "filas")}, anotadas[0]["ms"] >= 0),
       ({"sql": "SELECT Variedad, SUM(Kilos) AS Kilos FROM vista WHERE Especie = ? GROUP BY Variedad", "params": ["CEREZAS"], "filas": 2}, True))
 check("base: no se anotan más de las que sirven para revisar", len(anotadas), main.rf.MAX_CONSULTAS_ANOTADAS)
+# los catálogos y el rango de fechas preparan el terreno: no ocupan el cupo de la pregunta
+main.ia.trazar()
+main.rf.run("SELECT DISTINCT Especie FROM vista", [], anotar=False)
+main.rf.run("SELECT Variedad, SUM(Kilos) FROM vista GROUP BY Variedad", [])
+check("base: lo que se consulta sin anotar (catálogos, rango de fechas) no queda en la traza",
+      [c["sql"] for c in main.ia.traza()["consultas"]], ["SELECT Variedad, SUM(Kilos) FROM vista GROUP BY Variedad"])
+fuente = open(Path(main.rf.__file__).parent / "recepcion.py", encoding="utf-8").read() + open(Path(main.rf.__file__).parent / "dominios.py", encoding="utf-8").read()
+check("base: los catálogos, la temporada actual, el rango y los meses se consultan sin anotar", fuente.count("anotar=False)"), 5)
+main.ia.trazar()
+main.rf.run("SELECT Variedad, SUM(Kilos) AS Kilos FROM vista WHERE Especie = ? GROUP BY Variedad", ["CEREZAS"])
+for _ in range(30):
+    main.rf.run("SELECT 1", [])
 main.rf.get_connection = conexion_original
 
 # la redacción: lo que recibe el modelo y lo que escribe, tal cual (aquí el modelo es simulado)

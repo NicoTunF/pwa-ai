@@ -118,7 +118,9 @@ def anotar_consulta(sql: str, params, filas: int, ms: int, guardada: bool = Fals
                             "filas": filas, "ms": ms, **({"guardada": True} if guardada else {})})
 
 
-def run(sql: str, params=()):
+def run(sql: str, params=(), anotar: bool = True):
+    """Ejecuta la consulta. `anotar=False` es para lo que no responde la pregunta sino que prepara el terreno
+    (catálogos de nombres, rango de fechas): si se anotara, llenaría el cupo y dejaría fuera la consulta que importa."""
     if PROHIBIDO_RE.search(sql):
         raise DatoRestringido("La consulta nombra una columna que el charter prohíbe mostrar")
     inicio = time.monotonic()
@@ -130,7 +132,8 @@ def run(sql: str, params=()):
         if vetadas:
             raise DatoRestringido(f"El resultado trae columnas que el charter prohíbe mostrar: {vetadas}")
         rows = [[clean(v) for v in row] for row in cur.fetchall()]
-    anotar_consulta(sql, params, len(rows), int((time.monotonic() - inicio) * 1000))
+    if anotar:
+        anotar_consulta(sql, params, len(rows), int((time.monotonic() - inicio) * 1000))
     return columns, rows
 
 
@@ -193,16 +196,16 @@ def catalogs() -> dict:
         return _catalog_cache["data"]
     data = {}
     for col in CATALOG_COLUMNS:
-        _, rows = run(f"SELECT DISTINCT {col} FROM {VIEW} WHERE {col} IS NOT NULL AND {col} <> ''")
+        _, rows = run(f"SELECT DISTINCT {col} FROM {VIEW} WHERE {col} IS NOT NULL AND {col} <> ''", anotar=False)
         data[col] = [r[0] for r in rows]
-    _, rows = run(f"SELECT TOP 1 NombreTemporada FROM {VIEW} ORDER BY FechaRecepcion DESC")
+    _, rows = run(f"SELECT TOP 1 NombreTemporada FROM {VIEW} ORDER BY FechaRecepcion DESC", anotar=False)
     data["temporada_actual"] = rows[0][0] if rows else None
     _catalog_cache.update(at=time.time(), data=data)
     return data
 
 
 def rango() -> dict:
-    _, rows = run(f"SELECT MIN({FECHA}), MAX({FECHA}) FROM {VIEW}")
+    _, rows = run(f"SELECT MIN({FECHA}), MAX({FECHA}) FROM {VIEW}", anotar=False)
     return {"min": rows[0][0], "max": rows[0][1]}
 
 
@@ -238,7 +241,7 @@ def resumen(filters: dict) -> dict:
 
 def meses() -> list[str]:
     """Meses con recepción, del más reciente al más antiguo (ej. 'noviembre 2025')."""
-    _, rows = run(f"SELECT DISTINCT LEFT(FechaRecepcion, 7) FROM {VIEW} WHERE FechaRecepcion IS NOT NULL")
+    _, rows = run(f"SELECT DISTINCT LEFT(FechaRecepcion, 7) FROM {VIEW} WHERE FechaRecepcion IS NOT NULL", anotar=False)
     nombres = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto",
                "septiembre", "octubre", "noviembre", "diciembre"]
     out = []
