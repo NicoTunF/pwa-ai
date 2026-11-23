@@ -234,3 +234,41 @@ def marcar_detenida(usuario: dict, ref: str) -> None:
                 _detenidas.pop(clave, None)   # avisos que nunca tuvieron su pregunta
             if len(_detenidas) < 500:
                 _detenidas[(rut, ref)] = ahora
+
+
+# ---------- sugerencias: lo que este usuario suele preguntar ----------
+
+MAX_SUGERENCIAS = 5
+# Respuestas que indican que la pregunta no sirvió: no se vuelve a sugerir
+_NO_SUGERIR = ("Eso no lo puedo responder", "No estoy seguro de qué buscas", "Sin resultados", "(texto)",
+               "Pregunta no permitida", "Sobre este chat", "¡Hola! ¿En qué te ayudo?")
+# Preguntas que solo se entienden dentro de su conversación ("¿y por variedad?", "ordénala por kilos")
+_DE_SEGUIMIENTO = re.compile(r"^\W*(y|e|pero|ahora|tambien|también|solo|sólo|ordena\w*|quita\w*|agrega\w*|"
+                             r"deja\w*|vuelve\w*|sin filtros|tabla completa|por \w+)\b", re.IGNORECASE)
+
+
+def _clave(texto: str) -> str:
+    """La pregunta sin mayúsculas, signos ni espacios de más, para reconocer la misma escrita distinto."""
+    return re.sub(r"[^a-z0-9áéíóúñü]+", " ", texto.lower()).strip()
+
+
+def sugerencias(usuario: dict, limite: int = MAX_SUGERENCIAS) -> list[str]:
+    """Las preguntas que este usuario más repite (y, entre las igual de frecuentes, las más recientes).
+
+    Solo cuentan las que se respondieron con datos y se entienden por sí solas: quedan fuera las de
+    seguimiento, las que el chat no supo responder, las detenidas y las muy cortas."""
+    with _lock:
+        filas = _db().execute(
+            "SELECT n, pregunta, titulo, contexto FROM consultas WHERE rut = ? AND tipo = 'chat' "
+            "AND COALESCE(motor, '') IN ('ia', 'reglas') AND detenida = 0 ORDER BY n DESC LIMIT 300", (_rut(usuario),)).fetchall()
+    vistas: dict = {}
+    for n, pregunta, titulo, contexto in filas:
+        pregunta = (pregunta or "").strip()
+        if (titulo or "") in _NO_SUGERIR or contexto or not 12 <= len(pregunta) <= 110 or _DE_SEGUIMIENTO.match(pregunta):
+            continue
+        clave = _clave(pregunta)
+        if clave not in vistas:
+            vistas[clave] = {"texto": pregunta, "veces": 0, "ultima": n}   # el texto de la vez más reciente
+        vistas[clave]["veces"] += 1
+    orden = sorted(vistas.values(), key=lambda v: (-v["veces"], -v["ultima"]))
+    return [v["texto"] for v in orden[:max(0, limite)]]

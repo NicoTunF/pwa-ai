@@ -1,27 +1,8 @@
 <script setup lang="ts">
 import type { Chat, ChatMessage } from '~/composables/useChats'
-import type { Tag } from '~/components/TagBar.vue'
 import type { Cifra } from '~/components/HomeStats.vue'
 import type { Topic } from '~/components/HomeTopics.vue'
 
-// Consultas preseteadas que se muestran como tags junto al input
-const tags: Tag[] = [
-  {
-    label: 'Recepción de fruta',
-    kind: 'endpoint',
-    question: 'Muéstrame la recepción de fruta más reciente',
-    endpoint: '/api/recepcion-fruta'
-  },
-  { label: 'Recepción por fechas', kind: 'dates' },
-  { label: 'Top productores', kind: 'chat', question: 'Productores con más kilos esta temporada' },
-  // Un botón por cada tema que el chat responde, para que se sepa que existen
-  { label: 'Proceso', kind: 'chat', question: 'Kilos procesados por variedad' },
-  { label: 'Packing', kind: 'chat', question: 'Cajas embaladas por calibre' },
-  { label: 'Existencia', kind: 'chat', question: 'Existencia en planta por variedad' },
-  { label: 'Envases', kind: 'chat', question: 'Saldo de envases por productor' },
-  { label: 'Comparar', kind: 'compare' },
-  { label: 'Exportar Excel', kind: 'export' }
-]
 
 // Portada: una tarjeta por tema con preguntas listas para enviar, y las herramientas
 const topics: Topic[] = [
@@ -139,11 +120,25 @@ const hasMessages = computed(() => !!chat.value?.messages.length)
 const lastChat = computed(() => chats.value.find(c => c.messages.length && c.id !== activeId.value) ?? null)
 const busyIds = computed(() => chats.value.filter(c => isBusy(c)).map(c => c.id))
 const lastTableMsg = computed(() => [...(chat.value?.messages ?? [])].reverse().find(m => m.table))
-const activeForms = computed(() => {
-  const kinds: Tag['kind'][] = []
-  if (chat.value?.dateForm) kinds.push('dates')
-  if (chat.value?.compareForm) kinds.push('compare')
-  return kinds
+
+// Sugerencias dentro de un chat: hasta cinco preguntas, las que este usuario más repite (si aún no
+// tiene historia, una por tema). Se renuevan al terminar cada respuesta.
+const sugeridas = ref<{ question: string, propia: boolean }[]>([])
+async function cargarSugerencias() {
+  try {
+    const r = await $fetch<{ sugerencias: { question: string, propia: boolean }[] }>('/api/sugerencias', { baseURL: apiBase })
+    sugeridas.value = r.sugerencias
+  } catch {
+    // sin sugerencias nuevas: se conservan las que hubiera
+  }
+}
+// No se sugiere lo que ya se preguntó en este chat
+const sugerenciasChat = computed(() => {
+  const hechas = new Set((chat.value?.messages ?? []).filter(m => m.role === 'user').map(m => (m.text ?? '').trim().toLowerCase()))
+  return sugeridas.value.filter(s => !hechas.has(s.question.trim().toLowerCase())).slice(0, 5)
+})
+watch(busy, (ocupado, antes) => {
+  if (antes && !ocupado) cargarSugerencias()
 })
 
 onMounted(async () => {
@@ -165,6 +160,7 @@ watch(session, async (s) => {
   }
   solicitudes.vigilar()
   cargarInicio()
+  cargarSugerencias()
   // Al ingresar, recargar o volver a abrir la app se parte en la pantalla principal
   await load(s.rut)
   scrollToBottom(false)
@@ -321,18 +317,13 @@ function redo() {
   if (c && redoable.value) regenerate(c)
 }
 
-async function useTag(tag: Tag) {
+// Una sugerencia del chat: parte sin los filtros de preguntas anteriores, como una pregunta nueva
+function useSuggestion(question: string) {
   const c = chat.value
-  if (!c) return
-  // En pantallas chicas los tags se vuelven a ocultar después de elegir uno
+  if (!c || busy.value) return
+  // En pantallas chicas las sugerencias se vuelven a ocultar después de elegir una
   if (isNarrow.value) tagsOpen.value = false
-  if (tag.kind === 'export') return lastTableMsg.value && download(lastTableMsg.value)
-  if (busy.value) return
-  if (tag.kind === 'endpoint') return askEndpoint(c, tag.question, tag.endpoint)
-  // Los presets parten sin los filtros de preguntas anteriores
-  if (tag.kind === 'chat') return ask(c, tag.question, true, [], 'sugerida')
-  if (tag.kind === 'dates') return openDateForm(c)
-  if (tag.kind === 'compare') return openCompareForm(c)
+  ask(c, question, true, [], 'sugerida')
 }
 
 async function download(msg: ChatMessage) {
@@ -672,17 +663,14 @@ watch(() => chat.value?.compareForm, (form) => {
           @cancel="chat.compareForm = null"
         />
 
-        <!-- Con conversación, los tags van sobre el input; en un chat nuevo, debajo.
+        <!-- Con conversación: sobre el input, hasta cinco sugerencias según lo que este usuario suele preguntar.
              En pantallas chicas se ocultan y se abren con el botón de listado del input. -->
         <Transition name="tags">
-          <TagBar
-            v-if="hasMessages && showTags"
-            :tags="tags"
-            :busy="busy"
-            :active="activeForms"
-            :can-export="!!lastTableMsg"
-            :exporting="!!exportingId"
-            @use="useTag"
+          <SuggestionBar
+            v-if="hasMessages && showTags && sugerenciasChat.length"
+            :items="sugerenciasChat"
+            :disabled="busy"
+            @use="useSuggestion"
           />
         </Transition>
 
@@ -710,7 +698,7 @@ watch(() => chat.value?.compareForm, (form) => {
               class="tags-toggle"
               :class="{ active: tagsOpen }"
               :aria-expanded="tagsOpen"
-              :title="tagsOpen ? 'Ocultar consultas' : 'Mostrar consultas'"
+              :title="tagsOpen ? 'Ocultar sugerencias' : 'Mostrar sugerencias'"
               @click.stop="tagsOpen = !tagsOpen"
             >
               <svg v-if="!tagsOpen" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">

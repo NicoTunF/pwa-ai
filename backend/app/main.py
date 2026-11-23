@@ -197,6 +197,26 @@ def db_health():
         return JSONResponse(status_code=503, content={"status": "error", "error": str(err)})
 
 
+# Lo que se sugiere a quien todavía no tiene historia propia: una pregunta por tema
+SUGERENCIAS_BASE = ("Productores con más kilos esta temporada", "Kilos procesados por variedad", "Cajas embaladas por calibre",
+                    "Existencia en planta por variedad", "Saldo de envases por productor")
+
+
+@app.get("/api/sugerencias")
+def sugerencias(usuario: dict = Depends(auth.exigir_sesion)):
+    """Hasta cinco preguntas sugeridas para este usuario: primero las que él más repite; si no alcanzan,
+    se completa con una por tema. Cada usuario ve solo las suyas."""
+    try:
+        propias = historial.sugerencias(usuario)
+    except Exception as err:
+        logging.getLogger("sugerencias").warning("No se pudieron leer las sugerencias: %s", err)
+        propias = []
+    claves = {historial._clave(p) for p in propias}
+    base = [b for b in SUGERENCIAS_BASE if historial._clave(b) not in claves]
+    lista = [{"question": p, "propia": True} for p in propias] + [{"question": b, "propia": False} for b in base]
+    return {"sugerencias": lista[:historial.MAX_SUGERENCIAS]}
+
+
 @app.get("/api/inicio", dependencies=[Depends(auth.exigir_sesion)])
 def inicio_cifras():
     """Las cifras de la portada (recibido hoy, temporada, existencia y avance), con la pregunta que abre

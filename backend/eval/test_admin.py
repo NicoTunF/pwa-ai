@@ -313,6 +313,38 @@ with historial._lock:
     historial._db().commit()
 check("retención: la revisión se va con su consulta", (revision.limpiar(), main.admin_casos(14, "mal", False, jefe)["cuenta"]["mal"]), (1, 0))
 
+# ---------- sugerencias según el historial de cada usuario ----------
+carla = {"rut": "44444444-4", "name": "Carla Nueva"}
+check("sugerencias: sin historia, una por tema y no más de cinco",
+      ([x["propia"] for x in main.sugerencias(carla)["sugerencias"]], [x["question"] for x in main.sugerencias(carla)["sugerencias"]]),
+      ([False] * 5, list(main.SUGERENCIAS_BASE)))
+
+
+def anotar(texto, titulo="Kilos por variedad", motor="ia", **detalle):
+    historial.registrar(carla, texto, {"motor": motor, "answer": {"title": titulo}}, 900, detalle=detalle)
+
+
+anotar("kilos por productor esta semana")
+for texto in ("Kilos de cerezas por variedad", "kilos de cerezas por variedad", "¿Kilos de cerezas por variedad?"):
+    anotar(texto)
+anotar("¿y por variedad?")                                             # de seguimiento
+anotar("kilos de la santina en tuniche", contexto={"Especie": "CEREZAS"})   # dependía de los filtros del chat
+anotar("prueba")                                                        # muy corta
+anotar("¿cuánto me van a pagar por la fruta?", titulo="Eso no lo puedo responder")
+anotar("kilos de ciruelas en enero", motor="error")
+anotar("cajas embaladas por calibre de cerezas", ref="ref-00021-aaaa")
+main.chat_detenida(main.Detenida(ref="ref-00021-aaaa"), carla)
+lista = main.sugerencias(carla)["sugerencias"]
+check("sugerencias: primero lo que más repite, luego lo más reciente, y se completa hasta cinco",
+      [(x["question"], x["propia"]) for x in lista],
+      [("¿Kilos de cerezas por variedad?", True), ("kilos por productor esta semana", True),
+       *[(b, False) for b in main.SUGERENCIAS_BASE[:3]]])
+check("sugerencias: cada usuario ve solo las suyas",
+      any("cerezas por variedad" in x["question"].lower() for x in main.sugerencias(beto if "beto" in dir() else {"rut": "55555555-5", "name": "Otro"})["sugerencias"]), False)
+anotar("Productores con más kilos esta temporada")
+check("sugerencias: no se repite una propia con la de base",
+      [x["question"] for x in main.sugerencias(carla)["sugerencias"]].count("Productores con más kilos esta temporada"), 1)
+
 # ---------- cifras de la portada ----------
 from app import inicio  # noqa: E402
 
