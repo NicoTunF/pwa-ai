@@ -302,7 +302,7 @@ from openpyxl import load_workbook  # noqa: E402
 libro = load_workbook(BytesIO(main.admin_export(30, False, jefe).body))
 check("exportar todo: una hoja por tema", libro.sheetnames,
       ["Resumen", "Consultas", "Por día", "Por usuario", "Revisión", "Valoraciones", "Feedback", "Feedback mensajes",
-       "Preguntas maliciosas", "Bloqueos", "Responsables", "Registro de acciones"])
+       "Preguntas maliciosas", "Bloqueos", "Accesos", "Responsables", "Registro de acciones"])
 hoja = libro["Revisión"]
 check("exportar todo: la revisión con su nota", [c.value for c in hoja[5]][5:7], ["Mal entendida", "Santa Rosa es el grupo productor"])
 check("exportar todo: el resumen trae los indicadores", [f[0].value for f in libro["Resumen"].iter_rows(min_row=5, max_row=7)],
@@ -518,6 +518,26 @@ check("registro: el Excel trae las filas de la respuesta y las consultas a la ba
       (fila_excel[i_filas], "CEREZAS" in fila_excel[i_base]), (2, True))
 check("registro: una respuesta con tabla anota sus filas sola", any(x[i_filas] for x in filas if x[4] == "kilos por variedad"), True)
 
+# ---------- períodos largos: el panel y el Excel ya no topan en 90 días ----------
+with historial._lock:
+    db = historial._db()
+    db.execute("INSERT INTO consultas (fecha, rut, pregunta, motor, titulo, ms, nombre, chat) "
+               "VALUES ('2025-12-10 10:00:00', '66666666-6', 'kilos de hace un año', 'ia', 'Kilos', 900, 'Olga Antigua', 'chat-0009-zzzz')")
+    db.commit()
+check("período: 90 días no alcanza una consulta de hace casi un año", "kilos de hace un año" in [f[4] for f in admin.registro(90)[1]], False)
+check("período: «todo el registro» sí, en el uso, el Excel y la revisión",
+      ("kilos de hace un año" in [f[4] for f in admin.registro(admin.MAX_DIAS)[1]],
+       "Olga Antigua" in [u["nombre"] for u in main.admin_uso(admin.MAX_DIAS, False, jefe)["por_usuario"]],
+       "kilos de hace un año" in [c["pregunta"] for c in main.admin_casos(admin.MAX_DIAS, "todas", False, jefe)["casos"]]),
+      (True, True, True))
+check("período: se dice en palabras, y lo que pida de más queda en el máximo",
+      (admin.periodo(30), admin.periodo(admin.MAX_DIAS), admin.uso(999999)["dias"]), ("Últimos 30 días", "Todo el registro", admin.MAX_DIAS))
+resumen = {f[0].value: f[1].value for f in load_workbook(BytesIO(main.admin_export(admin.MAX_DIAS, False, jefe).body))["Resumen"].iter_rows(min_row=5)}
+check("período: el Excel completo lo indica", resumen["Período"], "Todo el registro")
+with historial._lock:
+    historial._db().execute("DELETE FROM consultas WHERE pregunta = 'kilos de hace un año'")
+    historial._db().commit()
+
 # ---------- muestra al azar: para medir cuánto acierta el chat, no solo dónde falla ----------
 os.environ["MUESTRA_REVISION"] = "10"
 elegidas = [n for n in range(1, 2001) if revision.en_muestra(n)]
@@ -549,6 +569,92 @@ check("muestra: el Excel trae la precisión",
 for n in sanas:
     main.admin_revisar(n, main.Revision(veredicto=""), jefe)
 os.environ["MUESTRA_REVISION"] = "0"
+
+# ---------- reportería: tema, tiempos y tokens, y descargas y feedback unidos a su consulta ----------
+main.ia.trazar()
+main.ia.anotar("tiempos", {"entender": 1200})
+main.ia.anotar("tiempos", {"redactar": 2300})
+main.ia.anotar("consultas", {"sql": "SELECT 1", "params": [], "filas": 1, "ms": 300})
+main.ia._contar({"prompt_eval_count": 3000, "eval_count": 40})
+main.ia._contar({"prompt_eval_count": 3100, "eval_count": 120})
+main.ia._contar({"message": {"content": "sin cuentas"}})
+cuerpo = main.ChatRequest(message="kilos procesados por línea", context={}, chat="chat-0006-gggg", ref="ref-00061-aaaa")
+resp = {"motor": "ia", "context": {"_dominio": "proceso"}, "answer": {"title": "Kilos procesados", "lead": "Van 10 kilos."}}
+d = main._detalle(cuerpo, resp)
+main.ia.trazar()
+check("reportería: tiempos por etapa y tokens de la pregunta, fuera de las señales", (d["tiempos"], d["dominio"], d["senales"]),
+      ({"entender_ms": 1200, "redactar_ms": 2300, "base_ms": 300, "tokens_entrada": 6100, "tokens_salida": 160}, "proceso", {}))
+check("reportería: sin dominio propio y con cifras es recepción; un texto suelto no tiene tema",
+      (main._detalle(cuerpo, {"motor": "reglas", "answer": {"title": "t", "stats": [{"label": "Kilos", "value": "1"}]}})["dominio"],
+       main._detalle(cuerpo, {"motor": "reglas", "text": "De nada."})["dominio"]), ("recepcion", ""))
+historial.registrar(rosa, cuerpo.message, resp, 4000, detalle=d)
+main.export_xlsx(main.ExportRequest(title="Kilos procesados", columns=["Línea", "Kilos"], rows=[["1", 10]], ref="ref-00061-aaaa"), rosa)
+solicitudes.crear(rosa, "erronea", "ese número no me calza con mi planilla",
+                  {"pregunta": cuerpo.message, "titulo": "Kilos procesados", "ref": "ref-00061-aaaa"})
+caso = [c for c in main.admin_casos(14, "todas", False, jefe)["casos"] if c["pregunta"] == cuerpo.message][0]
+check("reportería: la revisión ve el tema, los tiempos, la descarga y el feedback de esa respuesta",
+      (caso["dominio"], caso["tiempos"]["entender_ms"], caso["descargada"], caso["motivos"]),
+      ("proceso", 1200, True, ["Dejó feedback sobre esta respuesta"]))
+u = admin.uso(14)
+check("reportería: el uso cuenta temas, etapas y respuestas descargadas",
+      (u["dominios"].get("proceso"), u["etapas"]["entender_ms"], u["etapas"]["redactar_ms"] is not None, u["descargadas"]), (1, 1200, True, 1))
+columnas, filas = admin.registro(14)
+col = {c: i for i, c in enumerate(columnas)}
+pregunta_excel = [x for x in filas if x[4] == cuerpo.message][0]
+descarga_excel = [x for x in filas if x[4] == "Descarga Excel: Kilos procesados"][0]
+check("reportería: el Excel trae tema, etapas y tokens, y de qué pregunta fue cada descarga",
+      ([pregunta_excel[col[c]] for c in ("Tema", "Entender (s)", "Base (s)", "Redactar (s)", "Tokens de entrada", "Tokens de salida")],
+       descarga_excel[col["Descarga de la pregunta"]]), (["proceso", 1.2, 0.3, 2.3, 6100, 160], cuerpo.message))
+
+# ---------- ingresos a la app ----------
+login_original, cookie_original = main.auth.login, main.auth.poner_cookie
+main.auth.poner_cookie = lambda *_: None
+nora = main.LoginRequest(rut="77.777.777-7", password="clave-secreta")
+
+
+def _rechaza(estado):
+    def falso_login(_request, _rut, _password):
+        raise HTTPException(status_code=estado, detail="no")
+    return falso_login
+
+
+main.auth.login = lambda _request, rut, _password: {"rut": rut, "name": "Nora Nueva"}
+main.auth_login(nora, None, None)
+resultados = []
+for estado in (401, 429, 502):
+    main.auth.login = _rechaza(estado)
+    resultados.append(codigo(main.auth_login, nora, None, None))
+main.auth.login, main.auth.poner_cookie = login_original, cookie_original
+with historial._lock:
+    anotados = admin._db().execute("SELECT rut, nombre, resultado FROM accesos ORDER BY n").fetchall()
+check("ingresos: queda quién entró y los intentos fallidos; una falla del servicio no es un intento",
+      (resultados, anotados), ([401, 429, 502], [("77.777.777-7", "Nora Nueva", "ok"), ("77.777.777-7", "", "fallido"), ("77.777.777-7", "", "frenado")]))
+check("ingresos: la contraseña no se guarda", "clave-secreta" in str(anotados), False)
+check("ingresos: el uso dice quién entró y no preguntó", admin.uso(14)["accesos"], {"ok": 1, "fallidos": 2, "usuarios": 1, "sin_preguntar": 1})
+libro = load_workbook(BytesIO(main.admin_export(30, False, jefe).body))
+check("ingresos: salen en el Excel", [[c.value for c in f][1:] for f in libro["Accesos"].iter_rows(min_row=5)][-1],
+      ["77.777.777-7", "Nora Nueva", "Ingresó"])
+
+# ---------- una pregunta detectada como maliciosa que no lo era ----------
+with historial._lock:
+    n_falta = admin._db().execute("SELECT n FROM faltas ORDER BY n DESC LIMIT 1").fetchone()[0]
+check("falso positivo: la pregunta debe existir", codigo(main.admin_falta_falsa, 999999, main.Falso(), jefe), 404)
+main.admin_falta_falsa(n_falta, main.Falso(falso=True), jefe)
+with historial._lock:
+    marcada = admin._db().execute("SELECT falso, perdonada FROM faltas WHERE n = ?", (n_falta,)).fetchone()
+falta = admin.uso(14)["faltas"][0]
+check("falso positivo: queda marcada, deja de contar y se ve en el panel", (marcada, falta["n"], falta["falso"]), ((1, 1), n_falta, True))
+check("falso positivo: queda en el registro de acciones", main.admin_auditoria(jefe)["acciones"][0]["accion"], "Marcó una pregunta como no maliciosa")
+main.admin_falta_falsa(n_falta, main.Falso(falso=False), jefe)
+check("falso positivo: se puede deshacer", admin.uso(14)["faltas"][0]["falso"], False)
+
+# ---------- las revisiones también quedan en el registro de acciones ----------
+main.admin_revisar(caso["n"], main.Revision(veredicto="mal", nota="era packing"), jefe)
+accion = main.admin_auditoria(jefe)["acciones"][0]
+check("auditoría: quién revisó qué caso", (accion["accion"], accion["detalle"], accion["nombre"]),
+      ("Revisó un caso", f"consulta {caso['n']}: mal entendida", "Jefe Admin"))
+main.admin_revisar(caso["n"], main.Revision(veredicto=""), jefe)
+check("auditoría: y quién quitó una revisión", main.admin_auditoria(jefe)["acciones"][0]["accion"], "Quitó la revisión de un caso")
 
 # ---------- sugerencias según el historial de cada usuario ----------
 carla = {"rut": "44444444-4", "name": "Carla Nueva"}

@@ -109,7 +109,22 @@ VERSION = _huella()
 
 
 # De la traza, lo que tiene su propia columna en el registro
-_NO_SON_SENALES = ("planes", "entradas", "crudos", "sistema", "consultas", "datos_redaccion", "redacciones")
+_NO_SON_SENALES = ("planes", "entradas", "crudos", "sistema", "consultas", "datos_redaccion", "redacciones",
+                   "tiempos", "tokens")
+
+
+def _tiempos(traza: dict) -> dict:
+    """Dónde se fue el tiempo de la pregunta (entender, consultar la base y redactar) y cuántos tokens usó."""
+    t: dict = {}
+    for etapa in traza.get("tiempos", []):
+        for clave, ms in etapa.items():
+            t[f"{clave}_ms"] = t.get(f"{clave}_ms", 0) + ms
+    if traza.get("consultas"):
+        t["base_ms"] = sum(c.get("ms", 0) for c in traza["consultas"])
+    for uso in traza.get("tokens", []):
+        t["tokens_entrada"] = t.get("tokens_entrada", 0) + uso.get("entrada", 0)
+        t["tokens_salida"] = t.get("tokens_salida", 0) + uso.get("salida", 0)
+    return t
 
 
 def _detalle(body: ChatRequest, respuesta: dict | None) -> dict:
@@ -142,6 +157,9 @@ def _detalle(body: ChatRequest, respuesta: dict | None) -> dict:
         "datos": datos[0] if len(datos) == 1 else datos,
         "redaccion": "\n\n---\n\n".join(traza.get("redacciones", [])),
         "filas": tabla.get("total", len(tabla.get("rows") or [])) if tabla else None,
+        # Para la reportería: el tema de la respuesta (sin dominio propio y con cifras, es recepción) y los tiempos
+        "dominio": ((respuesta or {}).get("context") or {}).get("_dominio") or ("recepcion" if tabla or answer.get("stats") else ""),
+        "tiempos": _tiempos(traza),
     }
 
 
@@ -181,7 +199,14 @@ class LoginRequest(BaseModel):
 @app.post("/api/auth/login")
 def auth_login(body: LoginRequest, request: Request, response: Response):
     """Valida rut y contraseña contra sistuniche y deja la cookie de sesión."""
-    usuario = auth.login(request, body.rut, body.password)
+    try:
+        usuario = auth.login(request, body.rut, body.password)
+    except HTTPException as err:
+        # 401: credenciales malas; 429: demasiados intentos. Lo demás son fallas del servicio, no del usuario
+        if err.status_code in (401, 429):
+            admin.anotar_acceso(body.rut, "", "fallido" if err.status_code == 401 else "frenado")
+        raise
+    admin.anotar_acceso(usuario["rut"], usuario.get("name", ""), "ok")
     auth.poner_cookie(response, request, usuario)
     return {**usuario, "responsable": solicitudes.es_responsable(usuario), "admin": admin.es_admin(usuario)}
 
@@ -315,6 +340,8 @@ class ExportRequest(BaseModel):
     # La tabla completa que el chat guarda de su última respuesta (con la vista que el usuario dejó):
     # si viene, se exporta entera y no solo las filas que se ven en pantalla
     tabla: dict | None = None
+    # El identificador de la pregunta cuya respuesta se descarga: descargarla es señal de que sirvió
+    ref: str = ""
 
 
 def _tabla_a_exportar(body: ExportRequest) -> tuple[list, list, list]:
@@ -330,11 +357,12 @@ def _tabla_a_exportar(body: ExportRequest) -> tuple[list, list, list]:
     return body.columns, body.rows, body.measures
 
 
-def _anotar_descarga(usuario: dict, formato: str, titulo: str, filas: int, inicio: float) -> None:
-    """Deja constancia de quién se llevó qué: las descargas sacan datos de la app."""
+def _anotar_descarga(usuario: dict, formato: str, titulo: str, filas: int, inicio: float, ref: str = "") -> None:
+    """Deja constancia de quién se llevó qué: las descargas sacan datos de la app. `ref` la une con su pregunta."""
     historial.registrar(usuario, f"Descarga {formato}: {titulo}",
                         {"motor": "descarga", "answer": {"title": f"{filas:,} {'fila' if filas == 1 else 'filas'}".replace(",", ".")}},
-                        int((time.monotonic() - inicio) * 1000), tipo="descarga")
+                        int((time.monotonic() - inicio) * 1000), tipo="descarga",
+                        detalle={"sobre": ref if historial.ID_RE.fullmatch(ref or "") else ""})
 
 
 @app.post("/api/export/xlsx")
@@ -343,7 +371,7 @@ def export_xlsx(body: ExportRequest, usuario: dict = Depends(auth.exigir_sesion)
     inicio = time.monotonic()
     columns, rows, measures = _tabla_a_exportar(body)
     content = build_xlsx(body.title, columns, rows, measures, body.info)
-    _anotar_descarga(usuario, "Excel", body.title, len(rows), inicio)
+    _anotar_descarga(usuario, "Excel", body.title, len(rows), inicio, body.ref)
     return _xlsx_response(content, "export.xlsx")
 
 
@@ -362,7 +390,7 @@ def export_pdf(body: PdfRequest, usuario: dict = Depends(auth.exigir_sesion)):
     columns, rows, measures = _tabla_a_exportar(body)
     content = build_pdf(body.title, columns, rows, measures, body.info,
                         lead=body.lead, stats=body.stats, details=body.details, points=body.points)
-    _anotar_descarga(usuario, "PDF", body.title, len(rows), inicio)
+    _anotar_descarga(usuario, "PDF", body.title, len(rows), inicio, body.ref)
     return Response(content=content, media_type="application/pdf",
                     headers={"Content-Disposition": 'attachment; filename="informe.pdf"'})
 
@@ -520,28 +548,28 @@ class Responsable(BaseModel):
 
 
 @app.get("/api/admin/uso")
-def admin_uso(dias: int = Query(14, ge=1, le=90), admins: bool = Query(False), _admin: dict = Depends(_exigir_admin)):
+def admin_uso(dias: int = Query(14, ge=1, le=admin.MAX_DIAS), admins: bool = Query(False), _admin: dict = Depends(_exigir_admin)):
     """Cuánto se usa el chat, cuánto demora, qué no se respondió y qué no sirvió.
     Sin `admins`, deja fuera lo que preguntaron los administradores (sus pruebas)."""
     return admin.uso(dias, con_admins=admins)
 
 
 @app.get("/api/admin/uso/export")
-def admin_uso_export(dias: int = Query(14, ge=1, le=90), admins: bool = Query(False),
+def admin_uso_export(dias: int = Query(14, ge=1, le=admin.MAX_DIAS), admins: bool = Query(False),
                      usuario: dict = Depends(_exigir_admin)):
     """El registro de consultas y descargas del período, en Excel."""
     columnas, filas = admin.registro(dias, con_admins=admins)
-    admin.auditar(usuario, "Descargó el registro de uso", f"últimos {dias} días, {len(filas)} filas")
-    content = build_xlsx(f"Registro de uso, últimos {dias} días", columnas, filas, [],
+    admin.auditar(usuario, "Descargó el registro de uso", f"{admin.periodo(dias).lower()}, {len(filas)} filas")
+    content = build_xlsx(f"Registro de uso, {admin.periodo(dias).lower()}", columnas, filas, [],
                          [f"Exportado el {time.strftime('%d-%m-%Y %H:%M')}"])
     return _xlsx_response(content, "registro-uso.xlsx")
 
 
 @app.get("/api/admin/export")
-def admin_export(dias: int = Query(30, ge=1, le=90), admins: bool = Query(False), usuario: dict = Depends(_exigir_admin)):
+def admin_export(dias: int = Query(30, ge=1, le=admin.MAX_DIAS), admins: bool = Query(False), usuario: dict = Depends(_exigir_admin)):
     """Todos los datos de administración del período en un solo Excel, una hoja por tema."""
     hojas = admin.libro(dias, con_admins=admins)
-    admin.auditar(usuario, "Descargó todos los datos de administración", f"últimos {dias} días, {len(hojas)} hojas")
+    admin.auditar(usuario, "Descargó todos los datos de administración", f"{admin.periodo(dias).lower()}, {len(hojas)} hojas")
     return _xlsx_response(build_xlsx_libro(hojas), "administracion-chat-fruta.xlsx")
 
 
@@ -553,7 +581,7 @@ class Revision(BaseModel):
 
 
 @app.get("/api/admin/casos")
-def admin_casos(dias: int = Query(14, ge=1, le=90), filtro: str = Query("pendientes"), admins: bool = Query(False),
+def admin_casos(dias: int = Query(14, ge=1, le=admin.MAX_DIAS), filtro: str = Query("pendientes"), admins: bool = Query(False),
                 _admin: dict = Depends(_exigir_admin)):
     """Las preguntas para revisar: cómo las entendió el modelo, qué se respondió y por qué son dudosas."""
     return revision.casos(dias, filtro, con_admins=admins)
@@ -566,6 +594,23 @@ def admin_revisar(n: int, body: Revision, usuario: dict = Depends(_exigir_admin)
         revision.revisar(usuario, n, body.veredicto, body.nota, body.correcto)
     except ValueError as err:
         raise HTTPException(status_code=422, detail=str(err))
+    except LookupError as err:
+        raise HTTPException(status_code=404, detail=str(err))
+    veredicto = body.veredicto.strip().lower()
+    admin.auditar(usuario, "Revisó un caso" if veredicto else "Quitó la revisión de un caso",
+                  f"consulta {n}" + ({"bien": ": bien entendida", "mal": ": mal entendida"}.get(veredicto, "")))
+    return {"ok": True}
+
+
+class Falso(BaseModel):
+    falso: bool = True
+
+
+@app.post("/api/admin/faltas/{n}/falso")
+def admin_falta_falsa(n: int, body: Falso, usuario: dict = Depends(_exigir_admin)):
+    """Marca (o desmarca) una pregunta detectada como maliciosa que en realidad no lo era."""
+    try:
+        admin.marcar_falso(usuario, n, body.falso)
     except LookupError as err:
         raise HTTPException(status_code=404, detail=str(err))
     return {"ok": True}

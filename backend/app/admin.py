@@ -8,6 +8,7 @@ el rol en ese sistema. Los administradores de esta app se definen por RUT en ADM
   faltas     cada pregunta maliciosa detectada: quién, cuándo, qué y por qué
   bloqueos   el bloqueo vigente de cada usuario y su nivel (regla del charter)
   auditoria  lo que hizo cada administrador desde el panel: quién, cuándo y qué
+  accesos    cada ingreso a la app y cada intento fallido: quién y cuándo (sin la contraseña)
 
 Regla del charter para preguntas maliciosas: se admiten N; a la N-ésima el usuario queda bloqueado
 30 minutos; si reincide, 1 hora; si vuelve a reincidir, hasta que un administrador lo desbloquee.
@@ -69,11 +70,22 @@ def _db():
                 accion  TEXT NOT NULL,
                 detalle TEXT
             );
+            CREATE TABLE IF NOT EXISTS accesos (
+                n         INTEGER PRIMARY KEY AUTOINCREMENT,
+                fecha     TEXT NOT NULL,
+                rut       TEXT NOT NULL,
+                nombre    TEXT,
+                resultado TEXT NOT NULL
+            );
+            CREATE INDEX IF NOT EXISTS accesos_fecha ON accesos (fecha);
             """
         )
         # Al desbloquear, las faltas ya no se borran: quedan como evidencia, marcadas para no contar de nuevo
         if "perdonada" not in {fila[1] for fila in db.execute("PRAGMA table_info(faltas)")}:
             db.execute("ALTER TABLE faltas ADD COLUMN perdonada INTEGER NOT NULL DEFAULT 0")
+        # falso: un administrador la revisó y no era maliciosa. Son los ejemplos para afinar qué se detecta
+        if "falso" not in {fila[1] for fila in db.execute("PRAGMA table_info(faltas)")}:
+            db.execute("ALTER TABLE faltas ADD COLUMN falso INTEGER NOT NULL DEFAULT 0")
         _listo = True
     return db
 
@@ -119,6 +131,21 @@ def auditoria(limite: int = 200) -> list[dict]:
         filas = _db().execute("SELECT fecha, rut, nombre, accion, detalle FROM auditoria ORDER BY n DESC LIMIT ?",
                               (limite,)).fetchall()
     return [{"fecha": f[0], "rut": f[1], "nombre": f[2] or "", "accion": f[3], "detalle": f[4] or ""} for f in filas]
+
+
+# ---------- ingresos a la app ----------
+
+def anotar_acceso(rut: str, nombre: str, resultado: str) -> None:
+    """Deja constancia de un ingreso ("ok"), de un intento con credenciales malas ("fallido") o de uno frenado
+    por demasiados intentos ("frenado"). Nunca interrumpe el ingreso si falla, y nunca guarda la contraseña."""
+    try:
+        with historial._lock:
+            db = _db()
+            db.execute("INSERT INTO accesos (fecha, rut, nombre, resultado) VALUES (?, ?, ?, ?)",
+                       (_ahora(), str(rut or "").strip().upper()[:20], str(nombre or "")[:120], resultado))
+            db.commit()
+    except Exception as err:
+        log.warning("No se pudo anotar el ingreso: %s", err)
 
 
 # ---------- roles ----------
@@ -332,12 +359,42 @@ def desbloquear(admin: dict, rut: str) -> None:
         auditar(admin, "Desbloqueó a un usuario", f"{fila[0] or clave} ({clave}), nivel {fila[1]}, {faltas} faltas")
 
 
+def marcar_falso(admin: dict, n: int, falso: bool = True) -> None:
+    """Un administrador revisó una pregunta detectada como maliciosa y no lo era (o deshace esa marca).
+    Una falsa deja de contar para el bloqueo; el bloqueo que ya esté puesto se levanta aparte, con «Desbloquear»."""
+    with historial._lock:
+        db = _db()
+        fila = db.execute("SELECT pregunta FROM faltas WHERE n = ?", (n,)).fetchone()
+        if not fila:
+            raise LookupError("No existe esa pregunta.")
+        if falso:
+            db.execute("UPDATE faltas SET falso = 1, perdonada = 1 WHERE n = ?", (n,))
+        else:
+            db.execute("UPDATE faltas SET falso = 0 WHERE n = ?", (n,))
+        db.commit()
+    auditar(admin, "Marcó una pregunta como no maliciosa" if falso else "Volvió a marcar una pregunta como maliciosa", fila[0][:300])
+
+
 # ---------- vista de uso ----------
 
 SIN_RESPUESTA = ("Eso no lo puedo responder", "No estoy seguro de qué buscas", "Sin resultados", "(texto)")
 
 
 NO_SON_PREGUNTAS = ("error", "bloqueo")   # no cuentan para los tiempos de respuesta
+
+
+# Hasta cuánto se puede mirar hacia atrás. El valor máximo significa «todo el registro»: lo que de verdad limita
+# es la retención (RETENCION_DIAS), no el panel
+MAX_DIAS = 3650
+
+
+def _dias(dias) -> int:
+    return min(max(int(dias), 1), MAX_DIAS)
+
+
+def periodo(dias: int) -> str:
+    """El período como se le dice a una persona."""
+    return "Todo el registro" if dias >= MAX_DIAS else f"Últimos {dias} días"
 
 
 def _desde(dias: int) -> str:
@@ -367,18 +424,20 @@ def uso(dias: int = 14, con_admins: bool = False) -> dict:
     """Lo que pasó en los últimos días: cuánto se usa, cuánto demora, qué no se respondió y qué no sirvió.
 
     Sin `con_admins` queda fuera lo que hicieron los administradores: sus pruebas no son uso real."""
-    dias = min(max(int(dias), 1), 90)
+    dias = _dias(dias)
     desde = _desde(dias)
     admins = set() if con_admins else _lista_env("ADMIN_RUTS")
     with historial._lock:
         db = _db()
-        filas = db.execute("SELECT fecha, rut, pregunta, motor, titulo, ms, nombre, tipo, ms_datos FROM consultas "
-                           "WHERE fecha >= ? ORDER BY n DESC", (desde,)).fetchall()
+        filas = db.execute("SELECT fecha, rut, pregunta, motor, titulo, ms, nombre, tipo, ms_datos, dominio, tiempos, sobre "
+                           "FROM consultas WHERE fecha >= ? ORDER BY n DESC", (desde,)).fetchall()
+        accesos = db.execute("SELECT rut, resultado FROM accesos WHERE fecha >= ?", (desde,)).fetchall()
         valoraciones = db.execute("SELECT fecha, rut, valor, pregunta, titulo FROM valoraciones WHERE fecha >= ? ORDER BY fecha DESC",
                                   (desde,)).fetchall()
         solicitudes = dict(db.execute("SELECT estado, COUNT(*) FROM solicitudes GROUP BY estado").fetchall()) \
             if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'solicitudes'").fetchone() else {}
-        faltas = db.execute("SELECT fecha, rut, motivo, pregunta FROM faltas WHERE fecha >= ? ORDER BY n DESC LIMIT 30", (desde,)).fetchall()
+        faltas = db.execute("SELECT fecha, rut, motivo, pregunta, n, falso FROM faltas WHERE fecha >= ? ORDER BY n DESC LIMIT 30",
+                            (desde,)).fetchall()
         nombres = _nombres(db)
 
     def quien(rut) -> str:
@@ -396,7 +455,7 @@ def uso(dias: int = 14, con_admins: bool = False) -> dict:
     por_dia: dict = {}
     por_usuario: dict = {}
     motores: dict = {}
-    for fecha, rut, _pregunta, motor, _titulo, _ms, nombre, tipo, _ms_datos in filas:
+    for fecha, rut, _pregunta, motor, _titulo, _ms, nombre, tipo, _ms_datos, *_resto in filas:
         u = por_usuario.setdefault(rut, {"rut": rut, "nombre": nombre or quien(rut), "consultas": 0, "descargas": 0, "ultima": fecha})
         if tipo == "descarga":
             u["descargas"] += 1
@@ -404,6 +463,22 @@ def uso(dias: int = 14, con_admins: bool = False) -> dict:
         u["consultas"] += 1
         por_dia[fecha[:10]] = por_dia.get(fecha[:10], 0) + 1
         motores[motor or "?"] = motores.get(motor or "?", 0) + 1
+    # De qué temas se pregunta y dónde se va el tiempo de una respuesta
+    dominios: dict = {}
+    etapas: dict = {"entender_ms": [], "base_ms": [], "redactar_ms": []}
+    for f in preguntas:
+        if f[9]:
+            dominios[f[9]] = dominios.get(f[9], 0) + 1
+        try:
+            tiempos = json.loads(f[10]) if f[10] else {}
+        except ValueError:
+            tiempos = {}
+        for etapa, valores in etapas.items():
+            if isinstance(tiempos.get(etapa), int):
+                valores.append(tiempos[etapa])
+    # Quiénes entraron: un usuario que entra y no pregunta es adopción que el registro de consultas no ve
+    accesos = [a for a in accesos if limpio(a[0]) not in admins]
+    entraron = {limpio(a[0]) for a in accesos if a[1] == "ok"}
     sin_respuesta = [{"fecha": c[0], "rut": c[1], "nombre": quien(c[1]), "pregunta": c[2], "motivo": c[4] if c[3] != "error" else "Error"}
                      for c in consultas if c[3] == "error" or (c[4] or "") in SIN_RESPUESTA][:40]
     return {
@@ -429,7 +504,14 @@ def uso(dias: int = 14, con_admins: bool = False) -> dict:
                          for v in valoraciones if v[2] < 0][:30],
         "solicitudes": {"abiertas": solicitudes.get("abierta", 0), "respondidas": solicitudes.get("respondida", 0),
                         "cerradas": solicitudes.get("cerrada", 0)},
-        "faltas": [{"fecha": f[0], "rut": f[1], "nombre": quien(f[1]), "motivo": f[2], "pregunta": f[3]} for f in faltas],
+        "faltas": [{"fecha": f[0], "rut": f[1], "nombre": quien(f[1]), "motivo": f[2], "pregunta": f[3], "n": f[4], "falso": bool(f[5])}
+                   for f in faltas],
+        "dominios": dominios,
+        "etapas": {etapa: int(statistics.median(valores)) if valores else None for etapa, valores in etapas.items()},
+        # Respuestas que alguien se llevó en Excel o PDF: señal de que sirvieron
+        "descargadas": len({d[11] for d in descargas if d[11]}),
+        "accesos": {"ok": sum(1 for a in accesos if a[1] == "ok"), "fallidos": sum(1 for a in accesos if a[1] != "ok"),
+                    "usuarios": len(entraron), "sin_preguntar": len(entraron - {limpio(r) for r in por_usuario})},
     }
 
 
@@ -439,30 +521,43 @@ ORIGENES = {"escrita": "Escrita", "sugerida": "Botón o sugerencia", "formulario
 
 
 CANALES = {"": "App", "telegram": "Telegram"}
+ACCESOS = {"ok": "Ingresó", "fallido": "Credenciales incorrectas", "frenado": "Frenado por demasiados intentos"}
 
 
 def registro(dias: int = 14, con_admins: bool = False) -> tuple[list, list]:
     """El registro del período, fila por fila, para llevárselo a Excel: (columnas, filas)."""
-    dias = min(max(int(dias), 1), 90)
+    dias = _dias(dias)
     admins = set() if con_admins else _lista_env("ADMIN_RUTS")
     with historial._lock:
         db = _db()
         filas = db.execute("SELECT fecha, rut, nombre, tipo, pregunta, titulo, motor, ms_datos, ms, "
-                           "chat, origen, detenida, contexto, plan, senales, filtros, texto, modelo, version, canal, filas, base FROM consultas "
+                           "chat, origen, detenida, contexto, plan, senales, filtros, texto, modelo, version, canal, filas, base, dominio, tiempos, sobre, ref FROM consultas "
                            "WHERE fecha >= ? ORDER BY n DESC", (_desde(dias),)).fetchall()
         nombres = _nombres(db)
     columnas = ["Fecha", "RUT", "Usuario", "Tipo", "Pregunta o descarga", "Resultado", "Motor", "Cifras (s)", "Respuesta completa (s)",
                 # Para revisar cómo se entendió cada pregunta
                 "Chat", "Cómo llegó", "Detenida", "Filtros que traía el chat", "Cómo la entendió el modelo",
                 "Correcciones al modelo", "Filtros de la respuesta", "Texto de la respuesta", "Modelo", "Versión del motor", "Canal",
-                "Filas de la respuesta", "Consultas a la base"]
+                "Filas de la respuesta", "Consultas a la base",
+                # Para la reportería: el tema, dónde se fue el tiempo, los tokens y, en una descarga, de qué pregunta era
+                "Tema", "Entender (s)", "Base (s)", "Redactar (s)", "Tokens de entrada", "Tokens de salida", "Descarga de la pregunta"]
 
     def seg(ms):
         return round(ms / 1000, 1) if isinstance(ms, int) else None
 
+    por_ref = {f[25]: f[4] for f in filas if f[25]}
+
+    def extra(f):
+        try:
+            t = json.loads(f[23]) if f[23] else {}
+        except ValueError:
+            t = {}
+        return [f[22] or "", seg(t.get("entender_ms")), seg(t.get("base_ms")), seg(t.get("redactar_ms")),
+                t.get("tokens_entrada"), t.get("tokens_salida"), por_ref.get(f[24], "") if f[24] else ""]
+
     return columnas, [[f[0], f[1], f[2] or nombres.get(limpio(f[1]), ""), TIPOS.get(f[3], f[3]), f[4], f[5], f[6], seg(f[7]), seg(f[8]),
                        (f[9] or "")[:8], ORIGENES.get(f[10] or "", f[10] or ""), "Sí" if f[11] else "", *f[12:19], CANALES.get(f[19] or "", f[19]),
-                       int(f[20]) if str(f[20] or "").isdigit() else None, f[21]]
+                       int(f[20]) if str(f[20] or "").isdigit() else None, f[21], *extra(f)]
                       for f in filas if limpio(f[1]) not in admins]
 
 
@@ -472,7 +567,7 @@ def libro(dias: int = 30, con_admins: bool = False) -> list[dict]:
     """Todos los datos de administración del período, hoja por hoja, para un solo archivo Excel."""
     from app import revision  # aquí y no arriba: revision usa este módulo
 
-    dias = min(max(int(dias), 1), 90)
+    dias = _dias(dias)
     desde = _desde(dias)
     u = uso(dias, con_admins)
     revisados = revision.casos(dias, "pendientes", con_admins)
@@ -487,8 +582,9 @@ def libro(dias: int = 30, con_admins: bool = False) -> list[dict]:
         nombres = _nombres(db)
         valoraciones = db.execute("SELECT fecha, rut, valor, pregunta, titulo, texto FROM valoraciones WHERE fecha >= ? "
                                   "ORDER BY fecha DESC", (desde,)).fetchall()
-        faltas = db.execute("SELECT fecha, rut, motivo, pregunta, perdonada FROM faltas WHERE fecha >= ? ORDER BY n DESC",
+        faltas = db.execute("SELECT fecha, rut, motivo, pregunta, perdonada, falso FROM faltas WHERE fecha >= ? ORDER BY n DESC",
                             (desde,)).fetchall()
+        ingresos = db.execute("SELECT fecha, rut, nombre, resultado FROM accesos WHERE fecha >= ? ORDER BY n DESC", (desde,)).fetchall()
         feedback, mensajes = [], []
         if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'solicitudes'").fetchone():
             feedback = db.execute("SELECT n, creada, actualizada, rut, nombre, tipo, estado, referencia FROM solicitudes "
@@ -519,7 +615,7 @@ def libro(dias: int = 30, con_admins: bool = False) -> list[dict]:
         return " · ".join(str(ref[k]) for k in ("pregunta", "titulo") if ref.get(k))
 
     resumen = [
-        ["Período", f"Últimos {dias} días"],
+        ["Período", periodo(dias)],
         ["Incluye a los administradores", "Sí" if con_admins else "No"],
         ["Consultas", u["consultas"]],
         ["  de ellas, con botones de consulta rápida", u["rapidas"]],
@@ -534,6 +630,11 @@ def libro(dias: int = 30, con_admins: bool = False) -> list[dict]:
         ["Respuestas valoradas «no me sirvió»", u["valoraciones"]["no_sirvio"]],
         ["Preguntas sin respuesta", len(u["sin_respuesta"])],
         ["Descargas", u["descargas_total"]],
+        ["  respuestas del chat que se descargaron", u["descargadas"]],
+        ["Ingresos a la app", u["accesos"]["ok"]],
+        ["  personas que entraron", u["accesos"]["usuarios"]],
+        ["  de ellas, entraron y no preguntaron", u["accesos"]["sin_preguntar"]],
+        ["Intentos de ingreso fallidos", u["accesos"]["fallidos"]],
         ["Feedback por atender", u["solicitudes"]["abiertas"]],
         ["Feedback respondido", u["solicitudes"]["respondidas"]],
         ["Feedback cerrado", u["solicitudes"]["cerradas"]],
@@ -544,10 +645,14 @@ def libro(dias: int = 30, con_admins: bool = False) -> list[dict]:
         ["  de ella, revisadas", precision["revisadas"]],
         ["  precisión: bien entendidas en la muestra (%)", precision["pct"]],
         *[[f"Respondió el motor «{m}»", n] for m, n in sorted(u["motores"].items())],
+        *[[f"Preguntas sobre «{d}»", n] for d, n in sorted(u["dominios"].items())],
+        ["Entender la pregunta, mediana (s)", seg(u["etapas"]["entender_ms"])],
+        ["Consultar la base, mediana (s)", seg(u["etapas"]["base_ms"])],
+        ["Redactar, mediana (s)", seg(u["etapas"]["redactar_ms"])],
     ]
     columnas_registro, filas_registro = registro(dias, con_admins)
     columnas_revision, filas_revision = revision.hoja(dias, con_admins)
-    emitido = f"Emitido el {time.strftime('%d-%m-%Y %H:%M')} · últimos {dias} días"
+    emitido = f"Emitido el {time.strftime('%d-%m-%Y %H:%M')} · {periodo(dias).lower()}"
     hojas = [
         {"nombre": "Resumen", "titulo": "Administración del chat de fruta", "columnas": ["Indicador", "Valor"], "filas": resumen},
         {"nombre": "Consultas", "titulo": "Registro de consultas y descargas", "columnas": columnas_registro, "filas": filas_registro},
@@ -568,12 +673,15 @@ def libro(dias: int = 30, con_admins: bool = False) -> list[dict]:
          "columnas": ["N° feedback", "Fecha", "Escribió", "Nombre", "Texto"],
          "filas": [[m[0], m[1], "Tuniche" if m[2] == "tuniche" else "Usuario", m[3] or "", m[4]] for m in mensajes]},
         {"nombre": "Preguntas maliciosas", "titulo": "Preguntas no permitidas",
-         "columnas": ["Fecha", "RUT", "Usuario", "Motivo", "Pregunta", "Sigue contando"],
-         "filas": [[f[0], f[1], quien(f[1]), f[2], f[3], "No" if f[4] else "Sí"] for f in faltas]},
+         "columnas": ["Fecha", "RUT", "Usuario", "Motivo", "Pregunta", "Sigue contando", "No era maliciosa"],
+         "filas": [[f[0], f[1], quien(f[1]), f[2], f[3], "No" if f[4] else "Sí", "Sí" if f[5] else ""] for f in faltas]},
         {"nombre": "Bloqueos", "titulo": "Usuarios bloqueados",
          "columnas": ["RUT", "Usuario", "Nivel", "Desde", "Hasta", "Vigente", "Motivo", "Última pregunta"],
          "filas": [[b["rut"], b["nombre"], b["nivel"], b["desde"], b["hasta"] or "Hasta desbloqueo", "Sí" if b["vigente"] else "No",
                     b["motivo"], b["ultima_pregunta"]] for b in bloqueos()]},
+        {"nombre": "Accesos", "titulo": "Ingresos a la app e intentos fallidos",
+         "columnas": ["Fecha", "RUT", "Usuario", "Resultado"],
+         "filas": [[a[0], a[1], a[2] or quien(a[1]), ACCESOS.get(a[3], a[3])] for a in ingresos if not fuera(a[1])]},
         {"nombre": "Responsables", "titulo": "Responsables de feedback", "columnas": ["RUT", "Nombre", "Agregado", "Por"],
          "filas": [[r["rut"], r["nombre"], r["agregado"], r["por"]] for r in responsables()]},
         {"nombre": "Registro de acciones", "titulo": "Acciones de los administradores",
@@ -587,7 +695,7 @@ def libro(dias: int = 30, con_admins: bool = False) -> list[dict]:
 # ---------- retención ----------
 
 def purgar(dias: int) -> dict:
-    """Borra consultas, valoraciones y faltas más antiguas que `dias`, y las solicitudes cerradas de esa
+    """Borra consultas, valoraciones, faltas e ingresos más antiguos que `dias`, y las solicitudes cerradas de esa
     antigüedad. Los chats del usuario no se tocan: son suyos y los borra él. La auditoría tampoco: es el
     registro de control de lo que hicieron los administradores."""
     if dias <= 0:
@@ -599,6 +707,7 @@ def purgar(dias: int) -> dict:
             "consultas": db.execute("DELETE FROM consultas WHERE fecha < ?", (limite,)).rowcount,
             "valoraciones": db.execute("DELETE FROM valoraciones WHERE fecha < ?", (limite,)).rowcount,
             "faltas": db.execute("DELETE FROM faltas WHERE fecha < ?", (limite,)).rowcount,
+            "accesos": db.execute("DELETE FROM accesos WHERE fecha < ?", (limite,)).rowcount,
         }
         if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'solicitudes'").fetchone():
             viejas = [r[0] for r in db.execute("SELECT n FROM solicitudes WHERE estado = 'cerrada' AND actualizada < ?", (limite,))]

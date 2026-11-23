@@ -647,6 +647,8 @@ export function useChats() {
           columns: table.columns,
           rows: table.rows,
           measures: table.measures ?? [],
+          // La pregunta de esta respuesta: en el registro, la descarga queda unida a ella
+          ref: msg.ref ?? '',
           ...(completa ? { tabla: completa } : {}),
           // El PDF lleva además lo que acompaña a la tabla en el chat
           ...(format === 'pdf'

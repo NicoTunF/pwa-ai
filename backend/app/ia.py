@@ -233,7 +233,16 @@ def _post(payload: dict) -> dict:
         method="POST",
     )
     with urllib.request.urlopen(req, timeout=_timeout()) as res:
-        return json.loads(res.read())
+        datos = json.loads(res.read())
+    _contar(datos)
+    return datos
+
+
+def _contar(respuesta: dict) -> None:
+    """Anota los tokens que Ollama dice haber leído y escrito en esta llamada (si los informa)."""
+    entrada, salida = respuesta.get("prompt_eval_count"), respuesta.get("eval_count")
+    if isinstance(entrada, int) or isinstance(salida, int):
+        anotar("tokens", {"entrada": entrada or 0, "salida": salida or 0})
 
 
 # ---------- respuesta en vivo ----------
@@ -302,6 +311,7 @@ def _post_en_vivo(payload: dict) -> str:
                 partes.append(trozo)
                 emitir("texto", delta=trozo)
             if d.get("done"):
+                _contar(d)
                 break
     return "".join(partes)
 
@@ -425,9 +435,11 @@ def interpretar(mensaje: str, contexto: dict, cats: dict, rango: dict) -> dict |
     except Exception as err:
         log.warning("IA no disponible (%s): se responde con el motor por reglas", err)
         anotar("ia_fallo", f"{type(err).__name__}: {err}"[:300])
+        anotar("tiempos", {"entender": int((time.monotonic() - inicio) * 1000)})
         return None
     log.info("IA %s en %.1fs: %s", modelo(), time.monotonic() - inicio, json.dumps(plan, ensure_ascii=False))
     anotar("planes", dict(plan))
+    anotar("tiempos", {"entender": int((time.monotonic() - inicio) * 1000)})
     # La conversación con el modelo se guarda para el paso 2 (redactar): al continuar la misma
     # conversación, Ollama reutiliza lo ya procesado y no relee las instrucciones
     plan["_mensajes"] = [*mensajes, {"role": "assistant", "content": json.dumps(plan, ensure_ascii=False)}]
@@ -495,6 +507,7 @@ def _escribir(plan: dict, pedido: str, datos: dict) -> str | None:
         log.warning("La IA no pudo redactar (%s): se usa el texto de plantilla", err)
         return None
     log.info("IA redactó en %.1fs: %s", time.monotonic() - inicio, texto.replace("\n", " "))
+    anotar("tiempos", {"redactar": int((time.monotonic() - inicio) * 1000)})
     if con_datos and texto:
         anotar("redacciones", texto)   # tal como la escribió: después puede descartarse al verificarla
     return texto or None

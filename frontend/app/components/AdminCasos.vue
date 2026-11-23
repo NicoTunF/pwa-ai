@@ -31,6 +31,10 @@ interface Caso {
   datos: unknown
   redaccion: string
   filas: number | null
+  // Para la reportería: el tema, dónde se fue el tiempo y si el usuario se llevó la respuesta
+  dominio: string
+  tiempos: { entender_ms?: number, base_ms?: number, redactar_ms?: number, tokens_entrada?: number, tokens_salida?: number }
+  descargada: boolean
   motivos: string[]
   // Elegida al azar para medir la precisión (ver «Muestra al azar»)
   muestra: boolean
@@ -218,6 +222,9 @@ const MOTORES: Record<string, string> = { ia: 'Modelo', reglas: 'Reglas (sin mod
         <option :value="14">Últimos 14 días</option>
         <option :value="30">Últimos 30 días</option>
         <option :value="90">Últimos 90 días</option>
+        <option :value="180">Últimos 6 meses</option>
+        <option :value="365">Último año</option>
+        <option :value="3650">Todo el registro</option>
       </select>
       <label class="check">
         <input v-model="conAdmins" type="checkbox">
@@ -261,8 +268,9 @@ const MOTORES: Record<string, string> = { ia: 'Modelo', reglas: 'Reglas (sin mod
 
     <article v-for="c in datos?.casos ?? []" :key="c.n" class="caso" :class="c.revision?.veredicto">
       <header>
-        <span class="meta">{{ corta(c.fecha) }} · {{ c.nombre || c.rut }}<template v-if="c.origen"> · {{ c.origen }}</template><template v-if="c.canal === 'telegram'"> · por Telegram</template></span>
+        <span class="meta">{{ corta(c.fecha) }} · {{ c.nombre || c.rut }}<template v-if="c.origen"> · {{ c.origen }}</template><template v-if="c.canal === 'telegram'"> · por Telegram</template><template v-if="c.dominio"> · {{ c.dominio }}</template></span>
         <span v-for="m in c.motivos" :key="m" class="motivo">{{ m }}</span>
+        <span v-if="c.descargada" class="motivo azar" title="Se la llevó en Excel o PDF: señal de que le sirvió">Descargó la respuesta</span>
         <span v-if="c.muestra" class="motivo azar" title="Elegida al azar entre todas las preguntas, para medir cuánto acierta el chat">Muestra al azar</span>
       </header>
 
@@ -305,6 +313,10 @@ const MOTORES: Record<string, string> = { ia: 'Modelo', reglas: 'Reglas (sin mod
             {{ MOTORES[c.motor] ?? c.motor }}<template v-if="c.ms != null"> · {{ segundos(c.ms) }}</template>
             <template v-if="c.filas != null"> · {{ c.filas.toLocaleString('es-CL') }} {{ c.filas === 1 ? 'fila' : 'filas' }}</template>
             <template v-if="c.detenida"> · detenida por el usuario</template>
+            <template v-if="c.tiempos.entender_ms != null || c.tiempos.redactar_ms != null">
+              · entender {{ segundos(c.tiempos.entender_ms ?? null) }}, base {{ segundos(c.tiempos.base_ms ?? null) || '0 s' }},
+              redactar {{ segundos(c.tiempos.redactar_ms ?? null) || '—' }}
+            </template>
           </span>
         </p>
         <div v-if="c.filtros.length" class="chips"><span v-for="f in c.filtros" :key="f">{{ f }}</span></div>

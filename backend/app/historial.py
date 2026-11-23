@@ -45,9 +45,14 @@ ID_RE = re.compile(r"[A-Za-z0-9-]{8,64}")
 #   datos      lo que recibió el modelo para redactar (JSON): título, cifras y las primeras filas de la tabla
 #   redaccion  el texto que escribió el modelo, tal cual; `texto` es lo que se mostró (pudo descartarse)
 #   filas      cuántas filas tiene la tabla de la respuesta
+# Y para la reportería:
+#   dominio  de qué tema fue la respuesta (recepcion, proceso, packing…)
+#   tiempos  dónde se fue el tiempo (JSON): entender_ms, base_ms y redactar_ms, y los tokens leídos y escritos
+#   sobre    en una descarga, el `ref` de la pregunta cuya respuesta se descargó
 DETALLE = ("chat", "ref", "origen", "contexto", "plan", "senales", "filtros", "texto", "modelo", "version",
-           "entrada", "salida", "instrucciones", "canal", "base", "datos", "redaccion", "filas")
-_EN_JSON = ("contexto", "plan", "senales", "filtros", "salida", "base", "datos")
+           "entrada", "salida", "instrucciones", "canal", "base", "datos", "redaccion", "filas",
+           "dominio", "tiempos", "sobre")
+_EN_JSON = ("contexto", "plan", "senales", "filtros", "salida", "base", "datos", "tiempos")
 _LARGO = {"entrada": 12000, "redaccion": 4000}   # lo demás, 2.000 caracteres
 MAX_JSON = 12000
 

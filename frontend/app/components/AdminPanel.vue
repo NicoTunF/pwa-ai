@@ -26,7 +26,12 @@ interface Uso {
   valoraciones: { sirvio: number, no_sirvio: number }
   no_sirvieron: { fecha: string, rut: string, nombre: string, pregunta: string, titulo: string }[]
   solicitudes: { abiertas: number, respondidas: number, cerradas: number }
-  faltas: { fecha: string, rut: string, nombre: string, motivo: string, pregunta: string }[]
+  faltas: { fecha: string, rut: string, nombre: string, motivo: string, pregunta: string, n: number, falso: boolean }[]
+  // Reportería: temas de las preguntas, dónde se va el tiempo, respuestas descargadas e ingresos a la app
+  dominios: Record<string, number>
+  etapas: { entender_ms: number | null, base_ms: number | null, redactar_ms: number | null }
+  descargadas: number
+  accesos: { ok: number, fallidos: number, usuarios: number, sin_preguntar: number }
 }
 interface Accion { fecha: string, rut: string, nombre: string, accion: string, detalle: string }
 interface Responsable { rut: string, nombre: string, agregado: string, por: string }
@@ -160,6 +165,16 @@ async function quitar(r: Responsable) {
   }
 }
 
+// Una pregunta detectada como maliciosa que no lo era: deja de contar y queda como ejemplo para afinar la detección
+async function noMaliciosa(f: Uso['faltas'][number]) {
+  try {
+    await api(`/api/admin/faltas/${f.n}/falso`, { method: 'POST', body: { falso: !f.falso } })
+    await cargar()
+  } catch (err: any) {
+    error.value = detalle(err, 'No pude guardar el cambio.')
+  }
+}
+
 async function desbloquear(b: Bloqueo) {
   const ok = await confirm({
     title: '¿Desbloquear a este usuario?',
@@ -175,7 +190,16 @@ async function desbloquear(b: Bloqueo) {
   }
 }
 
-const maxDia = computed(() => Math.max(1, ...(uso.value?.por_dia ?? []).map(d => d.consultas)))
+// Las barras del gráfico: una por día; en un período largo, una por mes (cientos de barras no se leen)
+const porMes = computed(() => (uso.value?.por_dia.length ?? 0) > 62)
+const barras = computed(() => {
+  const dias = uso.value?.por_dia ?? []
+  if (!porMes.value) return dias.map(d => ({ clave: d.dia, rotulo: `${d.dia.slice(8)}-${d.dia.slice(5, 7)}`, consultas: d.consultas }))
+  const meses = new Map<string, number>()
+  for (const d of dias) meses.set(d.dia.slice(0, 7), (meses.get(d.dia.slice(0, 7)) ?? 0) + d.consultas)
+  return [...meses].map(([mes, consultas]) => ({ clave: mes, rotulo: `${mes.slice(5)}-${mes.slice(2, 4)}`, consultas }))
+})
+const maxDia = computed(() => Math.max(1, ...barras.value.map(d => d.consultas)))
 const segundos = (ms: number | null) => (ms == null ? '—' : `${(ms / 1000).toLocaleString('es-CL', { maximumFractionDigits: 1 })} s`)
 const pct = (v: number | null) => (v == null ? '—' : `${v.toLocaleString('es-CL')} %`)
 const corta = (f: string) => {
@@ -202,7 +226,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
             type="button"
             class="ghost exportar"
             :disabled="exportando"
-            :title="`Uso, consultas, revisión, valoraciones, feedback, bloqueos, responsables y registro de acciones de los últimos ${dias} días`"
+            :title="`Uso, consultas, revisión, valoraciones, feedback, bloqueos, responsables y registro de acciones de ${dias >= 3650 ? 'todo el registro' : `los últimos ${dias} días`}`"
             @click="exportarTodo"
           >
             {{ exportando ? 'Preparando…' : 'Exportar todo a Excel' }}
@@ -234,6 +258,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 <option :value="14">Últimos 14 días</option>
                 <option :value="30">Últimos 30 días</option>
                 <option :value="90">Últimos 90 días</option>
+                <option :value="180">Últimos 6 meses</option>
+                <option :value="365">Último año</option>
+                <option :value="3650">Todo el registro</option>
               </select>
               <button type="button" class="ghost bajar" :disabled="bajando" @click="descargarRegistro">
                 {{ bajando ? 'Preparando…' : 'Descargar Excel' }}
@@ -265,13 +292,34 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
                 <template v-if="uso.rapidas"> De las consultas, {{ uso.rapidas }} {{ uso.rapidas === 1 ? 'fue' : 'fueron' }} con los botones de consulta rápida.</template>
               </p>
 
-              <h3>Consultas por día</h3>
+              <ul class="datos">
+                <li>
+                  <b>Ingresos:</b> {{ uso.accesos.ok }} de {{ uso.accesos.usuarios }}
+                  {{ uso.accesos.usuarios === 1 ? 'persona' : 'personas' }}<template v-if="uso.accesos.sin_preguntar">;
+                    {{ uso.accesos.sin_preguntar }} {{ uso.accesos.sin_preguntar === 1 ? 'entró y no preguntó' : 'entraron y no preguntaron' }}</template>.
+                  Intentos fallidos: {{ uso.accesos.fallidos }}.
+                </li>
+                <li v-if="Object.keys(uso.dominios).length">
+                  <b>Temas:</b>
+                  {{ Object.entries(uso.dominios).sort((a, b) => b[1] - a[1]).map(([d, n]) => `${d} ${n}`).join(' · ') }}
+                </li>
+                <li v-if="uso.etapas.entender_ms != null || uso.etapas.base_ms != null || uso.etapas.redactar_ms != null">
+                  <b>Dónde se va el tiempo (mediana):</b>
+                  entender {{ segundos(uso.etapas.entender_ms) }} · consultar la base {{ segundos(uso.etapas.base_ms) }} ·
+                  redactar {{ segundos(uso.etapas.redactar_ms) }}
+                </li>
+                <li v-if="uso.descargadas">
+                  <b>Respuestas descargadas:</b> {{ uso.descargadas }} (quien se lleva una respuesta en Excel o PDF, la usó)
+                </li>
+              </ul>
+
+              <h3>{{ porMes ? 'Consultas por mes' : 'Consultas por día' }}</h3>
               <p v-if="!uso.por_dia.length" class="hint">Sin consultas en el período.</p>
               <div v-else class="dias">
-                <div v-for="d in uso.por_dia" :key="d.dia" class="dia" :title="`${d.dia}: ${d.consultas}`">
+                <div v-for="d in barras" :key="d.clave" class="dia" :class="{ mes: porMes }" :title="`${d.clave}: ${d.consultas}`">
                   <span class="n">{{ d.consultas }}</span>
                   <span class="barra" :style="{ height: `${Math.max(4, 82 * d.consultas / maxDia)}%` }" />
-                  <span class="f">{{ d.dia.slice(8) }}-{{ d.dia.slice(5, 7) }}</span>
+                  <span class="f">{{ d.rotulo }}</span>
                 </div>
               </div>
 
@@ -317,8 +365,18 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
               <h3>Preguntas maliciosas</h3>
               <p v-if="!uso.faltas.length" class="hint">Ninguna.</p>
               <ul v-else class="lista">
-                <li v-for="(s, i) in uso.faltas" :key="i">
-                  <span class="meta">{{ corta(s.fecha) }} · {{ s.nombre || s.rut }} · {{ s.motivo }}</span>
+                <li v-for="s in uso.faltas" :key="s.n" :class="{ falsa: s.falso }">
+                  <span class="meta">
+                    {{ corta(s.fecha) }} · {{ s.nombre || s.rut }} · {{ s.motivo }}<template v-if="s.falso"> · no era maliciosa</template>
+                    <button
+                      type="button"
+                      class="enlace"
+                      :title="s.falso ? 'Vuelve a contarla como maliciosa' : 'Deja de contar para el bloqueo y queda como ejemplo de detección equivocada'"
+                      @click="noMaliciosa(s)"
+                    >
+                      {{ s.falso ? 'Deshacer' : 'No era maliciosa' }}
+                    </button>
+                  </span>
                   {{ s.pregunta }}
                 </li>
               </ul>
@@ -567,6 +625,35 @@ input {
   color: var(--muted);
 }
 
+.datos {
+  margin: 0 0 14px;
+  padding-left: 18px;
+  font-size: 13px;
+  line-height: 1.55;
+  color: var(--text-2);
+}
+
+.datos b {
+  font-weight: 600;
+  color: var(--text);
+}
+
+.lista li.falsa {
+  opacity: 0.65;
+}
+
+button.enlace {
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--accent);
+  font: inherit;
+  font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
 .dias {
   display: flex;
   align-items: flex-end;
@@ -584,6 +671,10 @@ input {
   align-items: center;
   justify-content: flex-end;
   height: 100%;
+}
+
+.dia.mes {
+  flex-basis: 40px;
 }
 
 .barra {

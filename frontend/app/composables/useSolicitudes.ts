@@ -14,6 +14,8 @@ export interface SolicitudReferencia {
   titulo?: string
   filtros?: string[]
   resumen?: string
+  // El identificador de la pregunta sobre la que se opina: une el feedback con el registro de uso
+  ref?: string
 }
 
 export interface Solicitud {

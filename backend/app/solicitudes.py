@@ -104,10 +104,11 @@ def crear(usuario: dict, tipo: str, texto: str, referencia: dict | None = None) 
     rut = historial._rut(usuario)
     ref = None
     if isinstance(referencia, dict):
-        # Solo lo que sirve para entender de qué habla: la pregunta, el título de la respuesta y sus filtros
+        # Solo lo que sirve para entender de qué habla: la pregunta, el título de la respuesta y sus filtros.
+        # `ref` es el identificador de esa pregunta: une el feedback con su fila del registro de consultas
         ref = json.dumps({k: str(referencia[k])[:300] if not isinstance(referencia[k], list)
                           else [str(x)[:120] for x in referencia[k][:12]]
-                          for k in ("pregunta", "titulo", "filtros", "resumen") if referencia.get(k)},
+                          for k in ("pregunta", "titulo", "filtros", "resumen", "ref") if referencia.get(k)},
                          ensure_ascii=False)
     with historial._lock:
         db = _db()

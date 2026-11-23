@@ -117,7 +117,7 @@ def _leer(texto):
 
 
 _CAMPOS = ("n, fecha, rut, nombre, pregunta, motor, titulo, ms, ms_datos, chat, ref, origen, detenida, "
-           "contexto, plan, senales, filtros, texto, modelo, version, canal, base, datos, redaccion, filas")
+           "contexto, plan, senales, filtros, texto, modelo, version, canal, base, datos, redaccion, filas, dominio, tiempos")
 
 
 # ---------- cómo debió entenderse, con la forma del plan ----------
@@ -211,7 +211,7 @@ def casos(dias: int = 14, filtro: str = "pendientes", con_admins: bool = False) 
 
     filtro: "pendientes" (dudosas sin revisar), "muestra" (las elegidas al azar que faltan por revisar), "todas",
     "mal" (marcadas como mal entendidas) o "revisadas"."""
-    dias = min(max(int(dias), 1), 90)
+    dias = admin._dias(dias)
     admins = set() if con_admins else admin._lista_env("ADMIN_RUTS")
     with historial._lock:
         db = _db()
@@ -225,6 +225,16 @@ def casos(dias: int = 14, filtro: str = "pendientes", con_admins: bool = False) 
         no_sirvieron = ({(r[0], r[2]) for r in malas if r[2]}, {(r[0], r[1]) for r in malas if not r[2]})
         revisiones = {r[0]: {"veredicto": r[1], "nota": r[2] or "", "fecha": r[3], "por": r[4] or "", "correcto": _leer(r[5])}
                       for r in db.execute("SELECT consulta, veredicto, nota, fecha, nombre, correcto FROM revisiones")}
+        # Lo que el usuario hizo después con la respuesta: descargarla (le sirvió) o dejar feedback sobre ella
+        descargadas = {(r[0], r[1]) for r in db.execute(
+            "SELECT rut, sobre FROM consultas WHERE tipo = 'descarga' AND sobre IS NOT NULL AND fecha >= ?", (admin._desde(dias),))}
+        con_feedback = set()
+        if db.execute("SELECT 1 FROM sqlite_master WHERE name = 'solicitudes'").fetchone():
+            for rut, referencia in db.execute(
+                    "SELECT rut, referencia FROM solicitudes WHERE referencia IS NOT NULL AND creada >= ?", (admin._desde(dias),)):
+                apunta = (_leer(referencia) or {}).get("ref")
+                if apunta:
+                    con_feedback.add((rut, apunta))
         nombres = admin._nombres(db)
     filas = [f for f in filas if admin.limpio(f["rut"]) not in admins]
 
@@ -241,6 +251,8 @@ def casos(dias: int = 14, filtro: str = "pendientes", con_admins: bool = False) 
         hilo = hilos.get(f["chat"] or "", [])
         i = hilo.index(f) if f in hilo else -1
         motivos = _motivos(f, hilo[i + 1] if 0 <= i < len(hilo) - 1 else None, no_sirvieron)
+        if f["ref"] and (f["rut"], f["ref"]) in con_feedback:
+            motivos.append("Dejó feedback sobre esta respuesta")
         revision = revisiones.get(f["n"])
         pendiente = bool(motivos) and not revision
         sorteada = en_muestra(f["n"])
@@ -262,6 +274,8 @@ def casos(dias: int = 14, filtro: str = "pendientes", con_admins: bool = False) 
             "contexto": _leer(f["contexto"]), "plan": _leer(f["plan"]), "senales": _leer(f["senales"]),
             "filtros": _leer(f["filtros"]) or [], "texto": f["texto"] or "",
             "modelo": f["modelo"] or "", "version": f["version"] or "", "canal": f["canal"] or "",
+            "dominio": f["dominio"] or "", "tiempos": _leer(f["tiempos"]) or {},
+            "descargada": bool(f["ref"] and (f["rut"], f["ref"]) in descargadas),
             "base": _leer(f["base"]) or [], "datos": _leer(f["datos"]), "redaccion": f["redaccion"] or "",
             "filas": int(f["filas"]) if str(f["filas"] or "").isdigit() else None,
             "motivos": motivos, "muestra": sorteada, "revision": revision,

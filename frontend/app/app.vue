@@ -292,7 +292,8 @@ function observar(msg: ChatMessage) {
       pregunta,
       titulo: msg.answer?.title ?? 'Respuesta del chat',
       filtros: msg.answer?.filters,
-      resumen: (msg.answer?.lead ?? msg.text ?? '').slice(0, 280)
+      resumen: (msg.answer?.lead ?? msg.text ?? '').slice(0, 280),
+      ref: msg.ref
     }
   })
 }
