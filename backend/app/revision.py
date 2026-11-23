@@ -73,6 +73,11 @@ def _db():
             )
             """
         )
+        # Con qué datos se redactó y qué escribió el modelo: lo que hace falta para evaluar o entrenar la redacción
+        columnas = {fila[1] for fila in db.execute("PRAGMA table_info(dataset)")}
+        for columna in ("datos", "redaccion", "base"):
+            if columna not in columnas:
+                db.execute(f"ALTER TABLE dataset ADD COLUMN {columna} TEXT")
         _listo = True
     return db
 
@@ -88,7 +93,7 @@ def _leer(texto):
 
 
 _CAMPOS = ("n, fecha, rut, nombre, pregunta, motor, titulo, ms, ms_datos, chat, ref, origen, detenida, "
-           "contexto, plan, senales, filtros, texto, modelo, version, canal")
+           "contexto, plan, senales, filtros, texto, modelo, version, canal, base, datos, redaccion, filas")
 
 
 # ---------- cómo debió entenderse, con la forma del plan ----------
@@ -226,6 +231,8 @@ def casos(dias: int = 14, filtro: str = "pendientes", con_admins: bool = False) 
             "contexto": _leer(f["contexto"]), "plan": _leer(f["plan"]), "senales": _leer(f["senales"]),
             "filtros": _leer(f["filtros"]) or [], "texto": f["texto"] or "",
             "modelo": f["modelo"] or "", "version": f["version"] or "", "canal": f["canal"] or "",
+            "base": _leer(f["base"]) or [], "datos": _leer(f["datos"]), "redaccion": f["redaccion"] or "",
+            "filas": int(f["filas"]) if str(f["filas"] or "").isdigit() else None,
             "motivos": motivos, "revision": revision,
             # El resto de la conversación, para entender una pregunta de seguimiento
             "hilo": [{"n": x["n"], "hora": x["fecha"][11:16], "pregunta": x["pregunta"], "titulo": x["titulo"] or "",
@@ -239,12 +246,13 @@ def casos(dias: int = 14, filtro: str = "pendientes", con_admins: bool = False) 
 def _al_dataset(db, consulta: int, veredicto: str, nota: str, correcto: str | None, fecha: str) -> None:
     """Deja el ejemplo de esta consulta en el dataset, sin RUT ni nombre de quien preguntó ni de quien revisó."""
     f = db.execute("SELECT fecha, pregunta, contexto, entrada, instrucciones, salida, plan, motor, modelo, version, "
-                   "titulo, texto FROM consultas WHERE n = ?", (consulta,)).fetchone()
+                   "titulo, texto, datos, redaccion, base FROM consultas WHERE n = ?", (consulta,)).fetchone()
     db.execute(
         "INSERT OR REPLACE INTO dataset (consulta, dia, revisada, pregunta, contexto, entrada, instrucciones, salida, plan, "
-        "veredicto, correcto, nota, motor, modelo, version, titulo, texto) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "veredicto, correcto, nota, motor, modelo, version, titulo, texto, datos, redaccion, base) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (consulta, f[0][:10], fecha[:10], _sin_rut(f[1]), _sin_rut(f[2]), _sin_rut(f[3]), f[4], f[5], f[6],
-         veredicto, correcto, _sin_rut(nota), f[7], f[8], f[9], f[10], _sin_rut(f[11])))
+         veredicto, correcto, _sin_rut(nota), f[7], f[8], f[9], f[10], _sin_rut(f[11]), f[12], _sin_rut(f[13]), f[14]))
 
 
 def revisar(quien: dict, consulta: int, veredicto: str, nota: str = "", correcto: dict | None = None) -> None:
@@ -290,8 +298,8 @@ def hoja(dias: int, con_admins: bool = False) -> tuple[list, list]:
 # ---------- dataset: lo que queda para evaluar y entrenar ----------
 
 _DATASET = ("consulta, dia, revisada, pregunta, contexto, entrada, instrucciones, salida, plan, veredicto, correcto, "
-            "nota, motor, modelo, version, titulo, texto")
-_DATASET_JSON = ("contexto", "salida", "plan", "correcto")
+            "nota, motor, modelo, version, titulo, texto, datos, redaccion, base")
+_DATASET_JSON = ("contexto", "salida", "plan", "correcto", "datos", "base")
 
 
 def dataset() -> dict:

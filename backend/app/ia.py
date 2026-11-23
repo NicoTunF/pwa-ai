@@ -481,6 +481,11 @@ def _escribir(plan: dict, pedido: str, datos: dict) -> str | None:
     }
     inicio = time.monotonic()
     emitir("estado", paso="redactando")
+    # Los datos con que redacta: sin ellos no se puede medir si el texto fue fiel ni entrenar la redacción.
+    # La ayuda y los rechazos redactan desde una lista fija, que no hace falta guardar cada vez
+    con_datos = bool(datos) and datos is not CAPACIDADES
+    if con_datos:
+        anotar("datos_redaccion", datos)
     try:
         if en_vivo():
             texto = _post_en_vivo(payload).strip()
@@ -490,6 +495,8 @@ def _escribir(plan: dict, pedido: str, datos: dict) -> str | None:
         log.warning("La IA no pudo redactar (%s): se usa el texto de plantilla", err)
         return None
     log.info("IA redactó en %.1fs: %s", time.monotonic() - inicio, texto.replace("\n", " "))
+    if con_datos and texto:
+        anotar("redacciones", texto)   # tal como la escribió: después puede descartarse al verificarla
     return texto or None
 
 

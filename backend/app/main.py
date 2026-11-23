@@ -109,7 +109,7 @@ VERSION = _huella()
 
 
 # De la traza, lo que tiene su propia columna en el registro
-_NO_SON_SENALES = ("planes", "entradas", "crudos", "sistema")
+_NO_SON_SENALES = ("planes", "entradas", "crudos", "sistema", "consultas", "datos_redaccion", "redacciones")
 
 
 def _detalle(body: ChatRequest, respuesta: dict | None) -> dict:
@@ -119,6 +119,8 @@ def _detalle(body: ChatRequest, respuesta: dict | None) -> dict:
               for p in traza.get("planes", [])]
     answer = (respuesta or {}).get("answer") or {}
     entradas, crudos = traza.get("entradas", []), traza.get("crudos", [])
+    datos = traza.get("datos_redaccion", [])
+    tabla = (respuesta or {}).get("table") or {}
     return {
         "chat": body.chat if historial.ID_RE.fullmatch(body.chat or "") else "",
         "ref": body.ref if historial.ID_RE.fullmatch(body.ref or "") else "",
@@ -135,6 +137,11 @@ def _detalle(body: ChatRequest, respuesta: dict | None) -> dict:
         "entrada": "\n\n---\n\n".join(entradas),
         "salida": crudos[0] if len(crudos) == 1 else crudos,
         "instrucciones": historial.guardar_instrucciones((traza.get("sistema") or [""])[-1]),
+        # Con qué datos se respondió: lo consultado a la base, lo que recibió el modelo para redactar y lo que escribió
+        "base": traza.get("consultas"),
+        "datos": datos[0] if len(datos) == 1 else datos,
+        "redaccion": "\n\n---\n\n".join(traza.get("redacciones", [])),
+        "filas": tabla.get("total", len(tabla.get("rows") or [])) if tabla else None,
     }
 
 

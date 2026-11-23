@@ -4,6 +4,7 @@ import re
 import time
 from datetime import date, datetime
 
+from app import ia
 from app.db import get_connection
 
 VIEW = "dbo.View_Recepcion_fruta_GrupoTuniche"
@@ -104,9 +105,23 @@ class DatoRestringido(Exception):
     pass
 
 
+MAX_CONSULTAS_ANOTADAS = 15
+
+
+def anotar_consulta(sql: str, params, filas: int, ms: int, guardada: bool = False) -> None:
+    """Deja en la traza de la pregunta en curso qué se le consultó a la base: con esto una respuesta se puede
+    reproducir y revisar. Fuera de una pregunta (precarga de catálogos, portada) no anota nada.
+    `guardada`: el resultado salió de la memoria del dominio, sin ir a la base."""
+    if len(ia.traza().get("consultas", [])) >= MAX_CONSULTAS_ANOTADAS:
+        return
+    ia.anotar("consultas", {"sql": " ".join(sql.split())[:2000], "params": [str(p)[:80] for p in list(params)[:40]],
+                            "filas": filas, "ms": ms, **({"guardada": True} if guardada else {})})
+
+
 def run(sql: str, params=()):
     if PROHIBIDO_RE.search(sql):
         raise DatoRestringido("La consulta nombra una columna que el charter prohíbe mostrar")
+    inicio = time.monotonic()
     with get_connection() as conn:
         cur = conn.cursor()
         cur.execute(sql, *params)
@@ -115,6 +130,7 @@ def run(sql: str, params=()):
         if vetadas:
             raise DatoRestringido(f"El resultado trae columnas que el charter prohíbe mostrar: {vetadas}")
         rows = [[clean(v) for v in row] for row in cur.fetchall()]
+    anotar_consulta(sql, params, len(rows), int((time.monotonic() - inicio) * 1000))
     return columns, rows
 
 

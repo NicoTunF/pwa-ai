@@ -40,10 +40,15 @@ ID_RE = re.compile(r"[A-Za-z0-9-]{8,64}")
 #   salida         lo que respondió el modelo (JSON), antes de corregirle nada; `plan` es lo ya corregido
 #   instrucciones  huella de las instrucciones que recibió; el texto está una sola vez en la tabla `instrucciones`
 #   canal          por dónde llegó la pregunta: vacío es la app; "telegram", el bot
+# Y con qué datos se respondió, para reproducir la respuesta y medir si la redacción fue fiel:
+#   base       las consultas que se le hicieron a la base (JSON): el SQL, sus parámetros, filas y demora
+#   datos      lo que recibió el modelo para redactar (JSON): título, cifras y las primeras filas de la tabla
+#   redaccion  el texto que escribió el modelo, tal cual; `texto` es lo que se mostró (pudo descartarse)
+#   filas      cuántas filas tiene la tabla de la respuesta
 DETALLE = ("chat", "ref", "origen", "contexto", "plan", "senales", "filtros", "texto", "modelo", "version",
-           "entrada", "salida", "instrucciones", "canal")
-_EN_JSON = ("contexto", "plan", "senales", "filtros", "salida")
-_LARGO = {"entrada": 12000}   # lo demás, 2.000 caracteres
+           "entrada", "salida", "instrucciones", "canal", "base", "datos", "redaccion", "filas")
+_EN_JSON = ("contexto", "plan", "senales", "filtros", "salida", "base", "datos")
+_LARGO = {"entrada": 12000, "redaccion": 4000}   # lo demás, 2.000 caracteres
 MAX_JSON = 12000
 
 # Preguntas que el usuario detuvo antes de que el servidor terminara de responderlas: (rut, ref) → cuándo
@@ -266,7 +271,7 @@ def registrar(usuario: dict, pregunta: str, respuesta: dict, ms: int, ms_datos: 
         rut = _rut(usuario)
         ref = str(detalle.get("ref") or "")
         extra = [(_json(detalle.get(c)) if c in _EN_JSON else
-                  (str(detalle.get(c))[:_LARGO.get(c, 2000)] if detalle.get(c) else None)) for c in DETALLE]
+                  (str(detalle.get(c))[:_LARGO.get(c, 2000)] if detalle.get(c) not in (None, "") else None)) for c in DETALLE]
         with _lock:
             db = _db()
             # El aviso de que el usuario la detuvo pudo llegar antes de que terminara de responderse

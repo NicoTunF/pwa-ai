@@ -26,6 +26,11 @@ interface Caso {
   modelo: string
   version: string
   canal: string
+  // Con qué datos se respondió: lo consultado a la base, lo que recibió el modelo para redactar y lo que escribió
+  base: { sql: string, params: string[], filas: number, ms: number, guardada?: boolean }[]
+  datos: unknown
+  redaccion: string
+  filas: number | null
   motivos: string[]
   revision: Revision | null
   hilo: { n: number, hora: string, pregunta: string, titulo: string, actual: boolean }[]
@@ -278,12 +283,36 @@ const MOTORES: Record<string, string> = { ia: 'Modelo', reglas: 'Reglas (sin mod
           <strong>{{ c.titulo }}</strong>
           <span class="meta">
             {{ MOTORES[c.motor] ?? c.motor }}<template v-if="c.ms != null"> · {{ segundos(c.ms) }}</template>
+            <template v-if="c.filas != null"> · {{ c.filas.toLocaleString('es-CL') }} {{ c.filas === 1 ? 'fila' : 'filas' }}</template>
             <template v-if="c.detenida"> · detenida por el usuario</template>
           </span>
         </p>
         <div v-if="c.filtros.length" class="chips"><span v-for="f in c.filtros" :key="f">{{ f }}</span></div>
         <p v-if="c.texto" class="texto">{{ c.texto }}</p>
       </section>
+
+      <details v-if="c.base.length || c.datos || c.redaccion">
+        <summary>Ver con qué datos se respondió</summary>
+        <template v-if="c.base.length">
+          <h4>Lo que se consultó a la base</h4>
+          <div v-for="(q, i) in c.base" :key="i" class="consulta">
+            <pre>{{ q.sql }}</pre>
+            <span class="meta">
+              <template v-if="q.params.length">Parámetros: {{ q.params.join(' · ') }} · </template>
+              {{ q.filas.toLocaleString('es-CL') }} {{ q.filas === 1 ? 'fila' : 'filas' }} ·
+              {{ q.guardada ? 'resultado en memoria' : segundos(q.ms) }}
+            </span>
+          </div>
+        </template>
+        <template v-if="c.datos">
+          <h4>Lo que recibió el modelo para redactar</h4>
+          <pre>{{ JSON.stringify(c.datos, null, 1) }}</pre>
+        </template>
+        <template v-if="c.redaccion && c.redaccion !== c.texto">
+          <h4>Lo que escribió el modelo</h4>
+          <p class="texto">{{ c.redaccion }}</p>
+        </template>
+      </details>
 
       <details v-if="c.hilo.length">
         <summary>Ver la conversación ({{ c.hilo.length }} preguntas)</summary>
@@ -555,6 +584,28 @@ details {
 summary {
   color: var(--text-3);
   cursor: pointer;
+}
+
+details h4 {
+  margin-top: 8px;
+}
+
+details pre {
+  margin: 0 0 3px;
+  padding: 7px 9px;
+  max-height: 260px;
+  overflow: auto;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--chip-bg);
+  font-size: 11.5px;
+  line-height: 1.4;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.consulta {
+  margin-bottom: 6px;
 }
 
 .hilo {

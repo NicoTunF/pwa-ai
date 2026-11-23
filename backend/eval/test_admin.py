@@ -439,9 +439,83 @@ check("telegram: un error también queda anotado, en un hilo nuevo tras /nuevo",
 u = admin.uso(14)
 check("telegram: cuenta en el uso, con su nombre", [x["consultas"] for x in u["por_usuario"] if x["nombre"] == "Pedro Pérez"], [3])
 columnas, filas = admin.registro(14)
-check("telegram: el Excel dice el canal", (columnas[-1], sorted({x[-1] for x in filas})), ("Canal", ["App", "Telegram"]))
+canal = columnas.index("Canal")
+check("telegram: el Excel dice el canal", sorted({x[canal] for x in filas}), ["App", "Telegram"])
 caso = [c for c in main.admin_casos(14, "todas", False, jefe)["casos"] if c["rut"] == "TG-987654321"][0]
 check("telegram: la revisión dice por dónde llegó", caso["canal"], "telegram")
+
+# ---------- con qué datos se respondió: la base, lo que recibió el modelo para redactar y lo que escribió ----------
+class _Cursor:
+    description = [("Variedad",), ("Kilos",)]
+
+    def execute(self, sql, *params):
+        self.sql = sql
+
+    def fetchall(self):
+        return [("SANTINA", 10.0), ("LAPINS", 5.0)]
+
+
+class _Conexion:
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+    def cursor(self):
+        return _Cursor()
+
+
+conexion_original = main.rf.get_connection
+main.rf.get_connection = _Conexion
+main.ia.trazar()
+main.rf.run("SELECT Variedad,\n   SUM(Kilos) AS Kilos FROM vista WHERE Especie = ? GROUP BY Variedad", ["CEREZAS"])
+for _ in range(30):
+    main.rf.run("SELECT 1", [])
+anotadas = main.ia.traza()["consultas"]
+check("base: cada consulta queda con su SQL en una línea, parámetros y filas",
+      ({k: anotadas[0][k] for k in ("sql", "params", "filas")}, anotadas[0]["ms"] >= 0),
+      ({"sql": "SELECT Variedad, SUM(Kilos) AS Kilos FROM vista WHERE Especie = ? GROUP BY Variedad", "params": ["CEREZAS"], "filas": 2}, True))
+check("base: no se anotan más de las que sirven para revisar", len(anotadas), main.rf.MAX_CONSULTAS_ANOTADAS)
+main.rf.get_connection = conexion_original
+
+# la redacción: lo que recibe el modelo y lo que escribe, tal cual (aquí el modelo es simulado)
+os.environ.update(IA_MODO="ollama", OLLAMA_URL="http://localhost:1")
+post_original = main.ia._post
+main.ia._post = lambda _payload: {"message": {"content": "Van 15 kilos de cerezas, con Santina al frente."}}
+datos_modelo = {"title": "Kilos por variedad", "stats": [{"label": "Kilos", "value": "15"}], "tabla": {"filas": [["SANTINA", "10"], ["LAPINS", "5"]]}}
+conversacion = {"_mensajes": [{"role": "system", "content": "x"}]}
+escrito = main.ia.redactar(conversacion, datos_modelo)
+main.ia.ayudar(conversacion, False)
+main.ia._post = post_original
+os.environ.update(IA_MODO="reglas", OLLAMA_URL="")
+t = main.ia.traza()
+check("redacción: quedan los datos que recibió el modelo y lo que escribió; la ayuda, que usa una lista fija, no",
+      (escrito, t["datos_redaccion"], t["redacciones"]),
+      ("Van 15 kilos de cerezas, con Santina al frente.", [datos_modelo], ["Van 15 kilos de cerezas, con Santina al frente."]))
+cuerpo = main.ChatRequest(message="kilos por variedad de cerezas", context={}, chat="chat-0005-ffff", ref="ref-00051-aaaa")
+d = main._detalle(cuerpo, {"motor": "ia", "answer": {"title": "Kilos por variedad", "lead": "Texto de plantilla."},
+                           "table": {"columns": ["Variedad", "Kilos"], "rows": [["SANTINA", 10]], "total": 2}})
+main.ia.trazar()
+check("registro: base, datos, redacción y filas van en su columna, no en las señales",
+      (len(d["base"]), d["datos"], d["redaccion"], d["filas"], d["senales"]),
+      (main.rf.MAX_CONSULTAS_ANOTADAS, datos_modelo, "Van 15 kilos de cerezas, con Santina al frente.", 2, {}))
+historial.registrar(rosa, cuerpo.message, {"motor": "ia", "answer": {"title": "Kilos por variedad", "lead": "Texto de plantilla."}}, 900, detalle=d)
+caso = [c for c in main.admin_casos(14, "todas", False, jefe)["casos"] if c["pregunta"] == cuerpo.message and c["base"]][0]
+check("revisión: muestra con qué datos se respondió",
+      (caso["base"][0]["params"], caso["datos"]["title"], caso["redaccion"] != caso["texto"], caso["filas"]),
+      (["CEREZAS"], "Kilos por variedad", True, 2))
+main.admin_revisar(caso["n"], main.Revision(veredicto="bien"), jefe)
+ejemplo = [c for c in revision.dataset()["casos"] if c["consulta"] == caso["n"]][0]
+check("dataset: lleva los datos y la redacción, para evaluar si el texto fue fiel",
+      (ejemplo["datos"], ejemplo["redaccion"], ejemplo["base"][0]["filas"]), (datos_modelo, "Van 15 kilos de cerezas, con Santina al frente.", 2))
+main.admin_revisar(caso["n"], main.Revision(veredicto=""), jefe)
+columnas, filas = admin.registro(14)
+i_filas, i_base = columnas.index("Filas de la respuesta"), columnas.index("Consultas a la base")
+fila_excel = [x for x in filas if x[4] == cuerpo.message and x[i_base]][0]
+check("registro: el Excel trae las filas de la respuesta y las consultas a la base",
+      (fila_excel[i_filas], "CEREZAS" in fila_excel[i_base]), (2, True))
+check("registro: una respuesta con tabla anota sus filas sola", any(x[i_filas] for x in filas if x[4] == "kilos por variedad"), True)
 
 # ---------- sugerencias según el historial de cada usuario ----------
 carla = {"rut": "44444444-4", "name": "Carla Nueva"}

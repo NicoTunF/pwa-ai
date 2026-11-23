@@ -448,19 +448,21 @@ def registro(dias: int = 14, con_admins: bool = False) -> tuple[list, list]:
     with historial._lock:
         db = _db()
         filas = db.execute("SELECT fecha, rut, nombre, tipo, pregunta, titulo, motor, ms_datos, ms, "
-                           "chat, origen, detenida, contexto, plan, senales, filtros, texto, modelo, version, canal FROM consultas "
+                           "chat, origen, detenida, contexto, plan, senales, filtros, texto, modelo, version, canal, filas, base FROM consultas "
                            "WHERE fecha >= ? ORDER BY n DESC", (_desde(dias),)).fetchall()
         nombres = _nombres(db)
     columnas = ["Fecha", "RUT", "Usuario", "Tipo", "Pregunta o descarga", "Resultado", "Motor", "Cifras (s)", "Respuesta completa (s)",
                 # Para revisar cómo se entendió cada pregunta
                 "Chat", "Cómo llegó", "Detenida", "Filtros que traía el chat", "Cómo la entendió el modelo",
-                "Correcciones al modelo", "Filtros de la respuesta", "Texto de la respuesta", "Modelo", "Versión del motor", "Canal"]
+                "Correcciones al modelo", "Filtros de la respuesta", "Texto de la respuesta", "Modelo", "Versión del motor", "Canal",
+                "Filas de la respuesta", "Consultas a la base"]
 
     def seg(ms):
         return round(ms / 1000, 1) if isinstance(ms, int) else None
 
     return columnas, [[f[0], f[1], f[2] or nombres.get(limpio(f[1]), ""), TIPOS.get(f[3], f[3]), f[4], f[5], f[6], seg(f[7]), seg(f[8]),
-                       (f[9] or "")[:8], ORIGENES.get(f[10] or "", f[10] or ""), "Sí" if f[11] else "", *f[12:19], CANALES.get(f[19] or "", f[19])]
+                       (f[9] or "")[:8], ORIGENES.get(f[10] or "", f[10] or ""), "Sí" if f[11] else "", *f[12:19], CANALES.get(f[19] or "", f[19]),
+                       int(f[20]) if str(f[20] or "").isdigit() else None, f[21]]
                       for f in filas if limpio(f[1]) not in admins]
 
 

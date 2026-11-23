@@ -92,6 +92,7 @@ class Dominio:
         clave = (sql, tuple(params))
         guardado = self._memo.get(clave)
         if guardado and time.time() - guardado[0] < 600:
+            rf.anotar_consulta(sql, params, len(guardado[1][1]), 0, guardada=True)
             return guardado[1]
         resultado = rf.run(sql, params)
         if len(self._memo) > 300:
