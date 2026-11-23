@@ -304,6 +304,9 @@ Cada pregunta guarda además lo necesario para revisar después cómo se entendi
 - `filtros` y `texto`: los filtros con que se respondió y el texto entregado.
 - `modelo` y `version`: el modelo que respondió y una huella del motor (cambia cuando cambian `chat.py`, `ia.py`, `dominios.py` o `recepcion.py`), para comparar antes y después de un cambio.
 - `entrada`, `salida` e `instrucciones`: lo que vio y dijo el modelo, tal cual. `entrada` es el mensaje que recibió (la pregunta con lo que el chat traía de antes); `salida`, su respuesta antes de corregirle nada (`plan` es lo ya corregido); `instrucciones`, la huella de las instrucciones que recibió, cuyo texto está una sola vez en la tabla `instrucciones`. Si el modelo falló y respondieron las reglas, `senales` trae `ia_fallo` con el motivo y el caso aparece en "Por revisar".
+- `canal`: por dónde llegó la pregunta. Vacío es la app; `telegram`, el bot. Las preguntas del bot quedan en el mismo registro (uso, revisión y Excel), con quien pregunta como `TG-<id del chat>` y el nombre que entrega Telegram, porque el bot no conoce el RUT. Los comandos (`/id`, `/nuevo`, `/ayuda`) y los chats sin acceso no se registran.
+
+Los campos en JSON (`contexto`, `plan`, `senales`, `filtros`, `salida`) admiten hasta 12.000 caracteres. Si uno se pasa, se recorta por dentro y sigue siendo JSON válido: se acorta lo más largo y queda marcado con `_cortado` (o con «… (N más)» en una lista de textos). Las filas anteriores a este cambio que se cortaron a 6.000 caracteres quedaron ilegibles y no se recuperan.
 
 La valoración ("¿Te sirvió?") viaja con el `ref` de su pregunta (`valoraciones.ref`): marca solo esa consulta, aunque el usuario haya hecho la misma pregunta varias veces. Las valoraciones anteriores a este cambio se siguen cruzando por el texto.
 

@@ -21,6 +21,7 @@ import urllib.request
 import uuid
 
 from app import chat as chat_engine
+from app import ia
 from app import recepcion as rf
 from app.export import build_xlsx
 
@@ -198,6 +199,8 @@ def format_reply(res: dict) -> tuple[str, dict | None, dict | None]:
 
 # Filtros de la conversación de cada chat de Telegram (se pierden al reiniciar el backend)
 _contexts: dict[int, dict] = {}
+# Cuándo empezó la conversación en curso de cada chat: identifica el hilo en el registro de consultas
+_hilos: dict[int, int] = {}
 _lock = threading.Lock()
 
 WELCOME = (
@@ -224,7 +227,37 @@ def send_text(chat_id: int, text: str, markup: dict | None = None) -> None:
     call("sendMessage", payload)
 
 
-def handle_text(chat_id: int, text: str) -> None:
+def _registrar(chat_id: int, nombre: str, question: str, context: dict, fresh: bool, res: dict | None,
+               inicio: float, error: Exception | None = None) -> None:
+    """Deja la pregunta en el registro de consultas, igual que las de la app, con canal "telegram".
+    Telegram no entrega un RUT: quien pregunta queda como «TG-<id del chat>». Nunca interrumpe la respuesta."""
+    try:
+        from app import historial, ia
+        from app import main  # aquí y no arriba: main importa este módulo
+
+        with _lock:
+            if fresh or chat_id not in _hilos:
+                _hilos[chat_id] = time.time_ns() // 1_000_000   # cada conversación (/nuevo, un botón fijo) es un hilo aparte
+            hilo = _hilos[chat_id]
+        cuerpo = main.ChatRequest(message=question, context=context, chat=f"telegram-{abs(chat_id)}-{hilo}",
+                                  origen="sugerida" if fresh else "escrita")
+        detalle = {**main._detalle(cuerpo, res), "canal": "telegram"}
+        ia.trazar()   # la traza es del hilo que atiende a Telegram: no debe quedar para la pregunta siguiente
+        respuesta = res if error is None else {"motor": "error", "answer": {"title": str(error)}}
+        historial.registrar({"rut": f"TG-{chat_id}", "name": nombre or f"Telegram {chat_id}"}, question, respuesta or {},
+                            int((time.monotonic() - inicio) * 1000), detalle=detalle)
+    except Exception as err:
+        log.warning("No se pudo registrar la pregunta de Telegram: %s", err)
+
+
+def _nombre(quien: dict | None) -> str:
+    """El nombre de quien escribe, como lo entrega Telegram."""
+    quien = quien or {}
+    nombre = " ".join(x for x in (quien.get("first_name"), quien.get("last_name")) if x) or quien.get("username") or ""
+    return str(nombre)[:100]
+
+
+def handle_text(chat_id: int, text: str, nombre: str = "") -> None:
     text = text.strip()
     if not text:
         return
@@ -246,6 +279,7 @@ def handle_text(chat_id: int, text: str) -> None:
     if command in ("/nuevo", "/reset"):
         with _lock:
             _contexts.pop(chat_id, None)
+            _hilos.pop(chat_id, None)
         return send_text(chat_id, "Listo, empezamos de cero. ¿Qué quieres saber?")
 
     question = PRESETS.get(text, text)
@@ -253,11 +287,15 @@ def handle_text(chat_id: int, text: str) -> None:
     call("sendChatAction", {"chat_id": chat_id, "action": "typing"}, timeout=10)
     with _lock:
         context = {} if fresh else _contexts.get(chat_id, {})
+    inicio = time.monotonic()
+    ia.trazar()
     try:
         res = chat_engine.answer(question, context)
-    except Exception:
+    except Exception as err:
         log.exception("Error respondiendo a Telegram")
+        _registrar(chat_id, nombre, question, context, fresh, None, inicio, err)
         return send_text(chat_id, "No pude consultar la base de datos. Intenta de nuevo en un momento.")
+    _registrar(chat_id, nombre, question, context, fresh, res, inicio)
     with _lock:
         _contexts[chat_id] = res.get("context") or {}
 
@@ -278,11 +316,11 @@ def handle_update(update: dict) -> None:
             call("answerCallbackQuery", {"callback_query_id": q["id"]}, timeout=10)
             chat_id = q.get("message", {}).get("chat", {}).get("id")
             if chat_id and q.get("data"):
-                handle_text(chat_id, q["data"])
+                handle_text(chat_id, q["data"], _nombre(q.get("from")))
             return
         msg = update.get("message") or update.get("edited_message")
         if msg and msg.get("text"):
-            handle_text(msg["chat"]["id"], msg["text"])
+            handle_text(msg["chat"]["id"], msg["text"], _nombre(msg.get("from")))
     except Exception:
         log.exception("Error procesando update de Telegram")
 

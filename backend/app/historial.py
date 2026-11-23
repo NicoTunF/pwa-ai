@@ -39,11 +39,12 @@ ID_RE = re.compile(r"[A-Za-z0-9-]{8,64}")
 #   entrada        el mensaje que recibió el modelo: la pregunta con lo que el chat traía de antes
 #   salida         lo que respondió el modelo (JSON), antes de corregirle nada; `plan` es lo ya corregido
 #   instrucciones  huella de las instrucciones que recibió; el texto está una sola vez en la tabla `instrucciones`
+#   canal          por dónde llegó la pregunta: vacío es la app; "telegram", el bot
 DETALLE = ("chat", "ref", "origen", "contexto", "plan", "senales", "filtros", "texto", "modelo", "version",
-           "entrada", "salida", "instrucciones")
+           "entrada", "salida", "instrucciones", "canal")
 _EN_JSON = ("contexto", "plan", "senales", "filtros", "salida")
 _LARGO = {"entrada": 12000}   # lo demás, 2.000 caracteres
-MAX_JSON = 6000
+MAX_JSON = 12000
 
 # Preguntas que el usuario detuvo antes de que el servidor terminara de responderlas: (rut, ref) → cuándo
 _detenidas: dict = {}
@@ -202,12 +203,55 @@ def valorar(usuario: dict, mensaje: str, valor: int, pregunta: str = "", titulo:
 
 # ---------- registro de consultas ----------
 
+def _compacto(valor) -> str:
+    return json.dumps(valor, ensure_ascii=False, separators=(",", ":"), default=str)
+
+
+def _acotar(valor, limite: int):
+    """El mismo valor, recortado para que su JSON quepa en `limite` caracteres y siga siendo JSON válido.
+    Lo recortado queda marcado: un texto termina en «…», una lista o un objeto llevan `_cortado`."""
+    if isinstance(valor, str):
+        return valor[:max(limite - 12, 1)] + "…"
+    if isinstance(valor, list):
+        de_objetos = any(isinstance(x, dict) for x in valor)
+        resto, usado = [], 40   # los corchetes y la marca del final
+        for i, x in enumerate(valor):
+            largo = len(_compacto(x)) + 1
+            if usado + largo > limite:
+                if not resto and isinstance(x, (str, list, dict)) and limite - usado > 60:
+                    resto.append(_acotar(x, limite - usado))   # un solo elemento enorme: se guarda su comienzo
+                faltan = len(valor) - len(resto)
+                resto.append({"_cortado": faltan} if de_objetos else f"… ({faltan} más)")
+                return resto
+            resto.append(x)
+            usado += largo
+        return resto
+    if isinstance(valor, dict):
+        d = dict(valor)
+        for _ in range(60):
+            exceso = len(_compacto(d)) - (limite - 20)
+            if exceso <= 0:
+                break
+            clave = max(d, key=lambda k: len(_compacto(d[k])))   # se recorta lo más largo, no lo último
+            largo = len(_compacto(d[clave]))
+            nuevo = _acotar(d[clave], max(largo - exceso - 20, 60)) if isinstance(d[clave], (str, list, dict)) else "…"
+            d[clave] = nuevo if len(_compacto(nuevo)) < largo else "…"
+        d["_cortado"] = True
+        return d
+    return valor
+
+
 def _json(valor) -> str | None:
-    """El valor como JSON compacto para guardarlo, o None si no hay nada. Lo muy largo se corta."""
+    """El valor como JSON compacto para guardarlo, o None si no hay nada. Lo muy largo se recorta por dentro
+    (ver `_acotar`): cortar el texto a secas lo dejaba inválido y después no se podía leer."""
     if not valor:
         return None
-    texto = json.dumps(valor, ensure_ascii=False, separators=(",", ":"), default=str)
-    return texto if len(texto) <= MAX_JSON else texto[:MAX_JSON] + "…"
+    texto = _compacto(valor)
+    if len(texto) <= MAX_JSON:
+        return texto
+    texto = _compacto(_acotar(json.loads(texto), MAX_JSON))
+    # Último recurso (por ejemplo, miles de campos cortos): al menos queda algo que se puede leer
+    return texto if len(texto) <= MAX_JSON else _compacto({"_cortado": True, "inicio": texto[:MAX_JSON - 200]})
 
 
 def registrar(usuario: dict, pregunta: str, respuesta: dict, ms: int, ms_datos: int | None = None,

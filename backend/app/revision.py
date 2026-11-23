@@ -88,7 +88,7 @@ def _leer(texto):
 
 
 _CAMPOS = ("n, fecha, rut, nombre, pregunta, motor, titulo, ms, ms_datos, chat, ref, origen, detenida, "
-           "contexto, plan, senales, filtros, texto, modelo, version")
+           "contexto, plan, senales, filtros, texto, modelo, version, canal")
 
 
 # ---------- cómo debió entenderse, con la forma del plan ----------
@@ -225,7 +225,7 @@ def casos(dias: int = 14, filtro: str = "pendientes", con_admins: bool = False) 
             "detenida": bool(f["detenida"]),
             "contexto": _leer(f["contexto"]), "plan": _leer(f["plan"]), "senales": _leer(f["senales"]),
             "filtros": _leer(f["filtros"]) or [], "texto": f["texto"] or "",
-            "modelo": f["modelo"] or "", "version": f["version"] or "",
+            "modelo": f["modelo"] or "", "version": f["version"] or "", "canal": f["canal"] or "",
             "motivos": motivos, "revision": revision,
             # El resto de la conversación, para entender una pregunta de seguimiento
             "hilo": [{"n": x["n"], "hora": x["fecha"][11:16], "pregunta": x["pregunta"], "titulo": x["titulo"] or "",

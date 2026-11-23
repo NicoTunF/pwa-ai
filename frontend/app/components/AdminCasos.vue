@@ -25,6 +25,7 @@ interface Caso {
   texto: string
   modelo: string
   version: string
+  canal: string
   motivos: string[]
   revision: Revision | null
   hilo: { n: number, hora: string, pregunta: string, titulo: string, actual: boolean }[]
@@ -161,7 +162,7 @@ const CAMPOS: Record<string, string> = {
   grupo_productor: 'Grupo productor', productor: 'Productor', huerto: 'Huerto', csg: 'CSG', especie: 'Especie',
   variedad: 'Variedad', transportista: 'Transportista', temporada: 'Temporada', lote: 'Lote', semana: 'Semana',
   usa_filtros_anteriores: 'Usa filtros anteriores', comparar_a: 'Compara', comparar_b: 'Con', limite: 'Cuántos',
-  orden: 'Orden', medida: 'Medida', pregunta: 'Pregunta', dominio: 'Tema',
+  orden: 'Orden', medida: 'Medida', pregunta: 'Pregunta', dominio: 'Tema', _cortado: 'Recortado por largo',
   // filtros que traía el chat (nombres de columna)
   Facilitie: 'Planta', NombreGrupoProductor: 'Grupo productor', Productor: 'Productor', NomPredio: 'Huerto',
   Especie: 'Especie', Variedad: 'Variedad', NombreTemporada: 'Temporada', Transportista: 'Transportista'
@@ -236,7 +237,7 @@ const MOTORES: Record<string, string> = { ia: 'Modelo', reglas: 'Reglas (sin mod
 
     <article v-for="c in datos?.casos ?? []" :key="c.n" class="caso" :class="c.revision?.veredicto">
       <header>
-        <span class="meta">{{ corta(c.fecha) }} · {{ c.nombre || c.rut }}<template v-if="c.origen"> · {{ c.origen }}</template></span>
+        <span class="meta">{{ corta(c.fecha) }} · {{ c.nombre || c.rut }}<template v-if="c.origen"> · {{ c.origen }}</template><template v-if="c.canal === 'telegram'"> · por Telegram</template></span>
         <span v-for="m in c.motivos" :key="m" class="motivo">{{ m }}</span>
       </header>
 

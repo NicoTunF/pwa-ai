@@ -384,6 +384,65 @@ with historial._lock:
 check("retención: la revisión se va con su consulta", (revision.limpiar(), main.admin_casos(14, "mal", False, jefe)["cuenta"]["mal"]), (2, 0))
 check("retención: el dataset queda", sorted(c["consulta"] for c in revision.dataset()["casos"]), sorted([n1, n4]))
 
+# ---------- lo muy largo se recorta por dentro y sigue siendo JSON que se puede leer ----------
+largo = {"intencion": "ranking", "agrupar_por": "variedad", "columnas": [f"Columna número {i}" for i in range(2000)]}
+guardado = historial._json(largo)
+leido = json.loads(guardado)
+check("json largo: cabe en el límite y se puede leer", (len(guardado) <= historial.MAX_JSON, leido["intencion"], leido["_cortado"]),
+      (True, "ranking", True))
+check("json largo: se recorta lo más largo y queda dicho cuánto falta",
+      (leido["columnas"][0], leido["columnas"][-1].startswith("… ("), len(leido["columnas"]) > 100), ("Columna número 0", True, True))
+planes = [{"intencion": "resumen", "productor": f"AGRICOLA {i}", "especie": "CEREZAS " * 40} for i in range(200)]
+leido = json.loads(historial._json(planes))
+check("json largo: una lista de planes conserva los primeros enteros", (leido[0], set(leido[-1])), (planes[0], {"_cortado"}))
+leido = json.loads(historial._json({"redaccion_descartada": ["a" * 30000], "filtros_descartados": [{"Productor": "X"}]}))
+check("json largo: un texto enorme se corta, lo demás queda", (leido["filtros_descartados"], leido["redaccion_descartada"][0][-1]),
+      ([{"Productor": "X"}], "…"))
+check("json largo: lo que cabe no se toca", historial._json({"Especie": "CEREZAS"}), '{"Especie":"CEREZAS"}')
+historial.registrar(rosa, "pregunta con plan enorme", {"motor": "ia", "answer": {"title": "Kilos por variedad"}}, 900,
+                    detalle={"plan": largo, "chat": "chat-0004-eeee", "ref": "ref-00041-aaaa"})
+caso = [c for c in main.admin_casos(14, "todas", False, jefe)["casos"] if c["pregunta"] == "pregunta con plan enorme"][0]
+check("json largo: la revisión ve el plan", (caso["plan"]["intencion"], caso["plan"]["_cortado"]), ("ranking", True))
+
+# ---------- Telegram: sus preguntas también quedan en el registro ----------
+from app import telegram_bot  # noqa: E402
+
+os.environ["TELEGRAM_ALLOWED_CHAT_IDS"] = "987654321"
+enviados = []
+telegram_bot.call = lambda metodo, datos=None, **_: enviados.append((metodo, datos)) or {"result": {}}
+telegram_bot.send_document = lambda *a, **k: None
+
+
+def de_telegram(texto, chat=987654321):
+    telegram_bot.handle_update({"message": {"chat": {"id": chat}, "text": texto, "from": {"first_name": "Pedro", "last_name": "Pérez"}}})
+    with historial._lock:
+        return historial._db().execute("SELECT rut, nombre, pregunta, motor, canal, chat, tipo, version FROM consultas "
+                                       "WHERE canal = 'telegram' ORDER BY n").fetchall()
+
+
+filas = de_telegram("kilos por variedad de cerezas")
+check("telegram: la pregunta queda con quién, canal y versión del motor",
+      [(f[0], f[1], f[2], f[3], f[4], f[6], f[7] == main.VERSION) for f in filas],
+      [("TG-987654321", "Pedro Pérez", "kilos por variedad de cerezas", "reglas", "telegram", "chat", True)])
+filas = de_telegram("¿y por productor?")
+check("telegram: la pregunta siguiente va al mismo hilo", (len(filas), filas[0][5] == filas[1][5], filas[0][5].startswith("telegram-987654321-")),
+      (2, True, True))
+de_telegram("/id")
+de_telegram("/nuevo")
+de_telegram("hola", chat=111)   # un chat que no está autorizado
+check("telegram: los comandos y los chats sin acceso no son consultas", len(de_telegram("/ayuda")), 2)
+original = telegram_bot.chat_engine.answer
+telegram_bot.chat_engine.answer = lambda *_: (_ for _ in ()).throw(RuntimeError("base caída"))
+filas = de_telegram("kilos de ciruelas")
+telegram_bot.chat_engine.answer = original
+check("telegram: un error también queda anotado, en un hilo nuevo tras /nuevo", (filas[-1][3], filas[-1][5] != filas[0][5]), ("error", True))
+u = admin.uso(14)
+check("telegram: cuenta en el uso, con su nombre", [x["consultas"] for x in u["por_usuario"] if x["nombre"] == "Pedro Pérez"], [3])
+columnas, filas = admin.registro(14)
+check("telegram: el Excel dice el canal", (columnas[-1], sorted({x[-1] for x in filas})), ("Canal", ["App", "Telegram"]))
+caso = [c for c in main.admin_casos(14, "todas", False, jefe)["casos"] if c["rut"] == "TG-987654321"][0]
+check("telegram: la revisión dice por dónde llegó", caso["canal"], "telegram")
+
 # ---------- sugerencias según el historial de cada usuario ----------
 carla = {"rut": "44444444-4", "name": "Carla Nueva"}
 check("sugerencias: sin historia, una por tema y no más de cinco",
