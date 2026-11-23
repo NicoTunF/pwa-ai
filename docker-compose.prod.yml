@@ -32,13 +32,15 @@ services:
     # Sin "ports": solo lo alcanza el proxy por la red interna de Docker
     expose:
       - "4000"
-    restart: unless-stopped
+    # always: vuelve sola si Docker se reinicia o se cae (con unless-stopped quedó abajo el 23-11-2026)
+    restart: always
 
   frontend:
     build: ./frontend
     expose:
       - "3000"
-    restart: unless-stopped
+    # always: vuelve sola si Docker se reinicia o se cae (con unless-stopped quedó abajo el 23-11-2026)
+    restart: always
 
   proxy:
     image: caddy:2-alpine
@@ -53,7 +55,8 @@ services:
     depends_on:
       - backend
       - frontend
-    restart: unless-stopped
+    # always: vuelve sola si Docker se reinicia o se cae (con unless-stopped quedó abajo el 23-11-2026)
+    restart: always
 
 volumes:
   # Guarda la CA y el certificado: no borrar, o los equipos tendrán que volver a confiar
