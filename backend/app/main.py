@@ -108,12 +108,17 @@ def _huella() -> str:
 VERSION = _huella()
 
 
+# De la traza, lo que tiene su propia columna en el registro
+_NO_SON_SENALES = ("planes", "entradas", "crudos", "sistema")
+
+
 def _detalle(body: ChatRequest, respuesta: dict | None) -> dict:
     """Lo que se anota de una pregunta para poder revisarla después (ver historial.DETALLE)."""
     traza = ia.traza()
     planes = [{k: v for k, v in p.items() if not k.startswith("_") and v not in ("", None, [], {})}
               for p in traza.get("planes", [])]
     answer = (respuesta or {}).get("answer") or {}
+    entradas, crudos = traza.get("entradas", []), traza.get("crudos", [])
     return {
         "chat": body.chat if historial.ID_RE.fullmatch(body.chat or "") else "",
         "ref": body.ref if historial.ID_RE.fullmatch(body.ref or "") else "",
@@ -121,11 +126,15 @@ def _detalle(body: ChatRequest, respuesta: dict | None) -> dict:
         # Solo los filtros: la tabla y los turnos anteriores que viajan en el contexto no hacen falta aquí
         "contexto": {k: v for k, v in (body.context or {}).items() if not k.startswith("_") and v},
         "plan": planes[0] if len(planes) == 1 else planes,
-        "senales": {k: v for k, v in traza.items() if k != "planes"},
+        "senales": {k: v for k, v in traza.items() if k not in _NO_SON_SENALES},
         "filtros": answer.get("filters"),
         "texto": answer.get("lead") or (respuesta or {}).get("text"),
         "modelo": ia.modelo() if (respuesta or {}).get("motor") == "ia" else "",
         "version": VERSION,
+        # Lo que vio y dijo el modelo, tal cual (un mensaje con varias preguntas trae una entrada por cada una)
+        "entrada": "\n\n---\n\n".join(entradas),
+        "salida": crudos[0] if len(crudos) == 1 else crudos,
+        "instrucciones": historial.guardar_instrucciones((traza.get("sistema") or [""])[-1]),
     }
 
 
@@ -532,6 +541,8 @@ def admin_export(dias: int = Query(30, ge=1, le=90), admins: bool = Query(False)
 class Revision(BaseModel):
     veredicto: str = ""
     nota: str = ""
+    # Cómo debió entenderse, con la forma del plan del modelo (solo en las mal entendidas)
+    correcto: dict | None = None
 
 
 @app.get("/api/admin/casos")
@@ -545,12 +556,22 @@ def admin_casos(dias: int = Query(14, ge=1, le=90), filtro: str = Query("pendien
 def admin_revisar(n: int, body: Revision, usuario: dict = Depends(_exigir_admin)):
     """Deja el veredicto de una pregunta («bien» o «mal» entendida) y la nota; vacío la quita."""
     try:
-        revision.revisar(usuario, n, body.veredicto, body.nota)
+        revision.revisar(usuario, n, body.veredicto, body.nota, body.correcto)
     except ValueError as err:
         raise HTTPException(status_code=422, detail=str(err))
     except LookupError as err:
         raise HTTPException(status_code=404, detail=str(err))
     return {"ok": True}
+
+
+@app.get("/api/admin/dataset")
+def admin_dataset(usuario: dict = Depends(_exigir_admin)):
+    """Los casos revisados, listos para evaluar o entrenar al modelo (JSONL): lo que recibió, lo que respondió
+    y lo que debió responder. Sin RUT ni nombres, y sin límite de fecha: la retención no los borra."""
+    contenido, casos = revision.dataset_jsonl()
+    admin.auditar(usuario, "Descargó el dataset de entrenamiento", f"{casos} casos")
+    return Response(content=contenido.encode(), media_type="application/x-ndjson",
+                    headers={"Content-Disposition": 'attachment; filename="dataset-chat-fruta.jsonl"'})
 
 
 @app.get("/api/admin/auditoria")
@@ -599,13 +620,15 @@ class Valoracion(BaseModel):
     pregunta: str = ""
     titulo: str = ""
     texto: str = ""
+    # El identificador de la pregunta que se valora (el mismo `ref` que viajó con ella)
+    ref: str = ""
 
 
 @app.post("/api/valoraciones")
 def valorar(body: Valoracion, usuario: dict = Depends(auth.exigir_sesion)):
     """«Me sirvió» (1), «no me sirvió» (-1) o quitar la valoración (0) de una respuesta del chat."""
     try:
-        historial.valorar(usuario, body.mensaje, body.valor, body.pregunta, body.titulo, body.texto)
+        historial.valorar(usuario, body.mensaje, body.valor, body.pregunta, body.titulo, body.texto, body.ref)
     except ValueError as err:
         raise HTTPException(status_code=422, detail=str(err))
     return {"ok": True}

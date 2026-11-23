@@ -308,10 +308,81 @@ check("exportar todo: el resumen trae los indicadores", [f[0].value for f in lib
       ["Período", "Incluye a los administradores", "Consultas"])
 check("exportar todo: queda anotado en el registro de acciones", main.admin_auditoria(jefe)["acciones"][0]["accion"],
       "Descargó todos los datos de administración")
+# ---------- datos para evaluar y entrenar: lo que vio y dijo el modelo, el plan correcto y el dataset ----------
+import json  # noqa: E402
+
+# lo que recibió y respondió el modelo queda en el registro, aparte del plan ya corregido
+main.ia.trazar()
+main.ia.anotar("sistema", "Eres el intérprete… Hoy es lunes.")
+main.ia.anotar("entradas", "Filtros anteriores del chat: {}\nPregunta: kilos de santa rosa")
+main.ia.anotar("crudos", {"intencion": "resumen", "agrupar_por": "variedad", "desde": "", "hasta": ""})
+main.ia.anotar("planes", {"intencion": "ranking", "agrupar_por": "variedad", "desde": "", "hasta": ""})
+main.ia.anotar("ia_fallo", "TimeoutError: timed out")
+cuerpo = main.ChatRequest(message="kilos de santa rosa, mi rut es 12.345.678-5", context={}, chat=CHAT2, ref="ref-00014-aaaa")
+d = main._detalle(cuerpo, {"motor": "ia", "answer": {"title": "Kilos por variedad", "lead": "Van 10 kilos."}})
+main.ia.trazar()
+check("modelo: queda lo que recibió y lo que respondió antes de corregirlo",
+      (d["entrada"].endswith("kilos de santa rosa"), d["salida"]["intencion"], d["plan"]["intencion"]), (True, "resumen", "ranking"))
+check("modelo: lo que tiene columna propia no se repite en las señales", d["senales"], {"ia_fallo": ["TimeoutError: timed out"]})
 with historial._lock:
-    historial._db().execute("DELETE FROM consultas WHERE n = ?", (n1,))
+    guardadas = historial._db().execute("SELECT texto FROM instrucciones WHERE huella = ?", (d["instrucciones"],)).fetchall()
+check("modelo: las instrucciones se guardan una vez, por su huella",
+      (guardadas, historial.guardar_instrucciones("Eres el intérprete… Hoy es lunes."), historial.guardar_instrucciones("")),
+      ([("Eres el intérprete… Hoy es lunes.",)], d["instrucciones"], ""))
+historial.registrar(rosa, cuerpo.message, {"motor": "ia", "answer": {"title": "Kilos por variedad", "lead": "Van 10 kilos."}}, 900, detalle=d)
+with historial._lock:
+    n4 = historial._db().execute("SELECT n FROM consultas WHERE ref = 'ref-00014-aaaa'").fetchone()[0]
+check("modelo: si falló y respondieron las reglas, el caso queda por revisar",
+      {c["n"]: c["motivos"] for c in main.admin_casos(14, "pendientes", False, jefe)["casos"]}[n4],
+      ["El modelo falló y respondieron las reglas"])
+
+# la valoración apunta a su consulta: la misma pregunta hecha dos veces no se marca dos veces
+n5 = pregunta_en("chat-0003-dddd", "ref-00031-aaaa", "kilos por transportista")
+n6 = pregunta_en("chat-0003-dddd", "ref-00032-aaaa", "kilos por transportista")
+main.valorar(main.Valoracion(mensaje="mensaje-0031", valor=-1, pregunta="kilos por transportista", ref="ref-00032-aaaa"), rosa)
+por_n = {c["n"]: c["motivos"] for c in main.admin_casos(14, "todas", False, jefe)["casos"]}
+check("valoración: marca solo la consulta valorada", (por_n[n5], por_n[n6]), ([], ["La valoró con «no me sirvió»"]))
+main.valorar(main.Valoracion(mensaje="mensaje-0031", valor=0), rosa)
+
+# el plan correcto: con la forma del plan del modelo, validado
+check("plan correcto: campo desconocido, intención inválida o tipo equivocado",
+      [codigo(main.admin_revisar, n4, main.Revision(veredicto="mal", correcto=p), jefe) for p in
+       ({"intencion": "resumen", "cliente": "X"}, {"intencion": "adivinar"}, {"agrupar_por": "variedad"},
+        {"intencion": "ranking", "top": "muchos"}, {"intencion": "ranking", "agrupar_por": "cliente"})], [422] * 5)
+main.admin_revisar(n4, main.Revision(veredicto="mal", nota="Santa Rosa es el grupo, RUT 12.345.678-5",
+                                     correcto={"intencion": "resumen", "grupo_productor": " TUNICHE SANTA ROSA ", "productor": "",
+                                               "top": 0, "usa_filtros_anteriores": False}), jefe)
+caso = [c for c in main.admin_casos(14, "mal", False, jefe)["casos"] if c["n"] == n4][0]
+check("plan correcto: queda limpio, sin vacíos y con el desglose por defecto", caso["revision"]["correcto"],
+      {"intencion": "resumen", "grupo_productor": "TUNICHE SANTA ROSA", "usa_filtros_anteriores": False, "agrupar_por": "ninguno"})
+check("plan correcto: la app recibe los campos para el formulario",
+      sorted(main.admin_casos(14, "mal", False, jefe)["campos"]), ["filtros", "grupos", "intenciones"])
+main.admin_revisar(n6, main.Revision(veredicto="bien", correcto={"intencion": "resumen"}), jefe)
+
+# el dataset: sin RUT ni nombres, con lo esperado, y sobrevive a la retención
+ds = {c["consulta"]: c for c in revision.dataset()["casos"]}
+check("dataset: un caso por revisión", sorted(ds), sorted([n1, n4, n6]))
+check("dataset: lo esperado es el plan corregido si estuvo mal, y el del modelo si estuvo bien",
+      (ds[n4]["esperado"]["grupo_productor"], ds[n4]["salida"]["intencion"], ds[n1]["esperado"], ds[n6]["correcto"]),
+      ("TUNICHE SANTA ROSA", "resumen", None, None))
+check("dataset: no lleva RUT ni nombres, ni los que alguien escribió en la pregunta o en la nota",
+      ([k for k in ds[n4] if k in ("rut", "nombre", "por")], "12.345.678-5" in json.dumps(ds[n4], ensure_ascii=False),
+       "[RUT]" in ds[n4]["pregunta"] and "[RUT]" in ds[n4]["nota"], any(x in json.dumps(ds, ensure_ascii=False) for x in ("Rosa Responsable", "Jefe Admin", "22222222"))),
+      ([], False, True, False))
+r = main.admin_dataset(jefe)
+lineas = [json.loads(x) for x in r.body.decode().splitlines()]
+check("dataset: se descarga en JSONL, con las instrucciones a las que apuntan los casos",
+      ([x["tipo"] for x in lineas], lineas[0]["huella"] == ds[n4]["instrucciones"], r.media_type),
+      (["instrucciones", "caso", "caso", "caso"], True, "application/x-ndjson"))
+check("dataset: la descarga queda anotada", main.admin_auditoria(jefe)["acciones"][0]["accion"], "Descargó el dataset de entrenamiento")
+main.admin_revisar(n6, main.Revision(veredicto=""), jefe)
+check("dataset: al quitar la revisión, sale el caso", sorted(c["consulta"] for c in revision.dataset()["casos"]), sorted([n1, n4]))
+
+with historial._lock:
+    historial._db().execute("DELETE FROM consultas WHERE n IN (?, ?)", (n1, n4))
     historial._db().commit()
-check("retención: la revisión se va con su consulta", (revision.limpiar(), main.admin_casos(14, "mal", False, jefe)["cuenta"]["mal"]), (1, 0))
+check("retención: la revisión se va con su consulta", (revision.limpiar(), main.admin_casos(14, "mal", False, jefe)["cuenta"]["mal"]), (2, 0))
+check("retención: el dataset queda", sorted(c["consulta"] for c in revision.dataset()["casos"]), sorted([n1, n4]))
 
 # ---------- sugerencias según el historial de cada usuario ----------
 carla = {"rut": "44444444-4", "name": "Carla Nueva"}

@@ -49,6 +49,8 @@ export interface ChatMessage {
   rating?: 1 | -1
   // El usuario detuvo la respuesta antes de que terminara
   stopped?: boolean
+  // El identificador de la pregunta que originó esta respuesta: une la valoración con el registro de uso
+  ref?: string
 }
 
 // La última pregunta de un chat y los filtros que había antes de hacerla: con eso se puede
@@ -476,14 +478,17 @@ export function useChats() {
       })
       if (!question) return
     }
-    let reply = pushMessage(chat, { role: 'bot', loading: true })
+    // La respuesta lleva el identificador de su pregunta (si vino de `ask`), para poder valorarla después
+    const ref = refs.get(chat.id)
+    const pending = (): Omit<ChatMessage, 'id'> => ({ role: 'bot', loading: true, ...(ref ? { ref } : {}) })
+    let reply = pushMessage(chat, pending())
     const advance: Advance = (done) => {
       reply.text = done.text
       reply.answer = done.answer
       reply.table = done.table
       reply.loading = false
       delete reply.status
-      reply = pushMessage(chat, { role: 'bot', loading: true })
+      reply = pushMessage(chat, pending())
       return reply
     }
     const controller = new AbortController()
@@ -500,7 +505,6 @@ export function useChats() {
         // Detenida por el usuario: no es un error. Queda lo que alcanzó a llegar; los filtros del chat no cambian
         reply.stopped = true
         // Se anota en el registro de uso: es una señal de que la respuesta no iba bien o demoraba
-        const ref = refs.get(chat.id)
         if (ref) api('/api/chat/detenida', { baseURL: apiBase, method: 'POST', body: { ref } }).catch(() => {})
         if (!reply.answer && !reply.table && !reply.text) reply.text = 'Detuviste esta consulta.'
       } else {
@@ -677,7 +681,7 @@ export function useChats() {
       await api('/api/valoraciones', {
         baseURL: apiBase,
         method: 'POST',
-        body: { mensaje: msg.id, valor: nuevo ?? 0, pregunta, titulo: msg.answer?.title ?? '', texto: msg.answer?.lead ?? msg.text ?? '' }
+        body: { mensaje: msg.id, valor: nuevo ?? 0, pregunta, titulo: msg.answer?.title ?? '', texto: msg.answer?.lead ?? msg.text ?? '', ref: msg.ref ?? '' }
       })
     } catch {
       msg.rating = anterior

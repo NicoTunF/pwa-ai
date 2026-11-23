@@ -608,8 +608,9 @@ def _answer_una(message: str, context: dict | None) -> dict:
             plan["intencion"] = "resumen"
         try:
             out = _answer_plan(plan, t, context, cats, data_max, message)
-        except Exception:
+        except Exception as err:
             log.exception("Falló la consulta interpretada por la IA; se responde por reglas")
+            ia.anotar("ia_fallo", f"consulta: {type(err).__name__}: {err}"[:300])
             out = None
         if out:
             out["motor"] = "ia"

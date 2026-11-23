@@ -352,7 +352,10 @@ PEDIR_LADOS = (
 
 def interpretar(mensaje: str, contexto: dict, cats: dict, rango: dict) -> dict | None:
     """Devuelve la consulta estructurada, o None si la IA no está disponible."""
-    if not activo() or not _disponible():
+    if not activo():
+        return None
+    if not _disponible():
+        anotar("ia_fallo", "Ollama no responde")
         return None
     emitir("estado", paso="entendiendo")
     previos = {k: v for k, v in (contexto or {}).items() if not k.startswith("_") and v}
@@ -399,8 +402,13 @@ def interpretar(mensaje: str, contexto: dict, cats: dict, rango: dict) -> dict |
     ctx = _ctx(sistema)
     mensajes = [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}]
     inicio = time.monotonic()
+    # Lo que vio el modelo, tal cual: sin esto no se puede reproducir la pregunta ni armar ejemplos de entrenamiento
+    anotar("sistema", sistema)
+    anotar("entradas", usuario)
     try:
         plan = _llamar(mensajes, ESQUEMA, ctx)
+        crudo = json.loads(json.dumps(plan))  # lo que dijo el modelo, antes de corregirle nada
+        anotar("crudos", crudo)
         if plan.get("intencion") == "resumen" and plan.get("agrupar_por") in GRUPOS[1:]:
             plan["intencion"] = "ranking"  # pidió un desglose: es un ranking aunque lo llame resumen
         if plan.get("intencion") not in INTENCIONES:
@@ -413,8 +421,10 @@ def interpretar(mensaje: str, contexto: dict, cats: dict, rango: dict) -> dict |
                 ESQUEMA_LADOS, ctx,
             )
             plan["comparar_a"], plan["comparar_b"] = lados.get("comparar_a"), lados.get("comparar_b")
+            crudo["comparar_a"], crudo["comparar_b"] = lados.get("comparar_a"), lados.get("comparar_b")
     except Exception as err:
         log.warning("IA no disponible (%s): se responde con el motor por reglas", err)
+        anotar("ia_fallo", f"{type(err).__name__}: {err}"[:300])
         return None
     log.info("IA %s en %.1fs: %s", modelo(), time.monotonic() - inicio, json.dumps(plan, ensure_ascii=False))
     anotar("planes", dict(plan))

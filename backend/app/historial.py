@@ -8,6 +8,7 @@ base de recepción, que es de solo lectura para esta app.
              Sirve para ver qué se pregunta y qué no se logra responder.
 """
 
+import hashlib
 import json
 import logging
 import os
@@ -34,7 +35,14 @@ ID_RE = re.compile(r"[A-Za-z0-9-]{8,64}")
 #   texto     el texto de la respuesta
 #   modelo    el modelo que respondió
 #   version   huella del motor del chat: cambia cuando cambian sus reglas o instrucciones
-DETALLE = ("chat", "ref", "origen", "contexto", "plan", "senales", "filtros", "texto", "modelo", "version")
+# Y lo que vio y dijo el modelo, tal cual, para reproducir la pregunta y armar ejemplos de entrenamiento:
+#   entrada        el mensaje que recibió el modelo: la pregunta con lo que el chat traía de antes
+#   salida         lo que respondió el modelo (JSON), antes de corregirle nada; `plan` es lo ya corregido
+#   instrucciones  huella de las instrucciones que recibió; el texto está una sola vez en la tabla `instrucciones`
+DETALLE = ("chat", "ref", "origen", "contexto", "plan", "senales", "filtros", "texto", "modelo", "version",
+           "entrada", "salida", "instrucciones")
+_EN_JSON = ("contexto", "plan", "senales", "filtros", "salida")
+_LARGO = {"entrada": 12000}   # lo demás, 2.000 caracteres
 MAX_JSON = 6000
 
 # Preguntas que el usuario detuvo antes de que el servidor terminara de responderlas: (rut, ref) → cuándo
@@ -85,8 +93,16 @@ def _db() -> sqlite3.Connection:
                 texto    TEXT,
                 PRIMARY KEY (rut, mensaje)
             );
+            CREATE TABLE IF NOT EXISTS instrucciones (
+                huella TEXT PRIMARY KEY,
+                fecha  TEXT NOT NULL,
+                texto  TEXT NOT NULL
+            );
             """
         )
+        # La valoración apunta a su consulta por `ref`; antes solo se podía cruzar por el texto de la pregunta
+        if "ref" not in {fila[1] for fila in _conn.execute("PRAGMA table_info(valoraciones)")}:
+            _conn.execute("ALTER TABLE valoraciones ADD COLUMN ref TEXT")
         # El nombre de quien pregunta se guarda desde el punto 7 (para la vista de uso)
         columnas = {fila[1] for fila in _conn.execute("PRAGMA table_info(consultas)")}
         if "nombre" not in columnas:
@@ -164,19 +180,23 @@ def borrar(usuario: dict, chat_id: str) -> None:
 
 # ---------- valoración de las respuestas ----------
 
-def valorar(usuario: dict, mensaje: str, valor: int, pregunta: str = "", titulo: str = "", texto: str = "") -> None:
-    """Anota si una respuesta sirvió (1) o no (-1); 0 quita la valoración. Una por usuario y respuesta."""
+def valorar(usuario: dict, mensaje: str, valor: int, pregunta: str = "", titulo: str = "", texto: str = "",
+            ref: str = "") -> None:
+    """Anota si una respuesta sirvió (1) o no (-1); 0 quita la valoración. Una por usuario y respuesta.
+    `ref` es el identificador de la pregunta que se valora: la une con su fila del registro de consultas."""
     if not ID_RE.fullmatch(mensaje) or valor not in (-1, 0, 1):
         raise ValueError("valoración inválida")
+    ref = ref if ID_RE.fullmatch(ref or "") else None
     with _lock:
         db = _db()
         if valor == 0:
             db.execute("DELETE FROM valoraciones WHERE rut = ? AND mensaje = ?", (_rut(usuario), mensaje))
         else:
             db.execute(
-                "INSERT INTO valoraciones (rut, mensaje, fecha, valor, pregunta, titulo, texto) VALUES (?, ?, ?, ?, ?, ?, ?) "
-                "ON CONFLICT (rut, mensaje) DO UPDATE SET valor = excluded.valor, fecha = excluded.fecha",
-                (_rut(usuario), mensaje, time.strftime("%Y-%m-%d %H:%M:%S"), valor, pregunta[:1000], titulo[:200], texto[:600]))
+                "INSERT INTO valoraciones (rut, mensaje, fecha, valor, pregunta, titulo, texto, ref) VALUES (?, ?, ?, ?, ?, ?, ?, ?) "
+                "ON CONFLICT (rut, mensaje) DO UPDATE SET valor = excluded.valor, fecha = excluded.fecha, "
+                "ref = COALESCE(excluded.ref, ref)",
+                (_rut(usuario), mensaje, time.strftime("%Y-%m-%d %H:%M:%S"), valor, pregunta[:1000], titulo[:200], texto[:600], ref))
         db.commit()
 
 
@@ -201,8 +221,8 @@ def registrar(usuario: dict, pregunta: str, respuesta: dict, ms: int, ms_datos: 
         detalle = detalle or {}
         rut = _rut(usuario)
         ref = str(detalle.get("ref") or "")
-        extra = [(_json(detalle.get(c)) if c in ("contexto", "plan", "senales", "filtros") else
-                  (str(detalle.get(c))[:2000] if detalle.get(c) else None)) for c in DETALLE]
+        extra = [(_json(detalle.get(c)) if c in _EN_JSON else
+                  (str(detalle.get(c))[:_LARGO.get(c, 2000)] if detalle.get(c) else None)) for c in DETALLE]
         with _lock:
             db = _db()
             # El aviso de que el usuario la detuvo pudo llegar antes de que terminara de responderse
@@ -217,6 +237,24 @@ def registrar(usuario: dict, pregunta: str, respuesta: dict, ms: int, ms_datos: 
             db.commit()
     except Exception as err:
         log.warning("No se pudo registrar la consulta: %s", err)
+
+
+def guardar_instrucciones(texto: str) -> str:
+    """Guarda las instrucciones que recibió el modelo (una sola vez por texto distinto) y devuelve su huella.
+    Cambian con el código, con los catálogos y con la fecha: la huella del motor no alcanza para recuperarlas."""
+    if not texto:
+        return ""
+    huella = hashlib.sha1(texto.encode()).hexdigest()[:12]
+    try:
+        with _lock:
+            db = _db()
+            db.execute("INSERT OR IGNORE INTO instrucciones (huella, fecha, texto) VALUES (?, ?, ?)",
+                       (huella, time.strftime("%Y-%m-%d %H:%M:%S"), texto))
+            db.commit()
+    except Exception as err:
+        log.warning("No se pudieron guardar las instrucciones del modelo: %s", err)
+        return ""
+    return huella
 
 
 def marcar_detenida(usuario: dict, ref: str) -> None:

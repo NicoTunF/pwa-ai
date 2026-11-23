@@ -4,7 +4,8 @@
 
 const props = defineProps<{ active: boolean }>()
 
-interface Revision { veredicto: 'bien' | 'mal', nota: string, fecha: string, por: string }
+type Plan = Record<string, unknown>
+interface Revision { veredicto: 'bien' | 'mal', nota: string, fecha: string, por: string, correcto: Plan | null }
 interface Caso {
   n: number
   fecha: string
@@ -19,7 +20,7 @@ interface Caso {
   detenida: boolean
   contexto: Record<string, unknown> | null
   plan: Record<string, unknown> | Record<string, unknown>[] | null
-  senales: { filtros_descartados?: Record<string, unknown>[], redaccion_descartada?: string[] } | null
+  senales: { filtros_descartados?: Record<string, unknown>[], redaccion_descartada?: string[], ia_fallo?: string[] } | null
   filtros: string[]
   texto: string
   modelo: string
@@ -29,7 +30,9 @@ interface Caso {
   hilo: { n: number, hora: string, pregunta: string, titulo: string, actual: boolean }[]
 }
 type Filtro = 'pendientes' | 'todas' | 'mal' | 'revisadas'
-interface Respuesta { casos: Caso[], cuenta: Record<Filtro, number>, hay_mas: boolean }
+// Lo que admite el plan del modelo: con esto se arma el formulario de «cómo debió entenderse»
+interface Campos { intenciones: string[], grupos: string[], filtros: string[] }
+interface Respuesta { casos: Caso[], cuenta: Record<Filtro, number>, hay_mas: boolean, campos?: Campos }
 
 const { public: { apiBase } } = useRuntimeConfig()
 const { expire } = useAuth()
@@ -78,11 +81,31 @@ watch([dias, filtro, conAdmins], () => {
   if (props.active) cargar()
 })
 
+// El plan correcto que se está escribiendo. Sin intención, la revisión se guarda solo con la nota
+const correcto = ref<{ intencion: string, agrupar_por: string, usa_filtros_anteriores: boolean, top: number | null, filtros: Record<string, string> }>(
+  { intencion: '', agrupar_por: 'ninguno', usa_filtros_anteriores: false, top: null, filtros: {} })
+// Lo que el formulario no edita (lados de una comparación, ajustes de tabla, planilla) se conserva del plan de partida
+let base: Plan = {}
+const NO_EDITADOS = ['planilla', 'columnas', 'quitar', 'ordenar_por', 'sentido', 'comparar_a', 'comparar_b']
+
+function planCorrecto(): Plan | null {
+  const p = correcto.value
+  if (!p.intencion) return null
+  const plan: Plan = { intencion: p.intencion, agrupar_por: p.agrupar_por || 'ninguno', usa_filtros_anteriores: p.usa_filtros_anteriores }
+  for (const [k, v] of Object.entries(p.filtros)) if (v.trim()) plan[k] = v.trim()
+  if (p.top) plan.top = p.top
+  for (const k of NO_EDITADOS) if (base[k] !== undefined) plan[k] = base[k]
+  return plan
+}
+
 async function revisar(c: Caso, veredicto: 'bien' | 'mal' | '', texto = '') {
   guardando.value = c.n
   error.value = ''
   try {
-    await api(`/api/admin/casos/${c.n}/revision`, { method: 'POST', body: { veredicto, nota: texto } })
+    await api(`/api/admin/casos/${c.n}/revision`, {
+      method: 'POST',
+      body: { veredicto, nota: texto, correcto: veredicto === 'mal' ? planCorrecto() : null }
+    })
     anotando.value = null
     nota.value = ''
     await cargar()
@@ -97,6 +120,38 @@ async function revisar(c: Caso, veredicto: 'bien' | 'mal' | '', texto = '') {
 function abrirNota(c: Caso) {
   anotando.value = c.n
   nota.value = c.revision?.veredicto === 'mal' ? c.revision.nota : ''
+  // Se parte de lo ya corregido o, si no, de lo que entendió el modelo: basta cambiar lo que estuvo mal.
+  // Un mensaje con varias preguntas trae varios planes: ahí se parte en blanco
+  const modelo = planes(c)
+  base = { ...(c.revision?.correcto ?? (modelo.length === 1 ? modelo[0] : {})) }
+  const texto = (v: unknown) => (typeof v === 'string' || typeof v === 'number' ? String(v) : '')
+  correcto.value = {
+    intencion: texto(base.intencion),
+    agrupar_por: texto(base.agrupar_por) || 'ninguno',
+    usa_filtros_anteriores: base.usa_filtros_anteriores === true,
+    top: Number(base.top) || null,
+    filtros: Object.fromEntries((datos.value?.campos?.filtros ?? []).map(k => [k, texto(base[k])]))
+  }
+}
+
+// El dataset: todos los casos revisados, listos para evaluar o entrenar al modelo (sin RUT ni nombres)
+const bajando = ref(false)
+async function descargarDataset() {
+  bajando.value = true
+  error.value = ''
+  try {
+    const blob = await api<Blob>('/api/admin/dataset', { responseType: 'blob' })
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = `dataset-chat-fruta-${new Date().toISOString().slice(0, 10)}.jsonl`
+    a.click()
+    URL.revokeObjectURL(url)
+  } catch {
+    error.value = 'No pude descargar el dataset.'
+  } finally {
+    bajando.value = false
+  }
 }
 
 // ---------- cómo se muestra lo que entendió el modelo ----------
@@ -156,6 +211,15 @@ const MOTORES: Record<string, string> = { ia: 'Modelo', reglas: 'Reglas (sin mod
         <input v-model="conAdmins" type="checkbox">
         <span>Incluir administradores</span>
       </label>
+      <button
+        type="button"
+        class="ghost bajar"
+        :disabled="bajando"
+        title="Todos los casos revisados, sin RUT ni nombres, para evaluar o entrenar al modelo. No los borra la retención."
+        @click="descargarDataset"
+      >
+        {{ bajando ? 'Preparando…' : 'Descargar dataset' }}
+      </button>
     </div>
 
     <nav class="filtros">
@@ -194,9 +258,12 @@ const MOTORES: Record<string, string> = { ia: 'Modelo', reglas: 'Reglas (sin mod
           {{ c.motor === 'reglas' ? 'La respondió el motor por reglas, sin pasar por el modelo.'
             : c.version ? 'No pasó por el modelo.' : 'Sin registro: es anterior a que se guardara este dato.' }}
         </p>
-        <ul v-if="c.senales?.filtros_descartados?.length || c.senales?.redaccion_descartada?.length" class="senales">
+        <ul v-if="c.senales?.filtros_descartados?.length || c.senales?.redaccion_descartada?.length || c.senales?.ia_fallo?.length" class="senales">
           <li v-for="(f, i) in c.senales?.filtros_descartados ?? []" :key="'f' + i">
             Se le quitó un filtro que la pregunta no nombraba: {{ valor(f) }}
+          </li>
+          <li v-for="(r, i) in c.senales?.ia_fallo ?? []" :key="'e' + i">
+            El modelo no pudo con esta pregunta y respondieron las reglas: {{ r }}
           </li>
           <li v-for="(r, i) in c.senales?.redaccion_descartada ?? []" :key="'r' + i">
             Se descartó su redacción (traía cifras o afirmaciones que no estaban en los datos): «{{ r }}»
@@ -231,9 +298,46 @@ const MOTORES: Record<string, string> = { ia: 'Modelo', reglas: 'Reglas (sin mod
           <strong>{{ c.revision.veredicto === 'bien' ? 'Bien entendida' : 'Mal entendida' }}</strong>
           <span class="meta"> · {{ c.revision.por }} · {{ corta(c.revision.fecha) }}</span>
           <span v-if="c.revision.nota" class="nota">Debió entenderse: {{ c.revision.nota }}</span>
+          <span v-if="c.revision.correcto" class="chips correcto">
+            <span v-for="p in pares(c.revision.correcto)" :key="p.campo"><b>{{ p.campo }}:</b> {{ p.valor }}</span>
+          </span>
         </p>
         <form v-if="anotando === c.n" class="anotar" @submit.prevent="revisar(c, 'mal', nota)">
           <textarea v-model="nota" rows="3" maxlength="1500" placeholder="¿Cómo debió entenderse? Por ejemplo: «Santa Rosa» es el grupo productor, no el productor." />
+          <fieldset v-if="datos?.campos" class="plan">
+            <legend>Cómo debió entenderse, campo por campo</legend>
+            <p class="vacio">
+              Parte de lo que entendió el modelo: cambia solo lo que estuvo mal. Los nombres van tal como están en los datos.
+              Sin intención, se guarda solo la nota.
+            </p>
+            <div class="campos">
+              <label>
+                <span>Intención</span>
+                <select v-model="correcto.intencion">
+                  <option value="">(solo la nota)</option>
+                  <option v-for="i in datos.campos.intenciones" :key="i" :value="i">{{ i }}</option>
+                </select>
+              </label>
+              <label>
+                <span>Desglose</span>
+                <select v-model="correcto.agrupar_por">
+                  <option v-for="g in datos.campos.grupos" :key="g" :value="g">{{ g }}</option>
+                </select>
+              </label>
+              <label v-for="k in datos.campos.filtros" :key="k">
+                <span>{{ CAMPOS[k] ?? k }}</span>
+                <input v-model="correcto.filtros[k]" type="text" maxlength="200" :placeholder="k === 'desde' || k === 'hasta' ? 'AAAA-MM-DD' : ''">
+              </label>
+              <label>
+                <span>Cuántos (top)</span>
+                <input v-model.number="correcto.top" type="number" min="0" max="500">
+              </label>
+            </div>
+            <label class="check">
+              <input v-model="correcto.usa_filtros_anteriores" type="checkbox">
+              <span>Continúa la pregunta anterior (usa los filtros que traía el chat)</span>
+            </label>
+          </fieldset>
           <div class="acciones">
             <button type="button" class="ghost" @click="anotando = null">Cancelar</button>
             <button type="submit" :disabled="guardando === c.n">Guardar como mal entendida</button>
@@ -489,6 +593,67 @@ footer {
   box-sizing: border-box;
   margin-bottom: 8px;
   resize: vertical;
+}
+
+.barra .bajar {
+  margin-left: auto;
+}
+
+.correcto {
+  margin-top: 6px;
+}
+
+.plan {
+  margin: 0 0 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  min-width: 0;
+}
+
+.plan legend {
+  padding: 0 6px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--text-3);
+}
+
+.plan .vacio {
+  margin-bottom: 8px;
+}
+
+.campos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.campos label {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.campos label span {
+  font-size: 11px;
+  color: var(--text-3);
+}
+
+.campos input,
+.campos select {
+  width: 100%;
+  box-sizing: border-box;
+  background: var(--panel-2);
+  color: var(--text);
+  border: 1px solid var(--border-strong);
+  border-radius: 8px;
+  padding: 5px 8px;
+  font: inherit;
+  font-size: 13px;
 }
 
 .acciones {

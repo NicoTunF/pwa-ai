@@ -11,12 +11,17 @@ la detuvo, después la reformuló o pidió regenerar, la valoró con "no me sirv
 responderla, hubo un error, o al modelo hubo que corregirle algo.
 
 Todo queda en el SQLite del historial, tabla `revisiones` (una fila por consulta revisada).
+
+Cada revisión deja además una fila en `dataset`: el ejemplo listo para evaluar o entrenar al modelo (lo que
+recibió, lo que respondió y lo que debió responder). Esa tabla no lleva RUT ni nombre de nadie y la retención
+no la borra: es lo que queda del trabajo de revisar cuando el registro de consultas ya se purgó.
 """
 
 import json
+import re
 import time
 
-from app import admin, historial
+from app import admin, historial, ia
 
 VEREDICTOS = ("bien", "mal")
 MAX_NOTA = 1500
@@ -41,6 +46,33 @@ def _db():
             )
             """
         )
+        # correcto: cómo debió entenderse, con la misma forma del plan del modelo (JSON). La nota es para personas;
+        # esto es lo que se puede comparar, sumar al set de evaluación o usar como ejemplo de entrenamiento
+        if "correcto" not in {fila[1] for fila in db.execute("PRAGMA table_info(revisiones)")}:
+            db.execute("ALTER TABLE revisiones ADD COLUMN correcto TEXT")
+        db.execute(
+            """
+            CREATE TABLE IF NOT EXISTS dataset (
+                consulta      INTEGER PRIMARY KEY,
+                dia           TEXT NOT NULL,
+                revisada      TEXT NOT NULL,
+                pregunta      TEXT NOT NULL,
+                contexto      TEXT,
+                entrada       TEXT,
+                instrucciones TEXT,
+                salida        TEXT,
+                plan          TEXT,
+                veredicto     TEXT NOT NULL,
+                correcto      TEXT,
+                nota          TEXT,
+                motor         TEXT,
+                modelo        TEXT,
+                version       TEXT,
+                titulo        TEXT,
+                texto         TEXT
+            )
+            """
+        )
         _listo = True
     return db
 
@@ -59,8 +91,68 @@ _CAMPOS = ("n, fecha, rut, nombre, pregunta, motor, titulo, ms, ms_datos, chat, 
            "contexto, plan, senales, filtros, texto, modelo, version")
 
 
-def _motivos(f: dict, despues: dict | None, no_sirvieron: set) -> list[str]:
-    """Por qué conviene mirar esta pregunta. `despues` es la pregunta siguiente del mismo chat."""
+# ---------- cómo debió entenderse, con la forma del plan ----------
+
+_RUT = re.compile(r"\b\d{1,2}\.?\d{3}\.?\d{3}-?[\dkK]\b")
+
+
+def _sin_rut(texto: str | None) -> str | None:
+    """El texto sin los RUT que alguien haya escrito dentro: el dataset no identifica a nadie."""
+    return _RUT.sub("[RUT]", texto) if texto else texto
+
+
+def _valor(tipo: str, v):
+    if tipo == "boolean":
+        return bool(v)
+    if tipo == "integer":
+        return int(v or 0)
+    if tipo == "array":
+        return [str(x).strip()[:120] for x in (v if isinstance(v, list) else [v]) if str(x).strip()][:20]
+    return str(v if v is not None else "").strip()[:200]
+
+
+def plan_correcto(plan) -> dict | None:
+    """El plan corregido por quien revisa, validado contra el esquema que usa el modelo: solo campos conocidos,
+    con su tipo, y sin los vacíos. None si no viene nada. Lanza ValueError si no es válido."""
+    if not plan:
+        return None
+    if not isinstance(plan, dict):
+        raise ValueError("El plan correcto debe ser un objeto con los campos del plan.")
+    campos = ia.ESQUEMA["properties"]
+    lado = ia.ESQUEMA_LADOS["properties"]["comparar_a"]["properties"]
+    limpio: dict = {}
+    for clave, v in plan.items():
+        if clave in ("comparar_a", "comparar_b"):
+            if not isinstance(v, dict) or set(v) - set(lado):
+                raise ValueError(f"«{clave}» debe ser un lado de la comparación (fechas y filtros).")
+            v = {k: _valor("string", x) for k, x in v.items() if _valor("string", x)}
+        elif clave not in campos:
+            raise ValueError(f"El plan no tiene un campo «{clave}».")
+        else:
+            try:
+                v = _valor(campos[clave]["type"], v)
+            except (TypeError, ValueError):
+                raise ValueError(f"El valor de «{clave}» no es del tipo que corresponde.")
+        if v or isinstance(v, bool):
+            limpio[clave] = v
+    if limpio.get("intencion") not in ia.INTENCIONES:
+        raise ValueError("Falta la intención, o no es una de las que conoce el chat.")
+    limpio.setdefault("agrupar_por", "ninguno")
+    if limpio["agrupar_por"] not in ia.GRUPOS:
+        raise ValueError("El desglose no es uno de los que conoce el chat.")
+    if limpio.get("sentido", "") not in ("", "asc", "desc"):
+        raise ValueError("El sentido del orden debe ser «asc» o «desc».")
+    return limpio
+
+
+def campos_del_plan() -> dict:
+    """Lo que la app necesita para armar el formulario del plan correcto."""
+    return {"intenciones": ia.INTENCIONES, "grupos": ia.GRUPOS, "filtros": ["desde", "hasta", *ia.CAMPOS_FILTRO]}
+
+
+def _motivos(f: dict, despues: dict | None, no_sirvieron: tuple) -> list[str]:
+    """Por qué conviene mirar esta pregunta. `despues` es la pregunta siguiente del mismo chat.
+    `no_sirvieron` trae las valoradas con «no me sirvió»: por su `ref` y, las antiguas que no lo traen, por texto."""
     motivos = []
     if f["motor"] == "error":
         motivos.append("Hubo un error")
@@ -72,9 +164,12 @@ def _motivos(f: dict, despues: dict | None, no_sirvieron: set) -> list[str]:
         motivos.append("Después reformuló la pregunta")
     if despues and despues["origen"] == "regenerar":
         motivos.append("Después pidió regenerar")
-    if (f["rut"], f["pregunta"]) in no_sirvieron:
+    por_ref, por_texto = no_sirvieron
+    if (f["ref"] and (f["rut"], f["ref"]) in por_ref) or (f["rut"], f["pregunta"]) in por_texto:
         motivos.append("La valoró con «no me sirvió»")
     senales = _leer(f["senales"]) or {}
+    if senales.get("ia_fallo"):
+        motivos.append("El modelo falló y respondieron las reglas")
     if senales.get("filtros_descartados"):
         motivos.append("El modelo agregó un filtro que no se pidió")
     if senales.get("redaccion_descartada"):
@@ -94,10 +189,12 @@ def casos(dias: int = 14, filtro: str = "pendientes", con_admins: bool = False) 
         filas = [dict(zip(columnas, r)) for r in db.execute(
             f"SELECT {_CAMPOS} FROM consultas WHERE fecha >= ? AND tipo = 'chat' AND COALESCE(motor, '') <> 'bloqueo' "
             "ORDER BY n", (admin._desde(dias),))]
-        no_sirvieron = {(r[0], r[1]) for r in db.execute(
-            "SELECT rut, pregunta FROM valoraciones WHERE valor < 0 AND fecha >= ?", (admin._desde(dias),))}
-        revisiones = {r[0]: {"veredicto": r[1], "nota": r[2] or "", "fecha": r[3], "por": r[4] or ""}
-                      for r in db.execute("SELECT consulta, veredicto, nota, fecha, nombre FROM revisiones")}
+        malas = db.execute("SELECT rut, pregunta, ref FROM valoraciones WHERE valor < 0 AND fecha >= ?",
+                           (admin._desde(dias),)).fetchall()
+        # Con `ref` la valoración apunta a una sola consulta; sin él (las antiguas) solo queda cruzar por el texto
+        no_sirvieron = ({(r[0], r[2]) for r in malas if r[2]}, {(r[0], r[1]) for r in malas if not r[2]})
+        revisiones = {r[0]: {"veredicto": r[1], "nota": r[2] or "", "fecha": r[3], "por": r[4] or "", "correcto": _leer(r[5])}
+                      for r in db.execute("SELECT consulta, veredicto, nota, fecha, nombre, correcto FROM revisiones")}
         nombres = admin._nombres(db)
     filas = [f for f in filas if admin.limpio(f["rut"]) not in admins]
 
@@ -136,27 +233,44 @@ def casos(dias: int = 14, filtro: str = "pendientes", con_admins: bool = False) 
         })
     lista.reverse()
     return {"dias": dias, "filtro": filtro if filtro in cuenta else "pendientes", "cuenta": cuenta,
-            "casos": lista[:MAX_CASOS], "hay_mas": len(lista) > MAX_CASOS}
+            "casos": lista[:MAX_CASOS], "hay_mas": len(lista) > MAX_CASOS, "campos": campos_del_plan()}
 
 
-def revisar(quien: dict, consulta: int, veredicto: str, nota: str = "") -> None:
-    """Deja (o quita, con veredicto vacío) la revisión de una consulta. Lanza ValueError o LookupError."""
+def _al_dataset(db, consulta: int, veredicto: str, nota: str, correcto: str | None, fecha: str) -> None:
+    """Deja el ejemplo de esta consulta en el dataset, sin RUT ni nombre de quien preguntó ni de quien revisó."""
+    f = db.execute("SELECT fecha, pregunta, contexto, entrada, instrucciones, salida, plan, motor, modelo, version, "
+                   "titulo, texto FROM consultas WHERE n = ?", (consulta,)).fetchone()
+    db.execute(
+        "INSERT OR REPLACE INTO dataset (consulta, dia, revisada, pregunta, contexto, entrada, instrucciones, salida, plan, "
+        "veredicto, correcto, nota, motor, modelo, version, titulo, texto) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        (consulta, f[0][:10], fecha[:10], _sin_rut(f[1]), _sin_rut(f[2]), _sin_rut(f[3]), f[4], f[5], f[6],
+         veredicto, correcto, _sin_rut(nota), f[7], f[8], f[9], f[10], _sin_rut(f[11])))
+
+
+def revisar(quien: dict, consulta: int, veredicto: str, nota: str = "", correcto: dict | None = None) -> None:
+    """Deja (o quita, con veredicto vacío) la revisión de una consulta. `correcto` es cómo debió entenderse, con
+    la forma del plan del modelo (solo en las mal entendidas). Lanza ValueError o LookupError."""
     veredicto = (veredicto or "").strip().lower()
     if veredicto and veredicto not in VEREDICTOS:
         raise ValueError("El veredicto debe ser «bien» o «mal».")
+    plan = plan_correcto(correcto) if veredicto == "mal" else None
+    plan = json.dumps(plan, ensure_ascii=False, separators=(",", ":")) if plan else None
+    nota = str(nota or "").strip()[:MAX_NOTA]
     with historial._lock:
         db = _db()
         if not db.execute("SELECT 1 FROM consultas WHERE n = ?", (consulta,)).fetchone():
             raise LookupError("No existe esa consulta.")
         if not veredicto:
             db.execute("DELETE FROM revisiones WHERE consulta = ?", (consulta,))
+            db.execute("DELETE FROM dataset WHERE consulta = ?", (consulta,))
         else:
+            fecha = time.strftime("%Y-%m-%d %H:%M:%S")
             db.execute(
-                "INSERT INTO revisiones (consulta, veredicto, nota, fecha, rut, nombre) VALUES (?, ?, ?, ?, ?, ?) "
+                "INSERT INTO revisiones (consulta, veredicto, nota, fecha, rut, nombre, correcto) VALUES (?, ?, ?, ?, ?, ?, ?) "
                 "ON CONFLICT (consulta) DO UPDATE SET veredicto = excluded.veredicto, nota = excluded.nota, "
-                "fecha = excluded.fecha, rut = excluded.rut, nombre = excluded.nombre",
-                (consulta, veredicto, str(nota or "").strip()[:MAX_NOTA], time.strftime("%Y-%m-%d %H:%M:%S"),
-                 admin.limpio(quien.get("rut")), str(quien.get("name", ""))[:120]))
+                "fecha = excluded.fecha, rut = excluded.rut, nombre = excluded.nombre, correcto = excluded.correcto",
+                (consulta, veredicto, nota, fecha, admin.limpio(quien.get("rut")), str(quien.get("name", ""))[:120], plan))
+            _al_dataset(db, consulta, veredicto, nota, plan, fecha)
         db.commit()
 
 
@@ -164,15 +278,52 @@ def hoja(dias: int, con_admins: bool = False) -> tuple[list, list]:
     """Las consultas revisadas del período, para el Excel de administración: (columnas, filas)."""
     datos = casos(dias, "revisadas", con_admins)["casos"]
     columnas = ["Fecha", "Usuario", "Pregunta", "Respuesta", "Cómo la entendió el modelo", "Veredicto", "Cómo debió entenderse",
-                "Revisó", "Fecha de revisión"]
+                "Revisó", "Fecha de revisión", "Plan correcto"]
     return columnas, [[c["fecha"], c["nombre"] or c["rut"], c["pregunta"], c["titulo"],
                        json.dumps(c["plan"], ensure_ascii=False) if c["plan"] else "",
                        "Bien entendida" if c["revision"]["veredicto"] == "bien" else "Mal entendida",
-                       c["revision"]["nota"], c["revision"]["por"], c["revision"]["fecha"]] for c in datos]
+                       c["revision"]["nota"], c["revision"]["por"], c["revision"]["fecha"],
+                       json.dumps(c["revision"]["correcto"], ensure_ascii=False) if c["revision"].get("correcto") else ""]
+                      for c in datos]
+
+
+# ---------- dataset: lo que queda para evaluar y entrenar ----------
+
+_DATASET = ("consulta, dia, revisada, pregunta, contexto, entrada, instrucciones, salida, plan, veredicto, correcto, "
+            "nota, motor, modelo, version, titulo, texto")
+_DATASET_JSON = ("contexto", "salida", "plan", "correcto")
+
+
+def dataset() -> dict:
+    """Todos los ejemplos revisados, sin límite de fecha, y las instrucciones a las que apuntan.
+
+    `esperado` es la respuesta correcta del modelo para esa entrada: su propio plan si se marcó «bien entendida»,
+    el plan corregido si se marcó «mal»; None si quedó mal entendida solo con nota."""
+    columnas = [c.strip() for c in _DATASET.split(",")]
+    with historial._lock:
+        db = _db()
+        casos = [dict(zip(columnas, r)) for r in db.execute(f"SELECT {_DATASET} FROM dataset ORDER BY consulta")]
+        usadas = {c["instrucciones"] for c in casos if c["instrucciones"]}
+        instrucciones = [{"huella": r[0], "fecha": r[1], "texto": r[2]}
+                         for r in db.execute("SELECT huella, fecha, texto FROM instrucciones ORDER BY fecha") if r[0] in usadas]
+    for c in casos:
+        for clave in _DATASET_JSON:
+            c[clave] = _leer(c[clave])
+        c["esperado"] = (c["salida"] or c["plan"]) if c["veredicto"] == "bien" else c["correcto"]
+    return {"casos": casos, "instrucciones": instrucciones}
+
+
+def dataset_jsonl() -> tuple[str, int]:
+    """El dataset en JSONL (una línea por registro) y cuántos casos trae: primero las instrucciones, después los casos."""
+    datos = dataset()
+    lineas = [json.dumps({"tipo": "instrucciones", **i}, ensure_ascii=False) for i in datos["instrucciones"]]
+    lineas += [json.dumps({"tipo": "caso", **c}, ensure_ascii=False) for c in datos["casos"]]
+    return "\n".join(lineas) + ("\n" if lineas else ""), len(datos["casos"])
 
 
 def limpiar() -> int:
-    """Borra las revisiones de consultas que ya no existen (las quitó la retención)."""
+    """Borra las revisiones de consultas que ya no existen (las quitó la retención). El dataset no se toca:
+    es justamente lo que debe sobrevivir a la retención, y no identifica a nadie."""
     with historial._lock:
         db = _db()
         n = db.execute("DELETE FROM revisiones WHERE consulta NOT IN (SELECT n FROM consultas)").rowcount
