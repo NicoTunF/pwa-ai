@@ -15,6 +15,7 @@ os.environ["IA_MODO"] = "reglas"
 os.environ["ADMIN_RUTS"] = "11.111.111-1"
 os.environ["SOLICITUDES_RESPONSABLES"] = ""
 os.environ["MALICIOSAS_MAX"] = "3"
+os.environ["MUESTRA_REVISION"] = "0"   # la muestra al azar se prueba aparte, más abajo
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import evaluar  # noqa: E402,F401  (deja la base simulada)
@@ -516,6 +517,38 @@ fila_excel = [x for x in filas if x[4] == cuerpo.message and x[i_base]][0]
 check("registro: el Excel trae las filas de la respuesta y las consultas a la base",
       (fila_excel[i_filas], "CEREZAS" in fila_excel[i_base]), (2, True))
 check("registro: una respuesta con tabla anota sus filas sola", any(x[i_filas] for x in filas if x[4] == "kilos por variedad"), True)
+
+# ---------- muestra al azar: para medir cuánto acierta el chat, no solo dónde falla ----------
+os.environ["MUESTRA_REVISION"] = "10"
+elegidas = [n for n in range(1, 2001) if revision.en_muestra(n)]
+check("muestra: toma cerca del porcentaje pedido, y siempre las mismas", (150 < len(elegidas) < 250, elegidas == [n for n in range(1, 2001) if revision.en_muestra(n)]),
+      (True, True))
+os.environ["MUESTRA_REVISION"] = "0"
+r = main.admin_casos(14, "muestra", False, jefe)
+check("muestra: en 0 queda apagada", (r["casos"], r["cuenta"]["muestra"], r["precision"]["pct"]), ([], 0, None))
+os.environ["MUESTRA_REVISION"] = "100"
+r = main.admin_casos(14, "muestra", False, jefe)
+check("muestra: trae preguntas dudosas y no dudosas, todas sin revisar",
+      (r["cuenta"]["muestra"] == r["cuenta"]["todas"] - r["cuenta"]["revisadas"], any(not c["motivos"] for c in r["casos"]),
+       all(c["muestra"] and not c["revision"] for c in r["casos"])), (True, True, True))
+sanas = [c["n"] for c in r["casos"] if not c["motivos"]][:4]
+for n in sanas[:3]:
+    main.admin_revisar(n, main.Revision(veredicto="bien"), jefe)
+main.admin_revisar(sanas[3], main.Revision(veredicto="mal", nota="era por productor"), jefe)
+r2 = main.admin_casos(14, "muestra", False, jefe)
+check("muestra: la precisión es la parte bien entendida de lo revisado en la muestra",
+      (r2["precision"]["bien"] - r["precision"]["bien"], r2["precision"]["revisadas"] - r["precision"]["revisadas"],
+       r2["cuenta"]["muestra"], r2["precision"]["pct"] == round(100 * r2["precision"]["bien"] / r2["precision"]["revisadas"], 1)),
+      (3, 4, r["cuenta"]["muestra"] - 4, True))
+check("muestra: el dataset dice qué casos venían de la muestra",
+      sorted(c["consulta"] for c in revision.dataset()["casos"] if c["muestra"]), sorted(sanas))
+resumen = {f[0].value: f[1].value for f in load_workbook(BytesIO(main.admin_export(30, False, jefe).body))["Resumen"].iter_rows(min_row=5)}
+check("muestra: el Excel trae la precisión",
+      (resumen["Muestra al azar (100 % de las preguntas)"] == r2["precision"]["muestra"], resumen["  de ella, revisadas"],
+       resumen["  precisión: bien entendidas en la muestra (%)"]), (True, r2["precision"]["revisadas"], r2["precision"]["pct"]))
+for n in sanas:
+    main.admin_revisar(n, main.Revision(veredicto=""), jefe)
+os.environ["MUESTRA_REVISION"] = "0"
 
 # ---------- sugerencias según el historial de cada usuario ----------
 carla = {"rut": "44444444-4", "name": "Carla Nueva"}

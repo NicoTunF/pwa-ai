@@ -18,6 +18,8 @@ services:
       # Preguntas maliciosas que se admiten antes de bloquear, y días que se conserva el registro (0 = siempre)
       - MALICIOSAS_MAX=${MALICIOSAS_MAX:-3}
       - RETENCION_DIAS=${RETENCION_DIAS:-0}
+      # Qué porcentaje de las preguntas se elige al azar para revisar y medir la precisión (0 = sin muestra)
+      - MUESTRA_REVISION=${MUESTRA_REVISION:-10}
       # Quiénes responden las solicitudes de los usuarios: sus RUT separados por coma, en ~/pwa-ai/.env
       - SOLICITUDES_RESPONSABLES=${SOLICITUDES_RESPONSABLES:-}
       # Opcional: chat de Telegram al que se avisa cada solicitud nueva (requiere el bot conectado)

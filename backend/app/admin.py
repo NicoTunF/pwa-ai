@@ -475,7 +475,8 @@ def libro(dias: int = 30, con_admins: bool = False) -> list[dict]:
     dias = min(max(int(dias), 1), 90)
     desde = _desde(dias)
     u = uso(dias, con_admins)
-    cuenta = revision.casos(dias, "pendientes", con_admins)["cuenta"]
+    revisados = revision.casos(dias, "pendientes", con_admins)
+    cuenta, precision = revisados["cuenta"], revisados["precision"]
     admins = set() if con_admins else _lista_env("ADMIN_RUTS")
 
     def seg(ms):
@@ -539,6 +540,9 @@ def libro(dias: int = 30, con_admins: bool = False) -> list[dict]:
         ["Casos por revisar", cuenta["pendientes"]],
         ["Casos revisados", cuenta["revisadas"]],
         ["  de ellos, mal entendidos", cuenta["mal"]],
+        [f"Muestra al azar ({precision['porcentaje']} % de las preguntas)", precision["muestra"]],
+        ["  de ella, revisadas", precision["revisadas"]],
+        ["  precisión: bien entendidas en la muestra (%)", precision["pct"]],
         *[[f"Respondió el motor «{m}»", n] for m, n in sorted(u["motores"].items())],
     ]
     columnas_registro, filas_registro = registro(dias, con_admins)

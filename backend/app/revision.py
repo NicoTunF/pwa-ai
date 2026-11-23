@@ -17,13 +17,33 @@ recibió, lo que respondió y lo que debió responder). Esa tabla no lleva RUT n
 no la borra: es lo que queda del trabajo de revisar cuando el registro de consultas ya se purgó.
 """
 
+import hashlib
 import json
+import os
 import re
 import time
 
 from app import admin, historial, ia
 
 VEREDICTOS = ("bien", "mal")
+
+# La muestra al azar: revisar solo las preguntas dudosas dice dónde falla el chat, pero no cuánto acierta, y casi
+# no deja ejemplos de preguntas bien entendidas. Por eso una parte de TODAS las preguntas (dudosas o no) se
+# elige al azar para revisarla; el porcentaje de «bien entendidas» dentro de esa muestra es la precisión real.
+
+
+def porcentaje_muestra() -> int:
+    """Qué parte de las preguntas entra a la muestra (MUESTRA_REVISION, 10 % por defecto; 0 la apaga)."""
+    try:
+        return min(max(int(os.getenv("MUESTRA_REVISION", "10")), 0), 100)
+    except ValueError:
+        return 10
+
+
+def en_muestra(consulta: int) -> bool:
+    """Si esta consulta cae en la muestra. Lo decide su número, no quien revisa ni cómo salió la respuesta:
+    así la muestra no se puede sesgar y es la misma cada vez que se abre el panel."""
+    return int(hashlib.sha1(f"muestra:{consulta}".encode()).hexdigest()[:8], 16) % 100 < porcentaje_muestra()
 MAX_NOTA = 1500
 MAX_CASOS = 150
 
@@ -78,6 +98,10 @@ def _db():
         for columna in ("datos", "redaccion", "base"):
             if columna not in columnas:
                 db.execute(f"ALTER TABLE dataset ADD COLUMN {columna} TEXT")
+        # muestra: 1 si la consulta fue elegida al azar. Con esos casos se mide la precisión aunque el registro
+        # ya se haya purgado; los demás se revisaron por dudosos y no sirven para eso
+        if "muestra" not in columnas:
+            db.execute("ALTER TABLE dataset ADD COLUMN muestra INTEGER NOT NULL DEFAULT 0")
         _listo = True
     return db
 
@@ -185,7 +209,8 @@ def _motivos(f: dict, despues: dict | None, no_sirvieron: tuple) -> list[str]:
 def casos(dias: int = 14, filtro: str = "pendientes", con_admins: bool = False) -> dict:
     """Las preguntas del período para revisar, de la más reciente a la más antigua.
 
-    filtro: "pendientes" (dudosas sin revisar), "todas", "mal" (marcadas como mal entendidas) o "revisadas"."""
+    filtro: "pendientes" (dudosas sin revisar), "muestra" (las elegidas al azar que faltan por revisar), "todas",
+    "mal" (marcadas como mal entendidas) o "revisadas"."""
     dias = min(max(int(dias), 1), 90)
     admins = set() if con_admins else admin._lista_env("ADMIN_RUTS")
     with historial._lock:
@@ -210,18 +235,24 @@ def casos(dias: int = 14, filtro: str = "pendientes", con_admins: bool = False) 
             hilos.setdefault(f["chat"], []).append(f)
 
     lista = []
-    cuenta = {"pendientes": 0, "mal": 0, "revisadas": 0, "todas": len(filas)}
+    cuenta = {"pendientes": 0, "muestra": 0, "mal": 0, "revisadas": 0, "todas": len(filas)}
+    precision = {"muestra": 0, "revisadas": 0, "bien": 0}
     for f in filas:
         hilo = hilos.get(f["chat"] or "", [])
         i = hilo.index(f) if f in hilo else -1
         motivos = _motivos(f, hilo[i + 1] if 0 <= i < len(hilo) - 1 else None, no_sirvieron)
         revision = revisiones.get(f["n"])
         pendiente = bool(motivos) and not revision
+        sorteada = en_muestra(f["n"])
+        precision["muestra"] += sorteada
+        precision["revisadas"] += bool(sorteada and revision)
+        precision["bien"] += bool(sorteada and revision and revision["veredicto"] == "bien")
+        cuenta["muestra"] += bool(sorteada and not revision)
         cuenta["pendientes"] += pendiente
         cuenta["revisadas"] += bool(revision)
         cuenta["mal"] += bool(revision and revision["veredicto"] == "mal")
-        if not {"pendientes": pendiente, "todas": True, "mal": bool(revision and revision["veredicto"] == "mal"),
-                "revisadas": bool(revision)}.get(filtro, pendiente):
+        if not {"pendientes": pendiente, "muestra": sorteada and not revision, "todas": True,
+                "mal": bool(revision and revision["veredicto"] == "mal"), "revisadas": bool(revision)}.get(filtro, pendiente):
             continue
         lista.append({
             "n": f["n"], "fecha": f["fecha"], "rut": f["rut"], "nombre": f["nombre"] or nombres.get(admin.limpio(f["rut"]), ""),
@@ -233,13 +264,16 @@ def casos(dias: int = 14, filtro: str = "pendientes", con_admins: bool = False) 
             "modelo": f["modelo"] or "", "version": f["version"] or "", "canal": f["canal"] or "",
             "base": _leer(f["base"]) or [], "datos": _leer(f["datos"]), "redaccion": f["redaccion"] or "",
             "filas": int(f["filas"]) if str(f["filas"] or "").isdigit() else None,
-            "motivos": motivos, "revision": revision,
+            "motivos": motivos, "muestra": sorteada, "revision": revision,
             # El resto de la conversación, para entender una pregunta de seguimiento
             "hilo": [{"n": x["n"], "hora": x["fecha"][11:16], "pregunta": x["pregunta"], "titulo": x["titulo"] or "",
                       "actual": x["n"] == f["n"]} for x in hilo[max(0, i - 6):i + 4]] if len(hilo) > 1 else [],
         })
     lista.reverse()
-    return {"dias": dias, "filtro": filtro if filtro in cuenta else "pendientes", "cuenta": cuenta,
+    # La precisión solo vale si se revisa la muestra completa: por eso va con cuántas se revisaron de cuántas
+    precision["pct"] = round(100 * precision["bien"] / precision["revisadas"], 1) if precision["revisadas"] else None
+    precision["porcentaje"] = porcentaje_muestra()
+    return {"dias": dias, "filtro": filtro if filtro in cuenta else "pendientes", "cuenta": cuenta, "precision": precision,
             "casos": lista[:MAX_CASOS], "hay_mas": len(lista) > MAX_CASOS, "campos": campos_del_plan()}
 
 
@@ -249,10 +283,11 @@ def _al_dataset(db, consulta: int, veredicto: str, nota: str, correcto: str | No
                    "titulo, texto, datos, redaccion, base FROM consultas WHERE n = ?", (consulta,)).fetchone()
     db.execute(
         "INSERT OR REPLACE INTO dataset (consulta, dia, revisada, pregunta, contexto, entrada, instrucciones, salida, plan, "
-        "veredicto, correcto, nota, motor, modelo, version, titulo, texto, datos, redaccion, base) "
-        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        "veredicto, correcto, nota, motor, modelo, version, titulo, texto, datos, redaccion, base, muestra) "
+        "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
         (consulta, f[0][:10], fecha[:10], _sin_rut(f[1]), _sin_rut(f[2]), _sin_rut(f[3]), f[4], f[5], f[6],
-         veredicto, correcto, _sin_rut(nota), f[7], f[8], f[9], f[10], _sin_rut(f[11]), f[12], _sin_rut(f[13]), f[14]))
+         veredicto, correcto, _sin_rut(nota), f[7], f[8], f[9], f[10], _sin_rut(f[11]), f[12], _sin_rut(f[13]), f[14],
+         int(en_muestra(consulta))))
 
 
 def revisar(quien: dict, consulta: int, veredicto: str, nota: str = "", correcto: dict | None = None) -> None:
@@ -298,7 +333,7 @@ def hoja(dias: int, con_admins: bool = False) -> tuple[list, list]:
 # ---------- dataset: lo que queda para evaluar y entrenar ----------
 
 _DATASET = ("consulta, dia, revisada, pregunta, contexto, entrada, instrucciones, salida, plan, veredicto, correcto, "
-            "nota, motor, modelo, version, titulo, texto, datos, redaccion, base")
+            "nota, motor, modelo, version, titulo, texto, datos, redaccion, base, muestra")
 _DATASET_JSON = ("contexto", "salida", "plan", "correcto", "datos", "base")
 
 
@@ -317,6 +352,7 @@ def dataset() -> dict:
     for c in casos:
         for clave in _DATASET_JSON:
             c[clave] = _leer(c[clave])
+        c["muestra"] = bool(c["muestra"])
         c["esperado"] = (c["salida"] or c["plan"]) if c["veredicto"] == "bien" else c["correcto"]
     return {"casos": casos, "instrucciones": instrucciones}
 

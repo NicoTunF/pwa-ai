@@ -32,13 +32,17 @@ interface Caso {
   redaccion: string
   filas: number | null
   motivos: string[]
+  // Elegida al azar para medir la precisión (ver «Muestra al azar»)
+  muestra: boolean
   revision: Revision | null
   hilo: { n: number, hora: string, pregunta: string, titulo: string, actual: boolean }[]
 }
-type Filtro = 'pendientes' | 'todas' | 'mal' | 'revisadas'
+type Filtro = 'pendientes' | 'muestra' | 'todas' | 'mal' | 'revisadas'
 // Lo que admite el plan del modelo: con esto se arma el formulario de «cómo debió entenderse»
 interface Campos { intenciones: string[], grupos: string[], filtros: string[] }
-interface Respuesta { casos: Caso[], cuenta: Record<Filtro, number>, hay_mas: boolean, campos?: Campos }
+// La precisión medida en la muestra al azar: cuántas hay, cuántas se revisaron y cuántas estaban bien entendidas
+interface Precision { muestra: number, revisadas: number, bien: number, pct: number | null, porcentaje: number }
+interface Respuesta { casos: Caso[], cuenta: Record<Filtro, number>, hay_mas: boolean, campos?: Campos, precision?: Precision }
 
 const { public: { apiBase } } = useRuntimeConfig()
 const { expire } = useAuth()
@@ -62,6 +66,7 @@ const guardando = ref<number | null>(null)
 
 const FILTROS: { clave: Filtro, texto: string }[] = [
   { clave: 'pendientes', texto: 'Por revisar' },
+  { clave: 'muestra', texto: 'Muestra al azar' },
   { clave: 'mal', texto: 'Mal entendidas' },
   { clave: 'revisadas', texto: 'Revisadas' },
   { clave: 'todas', texto: 'Todas' }
@@ -204,6 +209,7 @@ const MOTORES: Record<string, string> = { ia: 'Modelo', reglas: 'Reglas (sin mod
       Cada pregunta con lo que entendió el modelo y lo que se respondió. «Por revisar» muestra las dudosas: las que el
       usuario detuvo, reformuló o valoró mal, las que el chat no supo responder y las que hubo que corregirle al modelo.
       Marca cada una como bien o mal entendida; las mal entendidas son la lista de trabajo para mejorar el chat.
+      «Muestra al azar» trae una parte de todas las preguntas, dudosas o no: revisarla completa dice cuánto acierta el chat.
     </p>
 
     <div class="barra">
@@ -234,16 +240,30 @@ const MOTORES: Record<string, string> = { ia: 'Modelo', reglas: 'Reglas (sin mod
       </button>
     </nav>
 
+    <p v-if="datos?.precision && datos.precision.porcentaje > 0" class="precision">
+      <template v-if="datos.precision.pct != null">
+        <strong>Precisión en la muestra: {{ datos.precision.pct.toLocaleString('es-CL') }} %</strong>
+        ({{ datos.precision.bien }} bien entendidas de {{ datos.precision.revisadas }} revisadas).
+      </template>
+      <template v-else><strong>Precisión: todavía sin medir.</strong></template>
+      La muestra del período tiene {{ datos.precision.muestra }}
+      {{ datos.precision.muestra === 1 ? 'pregunta' : 'preguntas' }}<template v-if="datos.cuenta.muestra">
+        y faltan {{ datos.cuenta.muestra }} por revisar: mientras falten, la cifra es parcial</template>.
+    </p>
+
     <p v-if="error" class="error">{{ error }}</p>
     <p v-if="cargando && !datos" class="empty">Cargando…</p>
     <p v-else-if="datos && !datos.casos.length" class="empty">
-      {{ filtro === 'pendientes' ? 'No hay casos por revisar en el período.' : 'No hay casos con este filtro en el período.' }}
+      {{ filtro === 'pendientes' ? 'No hay casos por revisar en el período.'
+        : filtro === 'muestra' ? 'La muestra al azar del período está revisada completa.'
+          : 'No hay casos con este filtro en el período.' }}
     </p>
 
     <article v-for="c in datos?.casos ?? []" :key="c.n" class="caso" :class="c.revision?.veredicto">
       <header>
         <span class="meta">{{ corta(c.fecha) }} · {{ c.nombre || c.rut }}<template v-if="c.origen"> · {{ c.origen }}</template><template v-if="c.canal === 'telegram'"> · por Telegram</template></span>
         <span v-for="m in c.motivos" :key="m" class="motivo">{{ m }}</span>
+        <span v-if="c.muestra" class="motivo azar" title="Elegida al azar entre todas las preguntas, para medir cuánto acierta el chat">Muestra al azar</span>
       </header>
 
       <p class="pregunta">{{ c.pregunta }}</p>
@@ -503,6 +523,27 @@ textarea {
   background: var(--danger-bg);
   color: var(--danger);
   font-size: 11px;
+}
+
+.motivo.azar {
+  background: var(--chip-bg);
+  color: var(--text-2);
+  border: 1px solid var(--chip-border);
+}
+
+.precision {
+  margin: 0 0 12px;
+  padding: 9px 12px;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: var(--panel-2);
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--text-2);
+}
+
+.precision strong {
+  color: var(--text);
 }
 
 .pregunta {
