@@ -550,6 +550,8 @@ CAPACIDADES = {
         "avance de la fruta («¿cuál es el avance de las cerezas?»): recibido, procesado y lo que queda sin procesar.",
         "Envases: despachados, devueltos y saldo, por productor, tipo de envase, bodega o tipo de movimiento "
         "(«saldo de envases por productor»).",
+        "Período: si la pregunta no trae fechas ni temporada, las cifras son de la temporada actual; el registro "
+        "completo se pide con «todas las temporadas» o «histórico», y la anterior con «la temporada pasada».",
         "Dejar feedback a Tuniche cuando un dato no calza o falta algo que el chat no tiene "
         "(«quiero dejar feedback», o el botón «Enviar observación» bajo una respuesta): queda registrado, lo "
         "responde una persona y la respuesta llega a la sección «Feedback» de la app.",

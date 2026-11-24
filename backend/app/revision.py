@@ -203,6 +203,8 @@ def _motivos(f: dict, despues: dict | None, no_sirvieron: tuple) -> list[str]:
         motivos.append("El modelo agregó un filtro que no se pidió")
     if senales.get("redaccion_descartada"):
         motivos.append("Se descartó la redacción del modelo")
+    if "sin_datos_en_temporada" in (senales.get("periodo") or []):
+        motivos.append("La temporada actual no tenía datos y sí los había en el registro")
     return motivos
 
 

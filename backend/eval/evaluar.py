@@ -252,8 +252,15 @@ def fecha(token):
     return date(y, mes, dia).isoformat()
 
 
-def filtros(f: dict) -> dict:
-    return {k: fecha(v) for k, v in f.items()}
+def filtros(f: dict, espera: dict | None = None) -> dict:
+    """Los filtros esperados de un caso. Igual que el chat, lo que no trae fecha, semana ni temporada
+    es de la temporada actual; `"historico": true` en el caso dice que se pidió todo el registro."""
+    out = {k: fecha(v) for k, v in f.items()}
+    espera = espera or {}
+    if (not espera.get("historico") and espera.get("dominio") not in chat.SIN_TEMPORADA
+            and not any(k in out for k in chat.PERIODO)):
+        out["NombreTemporada"] = CATS["temporada_actual"]
+    return out
 
 
 # ---------- comparación con lo esperado ----------
@@ -291,13 +298,13 @@ def revisar(espera: dict, r: dict) -> list[str]:
         if r["intencion"] not in validas:
             fallas.append(f"intención {r['intencion']} (esperaba {' o '.join(validas)})")
     if "resumen" in espera:
-        f = filtros(espera["resumen"])
+        f = filtros(espera["resumen"], espera)
         if f not in resumenes:
             fallas.append(f"filtros {resumenes[:1] or 'sin consulta'} (esperaba {f})")
     if "agrupado" in espera:
         e = espera["agrupado"]
         # Sin "filtros" en lo esperado, basta con que se haya desglosado por ese grupo
-        f = filtros(e["filtros"]) if "filtros" in e else None
+        f = filtros(e["filtros"], espera) if "filtros" in e else None
         ok = [c for c in agrupados if c[1] == e["grupo"] and (f is None or c[2] == f)]
         if not ok:
             visto = [(c[1], c[2]) for c in agrupados] or resumenes[:1] or "sin consulta"
@@ -306,7 +313,7 @@ def revisar(espera: dict, r: dict) -> list[str]:
             fallas.append(f"{len(r['tabla']['rows'])} filas (esperaba top {e['top']})")
     if "comparar" in espera:
         e = espera["comparar"]
-        a, b = filtros(e["a"]), filtros(e["b"])
+        a, b = filtros(e["a"], espera), filtros(e["b"], espera)
         if resumenes[:2] != [a, b]:
             fallas.append(f"lados {resumenes[:2]} (esperaba {[a, b]})")
         grupos = {c[1] for c in agrupados}

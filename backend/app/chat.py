@@ -119,6 +119,75 @@ def _dom():
     return getattr(_estado, "dom", None)
 
 
+# ---------- período por defecto: la temporada actual ----------
+#
+# Una pregunta sin fecha, semana ni temporada se entiende de la temporada actual, no de todo el
+# registro. El histórico se entrega solo si se pide ("todas las temporadas", "histórico"…), y esa
+# elección sigue en las preguntas siguientes del mismo chat. La temporada puesta aquí viaja marcada
+# en el contexto (`_inferida`) para que la pregunta siguiente no la tome por un filtro que escribió
+# el usuario: "¿y en enero de 2026?" no debe cruzarse con ella.
+
+PERIODO = ("desde", "hasta", "NombreTemporada", "!NombreTemporada", "Semana")
+# La existencia es la foto de hoy y el saldo de envases se arrastra de una temporada a otra: no se acotan
+SIN_TEMPORADA = ("existencia", "envases")
+HISTORICO_RE = re.compile(
+    r"\b(historic[oa]s?|todas las temporadas|todo el registro|todas las fechas|desde siempre|de siempre"
+    r"|desde el (inicio|principio|comienzo)|todos los anos|(anos|temporadas) anteriores|(ambas|las dos) temporadas"
+    r"|cada temporada|por temporada|entre temporadas)\b")
+TEMPORADA_PREVIA_RE = re.compile(r"\b(temporada|campana) (pasada|anterior)\b|\b(pasada|anterior) (temporada|campana)\b")
+
+
+def _inferida():
+    """La temporada que esta respuesta puso por defecto (None si el período lo dio el usuario)."""
+    return getattr(_estado, "inferida", None)
+
+
+def _historico() -> bool:
+    return bool(getattr(_estado, "historico", False))
+
+
+def _temporada_anterior(cats: dict):
+    """La temporada que precede a la actual (los nombres son "2025-2026": ordenan solos)."""
+    actual = cats.get("temporada_actual")
+    previas = sorted(str(x) for x in cats.get("NombreTemporada") or [] if actual and str(x) < str(actual))
+    return previas[-1] if previas else None
+
+
+def _temporada_por_defecto(filters: dict) -> None:
+    """Sin fecha, semana ni temporada, la consulta es de la temporada actual."""
+    actual = rf.catalogs().get("temporada_actual")
+    dom = _dom()
+    _estado.consulto = True  # hubo una consulta nueva: sus filtros reemplazan a los de la respuesta anterior
+    if (not actual or _historico() or getattr(_estado, "sin_defecto", False)
+            or any(filters.get(k) for k in PERIODO) or (dom and dom.clave in SIN_TEMPORADA)):
+        if actual and _historico() and not any(filters.get(k) for k in PERIODO) and "historico" not in ia.traza().get("periodo", []):
+            ia.anotar("periodo", "historico")
+        return
+    filters["NombreTemporada"] = actual
+    if _inferida() != actual:
+        ia.anotar("periodo", "temporada_actual")
+    _estado.inferida = actual
+
+
+def _otros_periodos(base: str) -> list[dict]:
+    """Con la temporada puesta por defecto, las dos salidas: la temporada anterior y todo el registro.
+    `base` es la consulta dicha en corto ("por variedad", "resumen"); los filtros siguen los del chat."""
+    if not _inferida():
+        return []
+    previa = _temporada_anterior(rf.catalogs())
+    out = [{"label": f"Temporada {previa}", "question": f"{base}, temporada {previa}"}] if previa else []
+    return [*out, {"label": "Todas las temporadas", "question": f"{base}, todas las temporadas"}]
+
+
+def _chips_periodo(chips: list, filters: dict, periodo: str) -> list:
+    """Las etiquetas de filtros, dejando a la vista cuando la respuesta abarca todo el registro."""
+    if not chips:
+        return [f"Todo el registro ({periodo})"]
+    if _historico() and not any(filters.get(k) for k in PERIODO):
+        return [*chips, "Todas las temporadas"]
+    return chips
+
+
 def _col_de_grupo(group):
     """El filtro del chat que corresponde a un desglose (None si el desglose no es un filtro)."""
     return rf.GROUP_COLUMNS.get(group, (None,))[0]
@@ -250,6 +319,9 @@ def find_entities(t: str, cats: dict) -> dict:
         if len(values) == 1:
             found[col] = values.pop()
 
+    # "la temporada pasada" es la anterior a la actual; se lee aquí para no depender del modelo
+    if TEMPORADA_PREVIA_RE.search(t) and "NombreTemporada" not in found and _temporada_anterior(cats):
+        found["NombreTemporada"] = _temporada_anterior(cats)
     if re.search(r"\b(temporada actual|esta temporada|la temporada)\b", t) and "NombreTemporada" not in found:
         found["NombreTemporada"] = cats.get("temporada_actual")
     found.update(_entidades_especiales(t, cats, found))
@@ -402,7 +474,9 @@ def _filter_chips(filters: dict) -> list[str]:
     propios = [c for c in dominios.FILTROS_PROPIOS if _dom() and c in _dom().columnas]
     names.update(dominios.FILTROS_PROPIOS)
     for col in [*rf.FILTER_COLUMNS, *propios]:
-        if filters.get(col):
+        if col == "NombreTemporada" and filters.get(col) and filters[col] == _inferida():
+            chips.append(f"Temporada actual: {filters[col]}")  # la puso el chat, no el usuario
+        elif filters.get(col):
             chips.append(f"{names[col]}: {' o '.join(map(str, _varios(filters[col])))}")
         if filters.get("!" + col):
             chips.append(f"{names[col]}: todo menos {' ni '.join(map(str, _varios(filters['!' + col])))}")
@@ -415,12 +489,14 @@ def _varios(valor) -> list:
 
 def _suggestions(group: str | None, filters: dict) -> list[dict]:
     # No sugiere desglosar por lo que ya está agrupado o filtrado
+    inferida = _inferida()
     options = [g for g in ("Facilitie", "Productor", "Especie", "Variedad", "Fecha")
-               if g != group and g not in filters][:3]
+               if g != group and g not in filters][:2 if inferida else 3]
     out = [{"label": f"Por {GROUP_NAMES[g][0]}", "question": f"por {GROUP_NAMES[g][0]}"} for g in options]
-    if filters:
+    # La temporada que puso el chat no es un filtro que se pueda quitar: para salir de ella van sus dos botones
+    if any(k for k in filters if not (k == "NombreTemporada" and inferida)):
         out.append({"label": "Quitar filtros", "question": "sin filtros, resumen"})
-    return out
+    return [*out, *_otros_periodos(f"por {GROUP_NAMES[group][0]}" if group else "resumen")]
 
 
 def _help(title: str, lead: str, context: dict) -> dict:
@@ -436,6 +512,8 @@ def _help(title: str, lead: str, context: dict) -> dict:
             "Packing: cajas embaladas y pallets, por calibre, categoría o formato.",
             "Existencia: la fruta que hay hoy en las plantas, y el avance entre lo recibido y lo procesado.",
             "Envases: despachados, devueltos y saldo por productor.",
+            "Si no indicas fechas ni temporada, las cifras son de la temporada actual; pide «todas las temporadas» "
+            "para ver el registro completo.",
         ],
         "suggestions": [{"label": e, "question": e} for e in EXAMPLES],
     }, context)
@@ -561,12 +639,21 @@ def _answer_una(message: str, context: dict | None) -> dict:
         return {"text": "De nada. Cuando quieras seguimos.",
                 "context": context, "motor": "reglas"}
 
+    # La temporada que el chat puso por defecto en la respuesta anterior no es un filtro del usuario:
+    # se saca antes de leer la pregunta y, si esta tampoco trae período, se vuelve a poner al consultar
+    _estado.inferida = None
+    _estado.sin_defecto = _estado.consulto = False
+    _estado.previa = context.pop("NombreTemporada", None) if context.pop("_inferida", None) else None
+
     # Si el chat había hecho una contrapregunta, este mensaje es su respuesta: se junta con la
     # pregunta original para leer de ahí nombres, fechas, lote y semana
     pendiente = context.get("_pendiente") or {}
     es_atajo = ATAJO_RE.fullmatch(t.strip(" ?¿!.")) and not pendiente
     if pendiente.get("pregunta"):
         t = norm(f"{pendiente['pregunta']} {message}")
+    # Todo el registro solo si se pide. Sigue en las preguntas que continúan la anterior ("¿y por variedad?");
+    # una que se entiende sola ("kilos de ciruelas por productor") vuelve a la temporada actual
+    _estado.historico = bool(HISTORICO_RE.search(t) or (context.get("_historico") and not CONSULTA_RE.search(t)))
 
     # De qué datos habla la pregunta: recepción, o uno de los otros dominios (proceso…)
     dom = dominios.detectar(t, context)
@@ -629,6 +716,21 @@ def _marcar(out: dict) -> dict:
             ctx["_dominio"] = dom.clave
         else:
             ctx.pop("_dominio", None)
+        # El período: si la temporada la puso el chat, va marcada; si no hubo consulta nueva (ayuda,
+        # comentario, ajuste de la tabla), los filtros siguen como los dejó la respuesta anterior
+        previa = getattr(_estado, "previa", None)
+        con_periodo = any(ctx.get(k) for k in PERIODO)
+        if _inferida() and ctx.get("NombreTemporada") == _inferida():
+            ctx["_inferida"] = True
+        else:
+            ctx.pop("_inferida", None)
+            if previa and not con_periodo and not getattr(_estado, "consulto", False):
+                ctx["NombreTemporada"] = previa
+                ctx["_inferida"] = con_periodo = True
+        if _historico() and not con_periodo:
+            ctx["_historico"] = True
+        else:
+            ctx.pop("_historico", None)
     return out
 
 
@@ -1392,6 +1494,7 @@ CORTESIA_RE = re.compile(
 
 ATAJO_RE = re.compile(
     r"(y\s+)?(por|desglos\w*\s+por)\s+\w+|sin filtros, resumen|(la\s+)?comparacion(\s+general)?"
+    r"|(por [\w ]+|resumen|panorama), (temporada \d{4}-\d{4}|todas las temporadas)"
     r"|(planilla|plantilla)\s*\d+|ayuda|dame la ultima planilla guardada|tabla completa"
 )
 
@@ -1399,6 +1502,8 @@ ATAJO_RE = re.compile(
 def _answer_reglas(t: str, context: dict, cats: dict, data_max: date) -> dict:
     reset = re.search(r"\b(sin filtros?|limpia\w*|todo el registro|todas las fechas|desde cero|en general)\b", t)
     filters = {} if reset else {k: v for k, v in context.items() if not k.startswith("_")}
+    if reset and not HISTORICO_RE.search(t):
+        _estado.historico = False  # "sin filtros" quita los filtros, no abre el histórico
 
     dates = parse_dates(t, data_max)
     entities = find_entities(t, cats)
@@ -1418,7 +1523,7 @@ def _answer_reglas(t: str, context: dict, cats: dict, data_max: date) -> dict:
 
     # Ajuste de la tabla anterior ("solo kilos y bins", "ordénala de menor a mayor")
     tabla = context.get("_tabla")
-    if tabla and not dates and not entities and not detect_group(t, entities):
+    if tabla and not dates and not entities and not detect_group(t, entities) and not HISTORICO_RE.search(t):
         ajuste = _leer_ajuste(t, tabla)
         if _hay_ajuste(ajuste):
             return _ajustar(context, ajuste)
@@ -1484,11 +1589,15 @@ def _planilla_numero(numero: int, filters: dict, context: dict) -> dict:
 
 def _totales(filters: dict, group: str | None, limit: int = 50) -> dict:
     """Resumen (sin agrupar) o ranking (agrupado) con los filtros dados."""
+    _temporada_por_defecto(filters)
     if _dom():
         return _totales_dom(_dom(), filters, group, limit)
     s = rf.resumen(filters)
     chips = _filter_chips(filters)
     if not s["bins"]:
+        fuera = _fuera_de_temporada(filters, group, limit)
+        if fuera:
+            return fuera
         return _reply({
             "title": "Sin resultados",
             "lead": "No encontré recepciones con estos filtros.",
@@ -1514,7 +1623,7 @@ def _totales(filters: dict, group: str | None, limit: int = 50) -> dict:
             "lead": f"Se recibieron {fmt_int(s['kilos'])} kg de fruta.",
             "stats": [*stats, {"label": "Envases", "value": fmt_int(s["envases"])}],
             "details": [{"label": "Período con datos", "value": periodo}, *promedios],
-            "filters": chips,
+            "filters": _chips_periodo(chips, filters, periodo),
             "suggestions": _suggestions(None, filters),
         }, filters)
 
@@ -1552,11 +1661,47 @@ def _totales(filters: dict, group: str | None, limit: int = 50) -> dict:
         "stats": [*stats, {"label": plural.capitalize(), "value": fmt_int(n)}],
         "details": detalles,
         "points": points,
-        "filters": chips or [f"Todo el registro ({periodo})"],
+        "filters": _chips_periodo(chips, filters, periodo),
         "suggestions": _suggestions(group, filters),
     }, filters, table)
     out["_tabla_completa"] = _con_calculadas({**completa, "tiempo": group in rf.TIME_GROUPS})
     return out
+
+
+def _fuera_de_temporada(filters: dict, group: str | None, limit: int = 50) -> dict | None:
+    """La temporada actual, puesta por defecto, no tiene datos con estos filtros: antes de decir que no
+    hay nada se mira el registro completo. Un lote es un dato puntual, así que se responde con él aunque
+    sea de otra temporada. En lo demás se avisa y se ofrece verlo: no se mezclan temporadas por cuenta propia."""
+    actual = _inferida()
+    if not actual or filters.get("NombreTemporada") != actual:
+        return None
+    resto = {k: v for k, v in filters.items() if k != "NombreTemporada"}
+    dom = _dom()
+    if dom:
+        s = dom.resumen(dom.separar(resto)[0])
+        hay, total, u = s["n"], s["valores"].get(dom.medidas[0][0]) or 0, dom.textos.get("unidad", "kg")
+    else:
+        s = rf.resumen(resto)
+        hay, total, u = s["bins"], s["kilos"] or 0, "kg"
+    if not hay:
+        return None
+    ia.anotar("periodo", "sin_datos_en_temporada")
+    if resto.get("Lote"):
+        _estado.inferida, _estado.sin_defecto = None, True
+        filters.pop("NombreTemporada")
+        out = _totales(filters, group, limit)
+        a = out["answer"]
+        a["points"] = [f"Este lote no es de la temporada actual ({actual}): te muestro lo que hay en el registro.",
+                       *a.get("points", [])]
+        out["text"] = _to_text(a)
+        return out
+    return _reply({
+        "title": "Sin datos esta temporada",
+        "lead": (f"En la temporada actual ({actual}) no hay datos con estos filtros. En el registro completo sí: "
+                 f"{fmt_int(total)} {u}, del {fmt_date(s['desde'])} al {fmt_date(s['hasta'])}."),
+        "filters": _filter_chips(filters),
+        "suggestions": _otros_periodos(f"por {GROUP_NAMES[group][0]}" if group else "resumen"),
+    }, filters)
 
 
 # ---------- panorama: preguntas abiertas ("¿cómo viene la temporada?") ----------
@@ -1571,13 +1716,15 @@ def _panorama(filters: dict) -> dict:
     """Una pregunta abierta no pide una cifra: pide lo relevante. Aquí se arma un paquete fijo de
     consultas (totales, tendencia reciente, principales y día más alto) y el modelo lo comenta.
     Todas las cifras y variaciones salen calculadas de aquí."""
+    _temporada_por_defecto(filters)
     if _dom():
         return _panorama_dom(_dom(), filters)
     s = rf.resumen(filters)
     chips = _filter_chips(filters)
     if not s["bins"]:
-        return _reply({"title": "Sin resultados", "lead": "No encontré recepciones con estos filtros.", "filters": chips,
-                       "suggestions": [{"label": "Quitar filtros", "question": "sin filtros, resumen"}]}, filters)
+        return _fuera_de_temporada(filters, None) or _reply(
+            {"title": "Sin resultados", "lead": "No encontré recepciones con estos filtros.", "filters": chips,
+             "suggestions": [{"label": "Quitar filtros", "question": "sin filtros, resumen"}]}, filters)
 
     kilos, dias = s["kilos"] or 0, s["dias"] or 0
     periodo = f"{fmt_date(s['desde'])} al {fmt_date(s['hasta'])}"
@@ -1654,8 +1801,9 @@ def _panorama(filters: dict) -> dict:
         "stats": stats,
         "details": details,
         "points": points,
-        "filters": chips or [f"Todo el registro ({periodo})"],
-        "suggestions": [{"label": f"Por {GROUP_NAMES[g][0]}", "question": f"por {GROUP_NAMES[g][0]}"} for g in opciones],
+        "filters": _chips_periodo(chips, filters, periodo),
+        "suggestions": [*[{"label": f"Por {GROUP_NAMES[g][0]}", "question": f"por {GROUP_NAMES[g][0]}"} for g in opciones],
+                        *_otros_periodos("panorama")],
     }, filters, {**completa[1], "rows": completa[1]["rows"][:50]} if completa else None)
     if completa:
         out["_tabla_completa"] = _con_calculadas({**completa[1], "tiempo": False})
@@ -1692,8 +1840,10 @@ def _avance(t: str, context: dict, cats: dict, data_max: date) -> dict:
         filters["desde"], filters["hasta"] = dates
     _fusionar(filters, find_entities(t, cats))
     filters = {k: v for k, v in filters.items() if v}
+    # Aquí la temporada actual va siempre que falte el período, aunque el chat venga en histórico:
+    # la recepción de las temporadas anteriores no está completa y el avance no se podría calcular
     if not any(k in filters for k in ("desde", "hasta", "NombreTemporada", "Semana")) and cats.get("temporada_actual"):
-        filters["NombreTemporada"] = cats["temporada_actual"]
+        filters["NombreTemporada"] = _estado.inferida = cats["temporada_actual"]
 
     proceso, existencia = dominios.PROCESO, dominios.EXISTENCIA
     recibido = rf.resumen(filters)["kilos"] or 0
@@ -1772,6 +1922,9 @@ def _totales_dom(dom, filters: dict, group: str | None, limit: int = 50) -> dict
 
     s = dom.resumen(propios)
     if not s["n"]:
+        fuera = _fuera_de_temporada(filters, group, limit)
+        if fuera:
+            return fuera
         return _reply({
             "title": "Sin resultados",
             "lead": tx["sin_datos"],
@@ -1811,7 +1964,7 @@ def _totales_dom(dom, filters: dict, group: str | None, limit: int = 50) -> dict
                           for etiqueta, medida, unidad, razon in dom.detalles],
                         *nota],
             "points": avisos,
-            "filters": chips,
+            "filters": _chips_periodo(chips, filters, periodo) if dom.clave not in SIN_TEMPORADA else chips,
             "suggestions": _suggestions(None, filters),
         }, filters)
 
@@ -1843,7 +1996,8 @@ def _totales_dom(dom, filters: dict, group: str | None, limit: int = 50) -> dict
         "stats": [*stats, {"label": plural.capitalize(), "value": fmt_int(n)}],
         "details": detalles,
         "points": points,
-        "filters": chips or [f"Todo el registro ({periodo})"],
+        "filters": (_chips_periodo(chips, filters, periodo) if dom.clave not in SIN_TEMPORADA
+                    else chips or [f"Todo el registro ({periodo})"]),
         "suggestions": _suggestions(group, filters),
     }, filters, table)
     out["_tabla_completa"] = completa
@@ -1884,7 +2038,8 @@ def _panorama_dom(dom, filters: dict) -> dict:
     opciones = [g for g in ("Productor", "Especie", "Variedad", "Fecha") if not completa or g != completa[0]][:3]
     a = {**a, "title": tx["panorama"], "points": points,
          "filters": a.get("filters") or [f"Todo el registro ({a['details'][0]['value']})"],
-         "suggestions": [{"label": f"Por {GROUP_NAMES[g][0]}", "question": f"por {GROUP_NAMES[g][0]}"} for g in opciones]}
+         "suggestions": [*[{"label": f"Por {GROUP_NAMES[g][0]}", "question": f"por {GROUP_NAMES[g][0]}"} for g in opciones],
+                         *_otros_periodos("panorama")]}
     table = None
     if completa:
         llena = {**completa[1], "tiempo": False}
@@ -2077,11 +2232,15 @@ def _compare(t: str, context: dict, reset, cats: dict, data_max: date, split=Non
             return {k: v for k, v in out.items() if v}
 
         A, B = side(fa), side(fb)
-        diff = {k for k in _keys(A) | _keys(B) if _key_value(A, k) != _key_value(B, k)}
+        # Igual que en una consulta simple: el lado que no trae período es de la temporada actual
+        for lado in (A, B):
+            _temporada_por_defecto(lado)
+        diff ={k for k in _keys(A) | _keys(B) if _key_value(A, k) != _key_value(B, k)}
         la, lb = _side_label(A, diff), _side_label(B, diff)
     elif stored and (group or re.fullmatch(r"(la\s+)?compar\w*(\s+general)?", t.strip(" ?¿!."))):
         # Desglose ("por variedad") o vuelta a la vista general de la comparación anterior
         A, B, la, lb = stored["a"], stored["b"], stored["la"], stored["lb"]
+        _estado.inferida = stored.get("inferida")  # la temporada de esa comparación la había puesto el chat
     else:
         return _reply({
             "title": "¿Qué comparo?",
@@ -2095,6 +2254,8 @@ def _compare(t: str, context: dict, reset, cats: dict, data_max: date, split=Non
 
     shared = {k: v for k, v in A.items() if B.get(k) == v}
     new_context = {**shared, "_compare": {"a": A, "b": B, "la": la, "lb": lb}}
+    if _inferida():
+        new_context["_compare"]["inferida"] = _inferida()
     if _dom():
         return _compare_dom(_dom(), A, B, la, lb, group, shared, new_context)
     sa, sb = rf.resumen(A), rf.resumen(B)
@@ -2404,6 +2565,9 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
                 and (_dom() or (intent in ("resumen", "ranking", "panorama") and not COMPARE_RE.search(t))) \
                 and not (col == "NombreTemporada" and re.search(r"\b(pasada|anterior)\b", t)):
             own.setdefault(col, valor)
+        # "la temporada pasada" se lee del texto: el modelo a veces anota la actual
+        if col == "NombreTemporada" and TEMPORADA_PREVIA_RE.search(t) and intent != "comparar":
+            own[col] = valor
         if col in rf.SPECIAL_COLUMNS:
             own[col] = valor
             # si el nombre del cuartel o del grupo trae el de una variedad o especie, ese no es otro filtro
@@ -2481,6 +2645,9 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
     # 2) "¿y en enero?", "ahora solo cerezas": por cómo empieza, continúa la pregunta anterior
     if reset and not pregunta_nueva_re.search(t) and re.match(r"(y|ahora|solo|pero|tambien|entonces)\b", t):
         reset = False
+    # Una pregunta nueva deja atrás el histórico que venía del chat, salvo que lo vuelva a pedir
+    if reset and not HISTORICO_RE.search(t):
+        _estado.historico = False
 
     # Ajuste de la tabla anterior: columnas, orden o cantidad de filas, sin volver a consultar.
     # Lo que se lee del texto con reglas manda sobre lo que anotó el modelo

@@ -148,6 +148,18 @@ Particularidades de los datos:
 
 "¿Cuál es el avance de mi fruta?", "¿cuánto falta por procesar?" o "recibido contra procesado" juntan tres dominios en una respuesta (`_avance` en `chat.py`): lo recibido, lo procesado en procesos cerrados, lo que está en procesos abiertos y lo que queda en planta sin procesar (existencia con origen recepción). Se arma por reglas, sin pasar por el modelo. Sin temporada ni fechas usa la temporada actual. Si lo procesado supera a lo recibido, lo dice en vez de calcular un porcentaje.
 
+### Período por defecto: la temporada actual
+
+Una pregunta sin fecha, semana ni temporada se responde con la temporada actual (la de la recepción más reciente), no con todo el registro. Lo pone el código (`_temporada_por_defecto` en `chat.py`), no el modelo, y vale para recepción, proceso, packing, panorama y comparaciones.
+
+- **Se dice en la respuesta.** La etiqueta es "Temporada actual: 2026-2027" (distinta de "Temporada: …", que es la que escribió el usuario) y debajo van dos botones: "Temporada 2025-2026" y "Todas las temporadas".
+- **El histórico solo si se pide:** "histórico", "todas las temporadas", "todo el registro", "desde siempre", "años anteriores" (`HISTORICO_RE`). Esa elección sigue en las preguntas siguientes del chat hasta una pregunta nueva, "sin filtros" o un período explícito. "La temporada pasada" o "anterior" es la que precede a la actual.
+- **No se acotan** la existencia (es la foto de hoy) ni los envases (el saldo se arrastra entre temporadas). La búsqueda de una planilla por número tampoco: muestra la más reciente.
+- **Si la temporada actual no tiene datos** con esos filtros pero el registro sí, no responde "sin resultados": lo avisa y ofrece verlo. Un lote de otra temporada se responde directo, con una nota.
+- **En el contexto del chat** la temporada puesta por defecto viaja marcada (`_inferida`), para que la pregunta siguiente no la cruce con sus propias fechas; el histórico viaja como `_historico`.
+- **En el registro** queda la señal `periodo` (`temporada_actual`, `historico` o `sin_datos_en_temporada`); la última aparece como motivo de duda en Revisión.
+- **Pruebas:** `eval/test_periodo.py` y los casos `per01`–`per14` de `eval/casos.json`. En los casos, los filtros esperados sin período llevan la temporada actual sola; `"historico": true` dice que se pidió todo el registro.
+
 ### Reglas del charter
 
 - **Solo procesos cerrados.** Proceso filtra `Estado = 'CERRADO'` y dice cuántos abiertos quedaron fuera. Packing deja fuera los pallets cuyo proceso está abierto (cruce por planta, temporada y número de proceso). En recepción no se puede aplicar todavía: la columna `Cerrado` vale NO en todos los registros.

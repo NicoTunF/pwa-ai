@@ -2834,5 +2834,211 @@
    "sin_consulta": true,
    "texto": "no muestro clientes"
   }
+ },
+ {
+  "id": "per01",
+  "etapa": 8,
+  "turnos": [
+   "kilos de cerezas"
+  ],
+  "espera": {
+   "resumen": {
+    "Especie": "CEREZAS"
+   }
+  }
+ },
+ {
+  "id": "per02",
+  "etapa": 8,
+  "turnos": [
+   "kilos históricos de cerezas"
+  ],
+  "espera": {
+   "historico": true,
+   "resumen": {
+    "Especie": "CEREZAS"
+   }
+  }
+ },
+ {
+  "id": "per03",
+  "etapa": 8,
+  "turnos": [
+   "productores con más kilos en todas las temporadas"
+  ],
+  "espera": {
+   "historico": true,
+   "agrupado": {
+    "grupo": "Productor",
+    "filtros": {}
+   }
+  }
+ },
+ {
+  "id": "per04",
+  "etapa": 8,
+  "turnos": [
+   "kilos de cerezas la temporada pasada"
+  ],
+  "espera": {
+   "resumen": {
+    "Especie": "CEREZAS",
+    "NombreTemporada": "2025-2026"
+   }
+  }
+ },
+ {
+  "id": "per05",
+  "etapa": 8,
+  "turnos": [
+   "kilos de cerezas",
+   "¿y en todas las temporadas?"
+  ],
+  "espera": {
+   "historico": true,
+   "resumen": {
+    "Especie": "CEREZAS"
+   }
+  }
+ },
+ {
+  "id": "per06",
+  "etapa": 8,
+  "turnos": [
+   "kilos por productor en todas las temporadas",
+   "¿y por variedad?"
+  ],
+  "espera": {
+   "historico": true,
+   "agrupado": {
+    "grupo": "Variedad",
+    "filtros": {}
+   }
+  }
+ },
+ {
+  "id": "per07",
+  "etapa": 8,
+  "turnos": [
+   "kilos de cerezas",
+   "¿y en diciembre?"
+  ],
+  "espera": {
+   "resumen": {
+    "Especie": "CEREZAS",
+    "desde": "@mes:12:ini",
+    "hasta": "@mes:12:fin"
+   }
+  }
+ },
+ {
+  "id": "per08",
+  "etapa": 8,
+  "turnos": [
+   "kilos procesados por variedad desde siempre"
+  ],
+  "espera": {
+   "historico": true,
+   "dominio": "proceso",
+   "agrupado": {
+    "grupo": "Variedad",
+    "filtros": {}
+   }
+  }
+ },
+ {
+  "id": "per09",
+  "etapa": 8,
+  "turnos": [
+   "existencia por variedad"
+  ],
+  "espera": {
+   "dominio": "existencia",
+   "agrupado": {
+    "grupo": "Variedad",
+    "filtros": {}
+   }
+  }
+ },
+ {
+  "id": "per10",
+  "etapa": 8,
+  "turnos": [
+   "kilos históricos por especie",
+   "kilos de ciruelas por productor"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Productor",
+    "filtros": {
+     "Especie": "CIRUELAS"
+    }
+   }
+  }
+ },
+ {
+  "id": "per11",
+  "etapa": 8,
+  "turnos": [
+   "compara cerezas y ciruelas"
+  ],
+  "espera": {
+   "comparar": {
+    "a": {
+     "Especie": "CEREZAS"
+    },
+    "b": {
+     "Especie": "CIRUELAS"
+    }
+   }
+  }
+ },
+ {
+  "id": "per12",
+  "etapa": 8,
+  "turnos": [
+   "kilos de cerezas",
+   "resumen, todas las temporadas"
+  ],
+  "espera": {
+   "historico": true,
+   "motor": "reglas",
+   "resumen": {
+    "Especie": "CEREZAS"
+   }
+  }
+ },
+ {
+  "id": "per13",
+  "etapa": 8,
+  "turnos": [
+   "kilos por productor de la temporada anterior"
+  ],
+  "espera": {
+   "agrupado": {
+    "grupo": "Productor",
+    "filtros": {
+     "NombreTemporada": "2025-2026"
+    }
+   }
+  }
+ },
+ {
+  "id": "per14",
+  "etapa": 8,
+  "turnos": [
+   "kilos de cerezas",
+   "por variedad, temporada 2025-2026"
+  ],
+  "espera": {
+   "motor": "reglas",
+   "agrupado": {
+    "grupo": "Variedad",
+    "filtros": {
+     "Especie": "CEREZAS",
+     "NombreTemporada": "2025-2026"
+    }
+   }
+  }
  }
 ]
