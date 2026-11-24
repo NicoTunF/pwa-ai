@@ -286,6 +286,36 @@ Se admiten 2 por día (`MALICIOSAS_MAX=3`: a la tercera se bloquea). El primer b
 curl -sk https://20.0.1.220:4430/api/health/detalle
 ```
 
+### Que vuelva sola tras una caída o un apagado
+
+El 23-11-2026 el servicio de Docker se cayó solo a las 01:24; systemd lo levantó en 5 segundos, pero los contenedores no volvieron y la app estuvo abajo hasta las 09:04. Desde entonces hay cuatro capas, de adentro hacia afuera:
+
+| Qué falla | Quién lo resuelve | Tiempo |
+|---|---|---|
+| Un contenedor termina con error | Docker (`restart: always`) | segundos |
+| Docker se reinicia o el servidor se reinicia | Docker levanta los contenedores (`restart: always`); Docker, containerd, Ollama y cron parten con el equipo | menos de un minuto |
+| El servicio de Docker se cae | Con `live-restore` los contenedores siguen corriendo; systemd levanta Docker | sin corte |
+| Un contenedor queda detenido, borrado o corriendo sin responder; o la app no responde desde fuera | El vigilante (`deploy/vigilante.sh`, cron cada minuto) | 1 a 3 minutos |
+
+- **Chequeos de salud.** Cada contenedor tiene el suyo en `docker-compose.prod.yml` (`docker ps` muestra `healthy`). Docker por sí solo no reinicia un contenedor en rojo: eso lo hace el vigilante.
+- **Vigilante.** Levanta lo detenido (`up -d --no-build`), reinicia lo que no responde y, si la app no contesta por `https://IP:4430/api/health` tres minutos seguidos con todo aparentemente bien, reinicia el proxy. No actúa durante un despliegue. Tiene un freno de 6 acciones por hora, para no quedar reiniciando en ciclo algo que necesita revisión. De Ollama solo deja constancia (lo maneja systemd). Bitácora: `~/pwa-ai-respaldo/vigilante.log`; escribe solo cuando actúa o algo cambia.
+- **No avisa a nadie.** Para enterarse hay que mirar la bitácora o conectar `/api/health/detalle` a Zabbix.
+
+Instalación, una vez (se puede repetir):
+
+```bash
+ssh serveria "sh ~/pwa-ai/deploy/programar-vigilante.sh"        # sin root: deja el vigilante en el crontab
+ssh -t serveria "sudo sh ~/pwa-ai/deploy/arranque-root.sh"      # con root: live-restore, servicios al arranque y nofail en /data
+```
+
+`arranque-root.sh` guarda una copia de `/etc/docker/daemon.json` y `/etc/fstab` antes de tocarlos, y aplica `live-restore` con un `reload` (no corta la app). El `nofail` en `/data` evita que el servidor se quede en modo de emergencia si falla ese disco.
+
+Lo que no cubre ningún script:
+
+- **Que el equipo encienda solo al volver la corriente:** en el BIOS, "Restore on AC Power Loss" (o "AC Back") en "Power On".
+- **Apagado ordenado con la UPS** antes de que se agote la batería.
+- **Detener un contenedor a propósito:** con `always` y el vigilante vuelve a levantarse. Para dejar la app abajo: `sh ~/pwa-ai/deploy/programar-vigilante.sh quitar` y luego `docker compose -f docker-compose.prod.yml down`.
+
 ### Respaldo y retención
 
 `deploy/respaldo.sh` saca una copia consistente de `historial.db` aunque la app esté en uso y conserva las últimas 14. `deploy/programar-respaldo.sh` lo deja corriendo todas las noches a las 02:30 y, si se le indica, define la retención. Se corre una vez en el servidor, sin root; primero prueba el respaldo y se puede volver a correr para cambiar los valores:
