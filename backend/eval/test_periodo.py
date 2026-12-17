@@ -78,8 +78,10 @@ check("planilla por número: se busca tal cual", evaluar.llamadas, [("planilla",
 # ---------- el período lo da la pregunta ----------
 r = conversar("kilos de cerezas en diciembre")
 check("con mes: sin temporada", ["NombreTemporada" in f for f in filtros_consultados()], [False])
+# La semana se repite cada año (la 50 está en 2025-2026 y en 2026-2027): sola, va con la temporada actual.
+# Antes iba sin temporada y "kilos de la semana 50" sumaba las dos (validación contra la base, 17-12-2026)
 r = conversar("kilos de la semana 46")
-check("con semana: sin temporada", filtros_consultados(), [{"Semana": 46}])
+check("con semana: temporada actual", filtros_consultados(), [{"Semana": 46, "NombreTemporada": ACTUAL}])
 r = conversar("kilos de cerezas esta temporada")
 check("temporada dicha: etiqueta normal", r["answer"]["filters"], ["Especie: CEREZAS", f"Temporada: {ACTUAL}"])
 check("temporada dicha: no va marcada", "_inferida" in r["context"], False)

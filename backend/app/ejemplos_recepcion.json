@@ -1,0 +1,1315 @@
+[
+ {
+  "id": "r001",
+  "pregunta": "¿cuántos kilos se han recibido esta temporada?",
+  "entrada": "No hay respuesta anterior.\nPregunta: ¿cuántos kilos se han recibido esta temporada?",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "2026-11-26",
+   "hasta": "{HOY}",
+   "usa_filtros_anteriores": false,
+   "temporada": "{TEMPORADA}"
+  }
+ },
+ {
+  "id": "r002",
+  "pregunta": "total de bins recibidos",
+  "entrada": "No hay respuesta anterior.\nPregunta: total de bins recibidos",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "columnas": [
+    "Bins"
+   ]
+  }
+ },
+ {
+  "id": "r003",
+  "pregunta": "cuantos kilos de cerezas llevamos",
+  "entrada": "No hay respuesta anterior.\nPregunta: cuantos kilos de cerezas llevamos",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "especie": "CEREZAS"
+  }
+ },
+ {
+  "id": "r004",
+  "pregunta": "kilos de nectarines",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de nectarines",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "especie": "NECTARINES"
+  }
+ },
+ {
+  "id": "r005",
+  "pregunta": "cuánto durazno ha entrado",
+  "entrada": "No hay respuesta anterior.\nPregunta: cuánto durazno ha entrado",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "especie": "DURAZNOS"
+  }
+ },
+ {
+  "id": "r006",
+  "pregunta": "damascos recibidos esta temporada",
+  "entrada": "No hay respuesta anterior.\nPregunta: damascos recibidos esta temporada",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "temporada": "{TEMPORADA}",
+   "columnas": [
+    "Kilos",
+    "Bins"
+   ]
+  }
+ },
+ {
+  "id": "r007",
+  "pregunta": "kilos de santina",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de santina",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "variedad": "SANTINA"
+  }
+ },
+ {
+  "id": "r008",
+  "pregunta": "cuantos kilos de lapins",
+  "entrada": "No hay respuesta anterior.\nPregunta: cuantos kilos de lapins",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "variedad": "LAPINS"
+  }
+ },
+ {
+  "id": "r009",
+  "pregunta": "kilos de rainier en noviembre",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de rainier en noviembre",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "{MES:11:ini}",
+   "hasta": "{MES:11:fin}",
+   "usa_filtros_anteriores": false,
+   "variedad": "RAINIER"
+  }
+ },
+ {
+  "id": "r010",
+  "pregunta": "kilos recibidos en puquillay",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos recibidos en puquillay",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "facility": "CENTRAL FRUTICOLA PUQUILLAY"
+  }
+ },
+ {
+  "id": "r011",
+  "pregunta": "cuánto ha recibido la central de tuniche",
+  "entrada": "No hay respuesta anterior.\nPregunta: cuánto ha recibido la central de tuniche",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "facility": "CENTRAL FRUTICOLA TUNICHE"
+  }
+ },
+ {
+  "id": "r012",
+  "pregunta": "recepción en chamonate",
+  "entrada": "No hay respuesta anterior.\nPregunta: recepción en chamonate",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "facility": "GARCES FRUIT CHAMONATE"
+  }
+ },
+ {
+  "id": "r013",
+  "pregunta": "kilos de agricola persica",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de agricola persica",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "productor",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "productor": "AGRICOLA PERSICA SPA"
+  }
+ },
+ {
+  "id": "r014",
+  "pregunta": "cuánto ha entregado tunitec",
+  "entrada": "No hay respuesta anterior.\nPregunta: cuánto ha entregado tunitec",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "productor",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "productor": "AGRICOLA TUNITEC LIMITADA"
+  }
+ },
+ {
+  "id": "r015",
+  "pregunta": "kilos del grupo tuniche libertad",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos del grupo tuniche libertad",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "grupo_productor",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "grupo_productor": "TUNICHE LIBERTAD"
+  }
+ },
+ {
+  "id": "r016",
+  "pregunta": "kilos recibidos ayer",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos recibidos ayer",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "{AYER}",
+   "hasta": "{AYER}",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r017",
+  "pregunta": "cuanto se recibio hoy",
+  "entrada": "No hay respuesta anterior.\nPregunta: cuanto se recibio hoy",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "{HOY}",
+   "hasta": "{HOY}",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r018",
+  "pregunta": "kilos del 1 de diciembre",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos del 1 de diciembre",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "{MES:12:ini}",
+   "hasta": "{MES:12:ini}",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r019",
+  "pregunta": "kilos entre el 10 y el 20 de noviembre",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos entre el 10 y el 20 de noviembre",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "2026-11-10",
+   "hasta": "2026-11-20",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r020",
+  "pregunta": "cuántos kilos llegaron en octubre",
+  "entrada": "No hay respuesta anterior.\nPregunta: cuántos kilos llegaron en octubre",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "{MES:10:ini}",
+   "hasta": "{MES:10:fin}",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r021",
+  "pregunta": "kilos de cerezas en la semana 47",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de cerezas en la semana 47",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "2026-11-28",
+   "hasta": "2026-12-04",
+   "usa_filtros_anteriores": false,
+   "especie": "CEREZAS"
+  }
+ },
+ {
+  "id": "r022",
+  "pregunta": "kilos de la temporada pasada",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de la temporada pasada",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "temporada": "{TEMPORADA_P}"
+  }
+ },
+ {
+  "id": "r023",
+  "pregunta": "cuántas cerezas recibimos la temporada 2025-2026",
+  "entrada": "No hay respuesta anterior.\nPregunta: cuántas cerezas recibimos la temporada {TEMPORADA_P}",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "2025-11-26",
+   "hasta": "{MES:3:fin}",
+   "usa_filtros_anteriores": false,
+   "especie": "CEREZAS",
+   "temporada": "{TEMPORADA_P}"
+  }
+ },
+ {
+  "id": "r024",
+  "pregunta": "kilos de fruta comercial",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de fruta comercial",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "columnas": [
+    "Kilos"
+   ]
+  }
+ },
+ {
+  "id": "r025",
+  "pregunta": "kilos en totes",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos en totes",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "columnas": [
+    "Kilos"
+   ]
+  }
+ },
+ {
+  "id": "r026",
+  "pregunta": "kilos que llegaron en smart pick",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos que llegaron en smart pick",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "csg": "170716"
+  }
+ },
+ {
+  "id": "r027",
+  "pregunta": "kilos de cerezas bicolor",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de cerezas bicolor",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "especie": "CEREZAS",
+   "variedad": "BICOLOR"
+  }
+ },
+ {
+  "id": "r028",
+  "pregunta": "kilos de traslados entre plantas",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de traslados entre plantas",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r029",
+  "pregunta": "cuantos kilos transportó raul cubillos",
+  "entrada": "No hay respuesta anterior.\nPregunta: cuantos kilos transportó raul cubillos",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "transportista",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "transportista": "RAUL CUBILLOS"
+  }
+ },
+ {
+  "id": "r030",
+  "pregunta": "kilos de nectarines blancos",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de nectarines blancos",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "especie": "NECTARINES",
+   "variedad": "WHITE"
+  }
+ },
+ {
+  "id": "r031",
+  "pregunta": "kilos de cerezas de persica en diciembre",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de cerezas de persica en diciembre",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "{MES:12:ini}",
+   "hasta": "{MES:12:fin}",
+   "usa_filtros_anteriores": false,
+   "productor": "AGRICOLA PERSICA SPA",
+   "especie": "CEREZAS"
+  }
+ },
+ {
+  "id": "r032",
+  "pregunta": "kilos de santina en puquillay",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de santina en puquillay",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "facility": "CENTRAL FRUTICOLA PUQUILLAY",
+   "especie": "CEREZAS",
+   "variedad": "SANTINA"
+  }
+ },
+ {
+  "id": "r033",
+  "pregunta": "kg de ciruelas del huerto la bodega",
+  "entrada": "No hay respuesta anterior.\nPregunta: kg de ciruelas del huerto la bodega",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "huerto": "LA BODEGA",
+   "especie": "CIRUELAS"
+  }
+ },
+ {
+  "id": "r034",
+  "pregunta": "cuantos kilos de cerezaz an llegado",
+  "entrada": "No hay respuesta anterior.\nPregunta: cuantos kilos de cerezaz an llegado",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "especie": "CEREZAS"
+  }
+ },
+ {
+  "id": "r035",
+  "pregunta": "oye cuánta fruta ha entrado esta semana",
+  "entrada": "No hay respuesta anterior.\nPregunta: oye cuánta fruta ha entrado esta semana",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "{LUNES}",
+   "hasta": "{HOY}",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r036",
+  "pregunta": "kilos de la semana pasada",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de la semana pasada",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "{LUNES_P}",
+   "hasta": "{DOMINGO_P}",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r037",
+  "pregunta": "kilos de cerezas de exportación",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de cerezas de exportación",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "especie": "CEREZAS"
+  }
+ },
+ {
+  "id": "r038",
+  "pregunta": "kilos por productor",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por productor",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "productor",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r039",
+  "pregunta": "ranking de variedades",
+  "entrada": "No hay respuesta anterior.\nPregunta: ranking de variedades",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "variedad",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r040",
+  "pregunta": "top 5 variedades de cerezas",
+  "entrada": "No hay respuesta anterior.\nPregunta: top 5 variedades de cerezas",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "variedad",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "top": 5,
+   "columnas": [
+    "Kilos",
+    "Bins"
+   ]
+  }
+ },
+ {
+  "id": "r041",
+  "pregunta": "qué transportista ha traído más kilos",
+  "entrada": "No hay respuesta anterior.\nPregunta: qué transportista ha traído más kilos",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "transportista",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r042",
+  "pregunta": "kilos por planta",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por planta",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "facility",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "columnas": [
+    "Kilos"
+   ]
+  }
+ },
+ {
+  "id": "r043",
+  "pregunta": "kilos por huerto",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por huerto",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "huerto",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "columnas": [
+    "Kilos"
+   ]
+  }
+ },
+ {
+  "id": "r044",
+  "pregunta": "desglose por grupo productor",
+  "entrada": "No hay respuesta anterior.\nPregunta: desglose por grupo productor",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "grupo_productor",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r045",
+  "pregunta": "kilos por csg",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por csg",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "csg",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r046",
+  "pregunta": "variedades de ciruelas",
+  "entrada": "No hay respuesta anterior.\nPregunta: variedades de ciruelas",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "variedad",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "especie": "CIRUELAS"
+  }
+ },
+ {
+  "id": "r047",
+  "pregunta": "kilos por especie en noviembre",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por especie en noviembre",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "especie",
+   "desde": "{MES:11:ini}",
+   "hasta": "{MES:11:fin}",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r048",
+  "pregunta": "productores de cerezas en puquillay",
+  "entrada": "No hay respuesta anterior.\nPregunta: productores de cerezas en puquillay",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "productor",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "facility": "CENTRAL FRUTICOLA PUQUILLAY",
+   "especie": "CEREZAS"
+  }
+ },
+ {
+  "id": "r049",
+  "pregunta": "las 3 variedades con menos kilos",
+  "entrada": "No hay respuesta anterior.\nPregunta: las 3 variedades con menos kilos",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "variedad",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "top": 3
+  }
+ },
+ {
+  "id": "r050",
+  "pregunta": "el productor que menos ha entregado",
+  "entrada": "No hay respuesta anterior.\nPregunta: el productor que menos ha entregado",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "productor",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "top": 1
+  }
+ },
+ {
+  "id": "r051",
+  "pregunta": "transportistas con más bins",
+  "entrada": "No hay respuesta anterior.\nPregunta: transportistas con más bins",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "transportista",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r052",
+  "pregunta": "kilos por semana",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por semana",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "semana",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "columnas": [
+    "Kilos"
+   ]
+  }
+ },
+ {
+  "id": "r053",
+  "pregunta": "kilos por día en diciembre",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por día en diciembre",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "dia",
+   "desde": "{MES:12:ini}",
+   "hasta": "{MES:12:fin}",
+   "usa_filtros_anteriores": false,
+   "columnas": [
+    "Kilos"
+   ]
+  }
+ },
+ {
+  "id": "r054",
+  "pregunta": "kilos por mes de la temporada pasada",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por mes de la temporada pasada",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "mes",
+   "desde": "2025-11-26",
+   "hasta": "{MES:3:fin}",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r055",
+  "pregunta": "kilos por especie la temporada pasada",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por especie la temporada pasada",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "especie",
+   "desde": "2025-11-26",
+   "hasta": "{MES:11:fin}",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r056",
+  "pregunta": "kilos por tipo de envase",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por tipo de envase",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "columnas": [
+    "Kilos",
+    "Envases"
+   ]
+  }
+ },
+ {
+  "id": "r057",
+  "pregunta": "kilos por tipo de fruta",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por tipo de fruta",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "especie",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r058",
+  "pregunta": "kilos por cuartel de agricola persica",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por cuartel de agricola persica",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "huerto",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "productor": "AGRICOLA PERSICA SPA",
+   "columnas": [
+    "Kilos"
+   ]
+  }
+ },
+ {
+  "id": "r059",
+  "pregunta": "kilos por grupo de variedad",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por grupo de variedad",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "variedad",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "columnas": [
+    "Kilos"
+   ]
+  }
+ },
+ {
+  "id": "r060",
+  "pregunta": "top 10 transportistas de cerezas",
+  "entrada": "No hay respuesta anterior.\nPregunta: top 10 transportistas de cerezas",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "transportista",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "top": 10,
+   "columnas": [
+    "Kilos",
+    "Bins"
+   ]
+  }
+ },
+ {
+  "id": "r061",
+  "pregunta": "kilos por lote hoy",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por lote hoy",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "lote",
+   "desde": "{HOY}",
+   "hasta": "{HOY}",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r062",
+  "pregunta": "kilos por planta de nectarines",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por planta de nectarines",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "facility",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "especie": "NECTARINES"
+  }
+ },
+ {
+  "id": "r063",
+  "pregunta": "quién entregó más santina",
+  "entrada": "No hay respuesta anterior.\nPregunta: quién entregó más santina",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "productor",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "variedad": "SANTINA"
+  }
+ },
+ {
+  "id": "r064",
+  "pregunta": "variedades de tunitec",
+  "entrada": "No hay respuesta anterior.\nPregunta: variedades de tunitec",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "variedad",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "productor": "AGRICOLA TUNITEC LIMITADA"
+  }
+ },
+ {
+  "id": "r065",
+  "pregunta": "kilos por productor ayer",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por productor ayer",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "productor",
+   "desde": "{AYER}",
+   "hasta": "{AYER}",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r066",
+  "pregunta": "huertos de rinconada",
+  "entrada": "No hay respuesta anterior.\nPregunta: huertos de rinconada",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "huerto",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "productor": "AGRICOLA RINCONADA DE LOS ALAMOS S.A"
+  }
+ },
+ {
+  "id": "r067",
+  "pregunta": "top 3 productores de duraznos",
+  "entrada": "No hay respuesta anterior.\nPregunta: top 3 productores de duraznos",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "productor",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "top": 3,
+   "columnas": [
+    "Kilos",
+    "Bins"
+   ]
+  }
+ },
+ {
+  "id": "r068",
+  "pregunta": "kilos por tipo de recepción",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por tipo de recepción",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "columnas": [
+    "Kilos"
+   ]
+  }
+ },
+ {
+  "id": "r069",
+  "pregunta": "transportistas de la semana pasada",
+  "entrada": "No hay respuesta anterior.\nPregunta: transportistas de la semana pasada",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "transportista",
+   "desde": "{LUNES_P}",
+   "hasta": "{DOMINGO_P}",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r070",
+  "pregunta": "kilos por variedad en tuniche",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por variedad en tuniche",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "variedad",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "facility": "CENTRAL FRUTICOLA TUNICHE",
+   "columnas": [
+    "Kilos",
+    "Variedad"
+   ]
+  }
+ },
+ {
+  "id": "r071",
+  "pregunta": "productores con más de 700 toneladas",
+  "entrada": "No hay respuesta anterior.\nPregunta: productores con más de 700 toneladas",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "productor",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r072",
+  "pregunta": "variedades con más de 200 toneladas",
+  "entrada": "No hay respuesta anterior.\nPregunta: variedades con más de 200 toneladas",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "variedad",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r073",
+  "pregunta": "transportistas con menos de 50 toneladas",
+  "entrada": "No hay respuesta anterior.\nPregunta: transportistas con menos de 50 toneladas",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "transportista",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r074",
+  "pregunta": "variedades de cerezas con más de 1000 bins",
+  "entrada": "No hay respuesta anterior.\nPregunta: variedades de cerezas con más de 1000 bins",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "variedad",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "columnas": [
+    "Bins"
+   ],
+   "ordenar_por": "Bins",
+   "sentido": "desc"
+  }
+ },
+ {
+  "id": "r075",
+  "pregunta": "huertos con más de 100 planillas",
+  "entrada": "No hay respuesta anterior.\nPregunta: huertos con más de 100 planillas",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "huerto",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "columnas": [
+    "Planillas"
+   ],
+   "ordenar_por": "Planillas",
+   "sentido": "desc"
+  }
+ },
+ {
+  "id": "r076",
+  "pregunta": "especies con menos de 100 toneladas",
+  "entrada": "No hay respuesta anterior.\nPregunta: especies con menos de 100 toneladas",
+  "plan": {
+   "intencion": "ranking",
+   "agrupar_por": "especie",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r077",
+  "pregunta": "kilos de cerezas y ciruelas",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de cerezas y ciruelas",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "especie": "CEREZAS; CIRUELAS"
+  }
+ },
+ {
+  "id": "r078",
+  "pregunta": "kilos de todo menos cerezas",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de todo menos cerezas",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "especie": "CIRUELAS; DAMASCOS; DURAZNOS; NECTARINES"
+  }
+ },
+ {
+  "id": "r079",
+  "pregunta": "kilos por productor sin contar persica",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por productor sin contar persica",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "productor",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "quitar": [
+    "AGRICOLA PERSICA SPA"
+   ]
+  }
+ },
+ {
+  "id": "r080",
+  "pregunta": "kilos de lapins y regina",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de lapins y regina",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "variedad",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "variedad": "LAPINS,LAPINS.,REGINA"
+  }
+ },
+ {
+  "id": "r081",
+  "pregunta": "kilos de puquillay y tuniche",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos de puquillay y tuniche",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "facility",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "facility": "CENTRAL FRUTICOLA PUQUILLAY,CENTRAL FRUTICOLA TUNICHE"
+  }
+ },
+ {
+  "id": "r082",
+  "pregunta": "kilos por variedad de ciruelas y nectarines",
+  "entrada": "No hay respuesta anterior.\nPregunta: kilos por variedad de ciruelas y nectarines",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "variedad",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "especie": "CIRUELAS; NECTARINES"
+  }
+ },
+ {
+  "id": "r083",
+  "pregunta": "compara cerezas con ciruelas",
+  "entrada": "No hay respuesta anterior.\nPregunta: compara cerezas con ciruelas",
+  "plan": {
+   "intencion": "comparar",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "especie": "CEREZAS"
+  }
+ },
+ {
+  "id": "r084",
+  "pregunta": "compara noviembre con diciembre",
+  "entrada": "No hay respuesta anterior.\nPregunta: compara noviembre con diciembre",
+  "plan": {
+   "intencion": "comparar",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r085",
+  "pregunta": "compara esta temporada con la pasada",
+  "entrada": "No hay respuesta anterior.\nPregunta: compara esta temporada con la pasada",
+  "plan": {
+   "intencion": "comparar",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "temporada": "{TEMPORADA_P}"
+  }
+ },
+ {
+  "id": "r086",
+  "pregunta": "puquillay vs tuniche",
+  "entrada": "No hay respuesta anterior.\nPregunta: puquillay vs tuniche",
+  "plan": {
+   "intencion": "comparar",
+   "agrupar_por": "facility",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r087",
+  "pregunta": "compara santina y lapins",
+  "entrada": "No hay respuesta anterior.\nPregunta: compara santina y lapins",
+  "plan": {
+   "intencion": "comparar",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "especie": "CEREZAS",
+   "variedad": "SANTINA"
+  }
+ },
+ {
+  "id": "r088",
+  "pregunta": "persica versus rinconada en cerezas",
+  "entrada": "No hay respuesta anterior.\nPregunta: persica versus rinconada en cerezas",
+  "plan": {
+   "intencion": "comparar",
+   "agrupar_por": "productor",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "especie": "CEREZAS",
+   "temporada": "{TEMPORADA}"
+  }
+ },
+ {
+  "id": "r089",
+  "pregunta": "detalle de la planilla 716 de puquillay",
+  "entrada": "No hay respuesta anterior.\nPregunta: detalle de la planilla 716 de puquillay",
+  "plan": {
+   "intencion": "planilla",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "facility": "CENTRAL FRUTICOLA PUQUILLAY",
+   "planilla": 716
+  }
+ },
+ {
+  "id": "r090",
+  "pregunta": "cuál fue la última planilla",
+  "entrada": "No hay respuesta anterior.\nPregunta: cuál fue la última planilla",
+  "plan": {
+   "intencion": "ultima_planilla",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false
+  }
+ },
+ {
+  "id": "r091",
+  "pregunta": "y solo de cerezas",
+  "entrada": "Pregunta anterior: kilos por productor\nRespuesta anterior: Kilos por productor. 5 productores recibieron 4.183.070 kg. Lidera AGRICOLA PERSICA SPA con 1.238.397 kg (29,6%).\nColumnas de la tabla anterior: Productor, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: y solo de cerezas",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "productor",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": true,
+   "especie": "CEREZAS"
+  }
+ },
+ {
+  "id": "r092",
+  "pregunta": "¿y en noviembre?",
+  "entrada": "Pregunta anterior: kilos de cerezas\nRespuesta anterior: Resumen de recepción. Se recibieron 2.674.441 kg de fruta.\nLa respuesta anterior no tiene tabla.\nFiltros anteriores del chat: {\"Especie\": \"CEREZAS\"}\nPregunta: ¿y en noviembre?",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "{MES:11:ini}",
+   "hasta": "{MES:11:fin}",
+   "usa_filtros_anteriores": true
+  }
+ },
+ {
+  "id": "r093",
+  "pregunta": "solo los 5 primeros",
+  "entrada": "Pregunta anterior: kilos por variedad\nRespuesta anterior: Kilos por variedad. 46 variedades recibieron 4.183.070 kg. Lidera SANTINA con 1.416.691 kg (33,9%).\nColumnas de la tabla anterior: Variedad, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: solo los 5 primeros",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "variedad",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": true,
+   "top": 5
+  }
+ },
+ {
+  "id": "r095",
+  "pregunta": "¿y en tuniche?",
+  "entrada": "Pregunta anterior: kilos en puquillay\nRespuesta anterior: Resumen de recepción. Se recibieron 2.302.800 kg de fruta.\nLa respuesta anterior no tiene tabla.\nFiltros anteriores del chat: {\"Facilitie\": \"CENTRAL FRUTICOLA PUQUILLAY\"}\nPregunta: ¿y en tuniche?",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": false,
+   "facility": "CENTRAL FRUTICOLA TUNICHE"
+  }
+ },
+ {
+  "id": "r096",
+  "pregunta": "ordénala de menor a mayor",
+  "entrada": "Pregunta anterior: kilos por transportista\nRespuesta anterior: Kilos por transportista. 52 transportistas recibieron 4.183.070 kg. Lidera RAUL CUBILLOS con 349.606 kg (8,4%).\nColumnas de la tabla anterior: Transportista, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: ordénala de menor a mayor",
+  "plan": {
+   "intencion": "ajustar",
+   "agrupar_por": "transportista",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": true,
+   "ordenar_por": "Kilos",
+   "sentido": "asc"
+  }
+ },
+ {
+  "id": "r097",
+  "pregunta": "¿y la temporada pasada?",
+  "entrada": "Pregunta anterior: kilos de santina\nRespuesta anterior: Resumen de recepción. Se recibieron 1.416.691 kg de fruta.\nLa respuesta anterior no tiene tabla.\nFiltros anteriores del chat: {\"Variedad\": \"SANTINA\"}\nPregunta: ¿y la temporada pasada?",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "ninguno",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": true,
+   "temporada": "{TEMPORADA_P}"
+  }
+ },
+ {
+  "id": "r098",
+  "pregunta": "sin damascos",
+  "entrada": "Pregunta anterior: kilos por especie\nRespuesta anterior: Kilos por especie. 5 especies recibieron 4.183.070 kg. Lidera CEREZAS con 2.674.441 kg (63,9%).\nColumnas de la tabla anterior: Especie, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: sin damascos",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "especie",
+   "desde": "",
+   "hasta": "",
+   "usa_filtros_anteriores": true,
+   "quitar": [
+    "DAMASCOS"
+   ]
+  }
+ },
+ {
+  "id": "r099",
+  "pregunta": "¿y en diciembre?",
+  "entrada": "Pregunta anterior: kilos de cerezas por productor\nRespuesta anterior: Kilos por productor. 5 productores recibieron 2.674.441 kg. Lidera AGRICOLA PERSICA SPA con 741.316 kg (27,7%).\nColumnas de la tabla anterior: Productor, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nFiltros anteriores del chat: {\"Especie\": \"CEREZAS\"}\nPregunta: ¿y en diciembre?",
+  "plan": {
+   "intencion": "resumen",
+   "agrupar_por": "productor",
+   "desde": "{MES:12:ini}",
+   "hasta": "{MES:12:fin}",
+   "usa_filtros_anteriores": true,
+   "especie": "CEREZAS"
+  }
+ }
+]

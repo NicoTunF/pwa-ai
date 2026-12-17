@@ -1,3 +1,6 @@
+# Las anotaciones no se evalúan al cargar: las pruebas (eval/) reemplazan pyodbc por un módulo vacío
+from __future__ import annotations
+
 import os
 
 import pyodbc

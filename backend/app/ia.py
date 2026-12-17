@@ -18,6 +18,8 @@ import urllib.parse
 import urllib.request
 from datetime import date, timedelta
 
+from app import ejemplos
+
 log = logging.getLogger("ia")
 
 INTENCIONES = ["resumen", "ranking", "planilla", "ultima_planilla", "comparar", "panorama", "conversar", "ajustar",
@@ -159,8 +161,8 @@ Escribe siempre intencion, agrupar_por, desde, hasta y usa_filtros_anteriores. D
 - desde, hasta: fechas en formato AAAA-MM-DD, o "" si la pregunta no menciona fechas. "desde X" llena solo desde; "hasta X" llena solo hasta. Un día puntual: desde = hasta.
 - facility, grupo_productor, productor, huerto, csg, especie, variedad, transportista, temporada: el valor EXACTO de las listas de abajo que corresponde a lo que nombra el usuario (aunque lo escriba incompleto, en singular o con faltas), o "" si no lo nombra. Nunca inventes un valor que no esté en la lista. Si nombra varios valores de un mismo campo ("cerezas y ciruelas") o pide excluir uno ("todo menos cerezas", "sin contar Tuniche"), anota uno solo de los que nombra: el sistema lee el resto del texto.
 - temporada: "{cats.get('temporada_actual') or ''}" si dice "esta temporada" o "temporada actual"; la anterior si dice "temporada pasada".
-- facility es la planta que recibe la fruta: "Tuniche", "Puquillay" o "Persica" a secas, o con "planta", "packing" o "central", son SIEMPRE facility ("las de tuniche" → facility "CENTRAL FRUTICOLA TUNICHE"; "planta persica" → facility "PACKING PERSICA").
-- productor es la razón social del agricultor ("santa rosa", "libertad", "tunitec", "rinconada"). grupo_productor SOLO se llena si el usuario dice la palabra "grupo" ("grupo santa rosa" → "TUNICHE SANTA ROSA"); si no la dice, déjalo en "".
+- facility es la planta que recibe la fruta: "Tuniche" o "Puquillay" a secas, o cualquier nombre con "planta", "packing" o "central", son SIEMPRE facility ("las de tuniche" → facility "CENTRAL FRUTICOLA TUNICHE"; "planta persica" → facility "PACKING PERSICA").
+- productor es la razón social del agricultor ("santa rosa", "libertad", "tunitec", "rinconada"). "Persica" a secas es SIEMPRE el productor "AGRICOLA PERSICA SPA" ("de persica", "sin contar persica"); solo es facility si dice "planta persica" o "packing persica". grupo_productor SOLO se llena si el usuario dice la palabra "grupo" ("grupo santa rosa" → "TUNICHE SANTA ROSA"); si no la dice, déjalo en "".
 - lote: código del lote si lo menciona ("lote T00137" → "T00137"), o "".
 - semana: número de semana si lo dice con número ("semana 46" → "46"), o "". "Esta semana" y "la semana pasada" NO van aquí: van como fechas en desde y hasta.
 - top: cuántos resultados pide ("top 5", "los 3 mayores"); 0 si no lo dice.
@@ -343,8 +345,10 @@ def _llamar(mensajes: list, esquema: dict, ctx: int) -> dict:
 
 def _ctx(sistema: str) -> int:
     """Tamaño de contexto. Debe ser el mismo en todas las llamadas: si cambia, Ollama recarga el modelo.
-    Con catálogos largos (muchos productores) las instrucciones necesitan más espacio."""
-    return 6144 if len(sistema) < 11000 else 8192
+    Fijo en 8192 (lo que ya usa producción con su catálogo): cuando dependía del largo de las instrucciones,
+    las pruebas con la base simulada pedían 6144 y cada cambio recargaba el modelo de 14B en el servidor
+    compartido; las preguntas pasaban de 90 s y respondían las reglas (17-12-2026)."""
+    return 8192
 
 
 def redaccion_activa() -> bool:
@@ -410,11 +414,15 @@ def interpretar(mensaje: str, contexto: dict, cats: dict, rango: dict) -> dict |
 
     sistema = instrucciones(cats, rango)
     ctx = _ctx(sistema)
-    mensajes = [{"role": "system", "content": sistema}, {"role": "user", "content": usuario}]
+    # Preguntas ya validadas parecidas a esta, con su plan correcto, como turnos previos (ver ejemplos.py)
+    parecidos = ejemplos.buscar(pendiente.get("pregunta") or mensaje, cats)
+    mensajes = [{"role": "system", "content": sistema}, *ejemplos.como_mensajes(parecidos),
+                {"role": "user", "content": usuario}]
     inicio = time.monotonic()
     # Lo que vio el modelo, tal cual: sin esto no se puede reproducir la pregunta ni armar ejemplos de entrenamiento
     anotar("sistema", sistema)
     anotar("entradas", usuario)
+    anotar("ejemplos", [(e["id"], e["parecido"]) for e in parecidos])
     try:
         plan = _llamar(mensajes, ESQUEMA, ctx)
         crudo = json.loads(json.dumps(plan))  # lo que dijo el modelo, antes de corregirle nada

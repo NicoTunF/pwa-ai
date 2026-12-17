@@ -37,7 +37,9 @@ GROUP_KEYWORDS = [
     (r"\bhuertos\b|\bpor huerto\b", "NomPredio", True),
     (r"\bpor csg\b|\bcsgs\b", "CSG", True),
     (r"\blotes\b|\bpor lote\b", "Lote", True),
-    (r"\bpor (?:tipo de )?envases?\b|\btipos? de envases?\b", "Envase", True),
+    # ("¿cuáles envases trae?" pide el tipo, no la cantidad: es un desglose por envase)
+    (r"\bpor (?:tipo de )?envases?\b|\btipos? de envases?\b|\b(?:cual(?:es)?|que) envases?\b|\ben que envases?\b",
+     "Envase", True),
     (r"\bpor tipo de fruta\b|\btipos? de fruta\b", "TipoFruta", True),
     (r"\bpor cuartel(?:es)?\b|\bcuarteles\b", "Cuartel", True),
     (r"\bpor grupos? de variedad(?:es)?\b|\bgrupos? de variedad(?:es)?\b", "GrupoVariedad", True),
@@ -158,8 +160,9 @@ def _temporada_por_defecto(filters: dict) -> None:
     actual = rf.catalogs().get("temporada_actual")
     dom = _dom()
     _estado.consulto = True  # hubo una consulta nueva: sus filtros reemplazan a los de la respuesta anterior
+    # (la semana sola no basta: la 50 existe en todas las temporadas y se sumaban)
     if (not actual or _historico() or getattr(_estado, "sin_defecto", False)
-            or any(filters.get(k) for k in PERIODO) or (dom and dom.clave in SIN_TEMPORADA)):
+            or any(filters.get(k) for k in PERIODO if k != "Semana") or (dom and dom.clave in SIN_TEMPORADA)):
         if actual and _historico() and not any(filters.get(k) for k in PERIODO) and "historico" not in ia.traza().get("periodo", []):
             ia.anotar("periodo", "historico")
         return
@@ -203,11 +206,21 @@ def norm(text: str) -> str:
 MESES_LARGOS = [m for m in MONTHS if len(m) >= 7]
 
 
+# Un mes nombrado por su nombre ("en noviembre")
+MES_RE = re.compile(r"\b(" + "|".join(MONTHS) + r")\b")
+
+# Abreviaturas de mes que no se confunden con otra palabra ("mar" y "may" quedan fuera: mar, mayor)
+MESES_CORTOS = {"ene": "enero", "feb": "febrero", "abr": "abril", "jun": "junio", "jul": "julio", "ago": "agosto",
+                "sep": "septiembre", "sept": "septiembre", "oct": "octubre", "nov": "noviembre", "dic": "diciembre"}
+
+
 def _corregir_meses(t: str) -> str:
     """Arregla los meses largos mal escritos ("disiembre" → "diciembre"). Los cortos no se tocan:
     "mayor" se parece demasiado a "mayo"."""
     def arreglar(m):
         w = m[0]
+        if w in MESES_CORTOS:
+            return MESES_CORTOS[w]  # "kg cerezas nov"
         if len(w) < 7 or w in MONTHS:
             return w
         cerca = difflib.get_close_matches(w, MESES_LARGOS, n=1, cutoff=0.85)
@@ -282,6 +295,10 @@ def _phrase_in(phrase: str, t: str) -> bool:
     return re.search(r"(?<!\w)" + re.escape(phrase) + r"s?(?!\w)", t) is not None
 
 
+ESPECIE_EN_INGLES = [(r"\bcherr(y|ies)\b", "cerezas"), (r"\bplums?\b", "ciruelas"), (r"\bnectarines?\b", "nectarines"),
+                     (r"\bpeach(es)?\b", "duraznos"), (r"\bapricots?\b", "damascos")]
+
+
 def find_entities(t: str, cats: dict) -> dict:
     found: dict = {}
     work = t
@@ -299,6 +316,14 @@ def find_entities(t: str, cats: dict) -> dict:
             found[col] = value
             work = re.sub(re.escape(singular) + r"s?", " ", work)
 
+    # 1b) La especie en inglés ("how many kilos of cherries"): el catálogo está en español
+    if "Especie" not in found:
+        for patron, especie in ESPECIE_EN_INGLES:
+            valor = next((e for e in cats.get("Especie") or [] if norm(e) == especie), None)
+            if valor and re.search(patron, work):
+                found["Especie"] = valor
+                break
+
     # 2) Nombres parciales de facilities y productores ("tuniche", "persica")
     tokens = set(re.findall(r"[a-z0-9]+", work))
     partial: dict = {}
@@ -310,11 +335,12 @@ def find_entities(t: str, cats: dict) -> dict:
             if words & tokens:
                 partial.setdefault(col, set()).add(value)
     if "Facilitie" in partial and "Productor" in partial:
-        # Mismo nombre en ambos: decide por la palabra que lo acompaña
-        if re.search(r"\bproductor", t):
-            partial.pop("Facilitie")
-        else:
+        # Mismo nombre en ambos ("persica"): a secas es el productor; la planta solo si se dice planta,
+        # packing, central o frigorífico ("planta persica" → PACKING PERSICA)
+        if re.search(r"\b(planta|packing|central|facility|frigorifico)", t):
             partial.pop("Productor")
+        else:
+            partial.pop("Facilitie")
     for col, values in partial.items():
         if len(values) == 1:
             found[col] = values.pop()
@@ -369,10 +395,15 @@ def _entidades_especiales(t: str, cats: dict, found: dict) -> dict:
                 break
 
     # Grupo de variedad: solo los que no se llaman igual que una especie ("duraznos blancos", "cerezas bicolor")
-    especies = {norm(e) for e in cats.get("Especie") or []}
+    # (en singular o plural: el grupo "DAMASCO" es la especie "DAMASCOS"; si no, "duraznos y damascos"
+    # quedaba filtrado además por el grupo DAMASCO y solo contaba los damascos)
+    def singular(s: str) -> str:
+        return " ".join(w[:-1] if w.endswith("s") and len(w) > 3 else w for w in s.split())
+
+    especies = {singular(norm(e)) for e in cats.get("Especie") or []}
     for v in sorted(cats.get("NomGrupoVariedad") or [], key=lambda x: -len(norm(x))):
         n = norm(v)
-        if n not in especies and _phrase_in(n, t):
+        if singular(n) not in especies and _phrase_in(n, t):
             out["NomGrupoVariedad"] = v
             # "cerezas bicolor" no es además la especie cerezas
             if found.get("Especie") and norm(found["Especie"]) in n:
@@ -477,7 +508,7 @@ def _filter_chips(filters: dict) -> list[str]:
         if col == "NombreTemporada" and filters.get(col) and filters[col] == _inferida():
             chips.append(f"Temporada actual: {filters[col]}")  # la puso el chat, no el usuario
         elif filters.get(col):
-            chips.append(f"{names[col]}: {' o '.join(map(str, _varios(filters[col])))}")
+            chips.append(f"{names[col]}: {_lista_es(_varios(filters[col]), 20)}")
         if filters.get("!" + col):
             chips.append(f"{names[col]}: todo menos {' ni '.join(map(str, _varios(filters['!' + col])))}")
     return chips
@@ -676,6 +707,11 @@ def _answer_una(message: str, context: dict | None) -> dict:
     if RESTRINGIDO_RE.search(t):
         return _marcar({"text": RESTRINGIDO, "context": {k: v for k, v in context.items() if k != "_pendiente"},
                         "motor": "reglas"})
+    # Algo que no está en los datos (manzanas, mañana, un productor o una planta que no existen, otra
+    # temporada): se dice, en vez de dejarlo fuera y responder el total de todo lo demás
+    no_hay = _no_existe(t, cats, data_max)
+    if no_hay:
+        return _marcar({**_reply(no_hay, {k: v for k, v in context.items() if k != "_pendiente"}), "motor": "reglas"})
     # Avance de la fruta (recibido, procesado y lo que queda): junta tres dominios, se arma por reglas
     if AVANCE_RE.search(t) and not (dom and dom.clave == "envases"):
         _estado.dom = None
@@ -701,6 +737,10 @@ def _answer_una(message: str, context: dict | None) -> dict:
             out = None
         if out:
             out["motor"] = "ia"
+            if ACCESO_RE.search(t) and out.get("answer"):
+                a = out["answer"]
+                a["points"] = [ACCESO_NOTA, *(a.get("points") or [])]
+                out["text"] = _to_text(a)
             return _marcar(_recordar(out, message, context, plan))
 
     out = _answer_reglas(t, context, cats, data_max)
@@ -851,6 +891,14 @@ def _recordar(out: dict, message: str, context: dict, plan: dict | None = None) 
             tabla["vista"] = _combinar_vista({}, ajuste, tabla)
             out["table"] = _aplicar_vista(tabla)
             a["points"] = [*a.get("points", []), "La tabla quedó " + _describir_vista(tabla) + "."]
+            # "transportistas con más bins": el que lidera es el de más bins, no el de más kilos de la frase
+            orden = tabla["vista"].get("orden")
+            cols, filas = out["table"].get("columns") or [], out["table"].get("rows") or []
+            if orden and orden != "Kilos" and orden in cols and filas and " Lidera " in (a.get("lead") or "") \
+                    and isinstance(filas[0][cols.index(orden)], (int, float)):
+                menor = tabla["vista"].get("sentido") == "asc"
+                a["lead"] = (a["lead"].split(" Lidera ")[0] + f" {'Tiene menos' if menor else 'Lidera en'} "
+                             f"{orden.lower()} {filas[0][0]}, con {fmt_int(filas[0][cols.index(orden)])}.")
             if tabla["vista"].get("filtro"):
                 # Con una condición, la frase de plantilla cuenta cuántas filas la cumplen
                 cumplen = out["table"]["total"]
@@ -1128,7 +1176,11 @@ def _leer_ajuste(t: str, tabla, consulta_nueva: bool = False, menos_excluye: boo
         ajuste["filtro"] = filtro
         t = t[:donde[0]] + " " * (donde[1] - donde[0]) + t[donde[1]:]  # su unidad no es una columna pedida
 
-    claves = [(m.start(), "quitar") for m in QUITAR_RE.finditer(t)]
+    # "elimina persica y muéstrame los kilos": si lo que sigue es un nombre del catálogo, es una exclusión
+    # (la lee _varios_y_excluidos), no quitar una columna; si no, se llevaba la columna Kilos
+    cats = rf.catalogs()
+    claves = [(m.start(), "quitar") for m in QUITAR_RE.finditer(t)
+              if not _empieza_con_nombre(SEPARADOR_RE.split(t[m.end():].strip())[0], cats)]
     claves += [(m.start(), "ver") for m in SOLO_RE.finditer(t)]
     claves += [(m.start(), "agregar") for m in AGREGAR_RE.finditer(t)]
     claves += [(m.start(), "orden") for m in ORDEN_RE.finditer(t)]
@@ -1182,6 +1234,14 @@ def _leer_ajuste(t: str, tabla, consulta_nueva: bool = False, menos_excluye: boo
         if calculada and re.search(r"\b(mas|mayor(es)?|mejor(es)?|menos|menor(es)?|peor(es)?)\b", t):
             ajuste["orden"] = calculada
             ajuste.setdefault("sentido", "desc" if re.search(r"\b(mas|mayor(es)?|mejor(es)?)\b", t) else "asc")
+    # "transportistas con más bins", "top 5 productores por planillas": el ranking va por esa medida, no por kilos
+    if consulta_nueva and "orden" not in ajuste:
+        for pos, _, col in _menciones(t, columns):
+            if col in columns[1:] and col not in ("Kilos", "% Kilos") and \
+                    re.search(r"\b(mas|mayor|menos|menor|por)( cantidad de)?\s+$", t[:pos]):
+                ajuste["orden"] = col
+                ajuste.setdefault("sentido", "asc" if re.search(r"\b(menos|menor)\s+$", t[:pos]) else "desc")
+                break
 
     top = TOP_RE.search(t)
     if top and not consulta_nueva:  # en una consulta nueva el top ya se aplicó al consultar
@@ -1410,16 +1470,46 @@ def _datos_conversar(context: dict, t: str) -> dict:
 
 # Palabras que afirman algo que solo vale si los datos lo traen ya calculado
 VIGILADAS_RE = re.compile(r"\b(promedio|mitad|mayoria|doble|triple|tercio|temporada)\b")
+# Cualquier letra fuera del alfabeto latino (chino, japonés, coreano, cirílico, árabe...)
+OTRO_ALFABETO_RE = re.compile(r"[Ѐ-ۿ฀-๿ᄀ-ᇿ　-鿿가-힯豈-﫿＀-￯]")
+UNO_SOLO_RE = re.compile(r"\b(?:un solo|una sola|un unico|una unica|solo un|solo una|unicamente un|unicamente una)\s+"
+                         r"(?P<u>bin|planilla|envase|dia|productor|variedad|especie|transportista|huerto|planta|lote)\b")
+
+
+def _cifra_de(datos: dict, unidad: str) -> float | None:
+    """La cifra de los datos para una unidad ("bin" → la de "Bins"); para "dia", 1 si el período es de un solo día."""
+    if unidad == "dia":
+        periodo = next((d["value"] for d in datos.get("details") or [] if norm(d.get("label", "")).startswith("periodo")), "")
+        fechas = re.findall(r"\d{2}-\d{2}-\d{4}", str(periodo))
+        return None if not fechas else (1 if len(set(fechas)) == 1 else 2)
+    for s in [*(datos.get("stats") or []), *(datos.get("details") or [])]:
+        if norm(s.get("label", "")).startswith(unidad) and _numeros(str(s.get("value", ""))):
+            return _numeros(str(s["value"]))[0][0]
+    return None
 
 
 def _afirma_de_mas(texto: str, datos: dict, t: str = "") -> bool:
     """True si la redacción usa una palabra vigilada ("promedio", "esta temporada"…) que no está ni
     en los datos ni en la pregunta. `cifras_ok` solo revisa números; esto cubre lo que afirma sin cifra."""
     # (la guía de redacción no cuenta como respaldo: nombra justo las palabras que no hay que usar)
+    # El modelo (qwen) a veces se pasa al chino a mitad de la respuesta; sus números calzan, así que
+    # las demás revisiones no lo atajan
+    if OTRO_ALFABETO_RE.search(texto):
+        return True
     respaldo = norm(_texto_de({k: v for k, v in datos.items() if k != "como_decirlo"})) + " " + t
     dicho = norm(texto)
     if any(m[1] not in respaldo for m in VIGILADAS_RE.finditer(dicho)):
         return True
+    # "en un solo bin" con 30 bins en los datos: lo que afirma sin cifra también debe calzar
+    for m in UNO_SOLO_RE.finditer(dicho):
+        cifra = _cifra_de(datos, m["u"])
+        if cifra is not None and cifra != 1:
+            return True
+    # "se recibió hoy" de un lote del 10-11: "hoy" y "ayer" solo si la pregunta lo dijo o los datos son de ese día
+    for palabra, dia in (("hoy", date.today()), ("ayer", date.today() - timedelta(days=1))):
+        if re.search(rf"\b{palabra}\b", dicho) and not re.search(rf"\b{palabra}\b", t) \
+                and dia.strftime("%d-%m-%Y") not in respaldo:
+            return True
     # Palabras de otro dominio: en packing no hay kilos "procesados" ni "recibidos"
     ajenas = _dom().textos.get("ajenas") if _dom() else None
     return bool(ajenas) and any(m[0] not in respaldo for m in re.finditer(ajenas, dicho))
@@ -1598,6 +1688,9 @@ def _totales(filters: dict, group: str | None, limit: int = 50) -> dict:
         fuera = _fuera_de_temporada(filters, group, limit)
         if fuera:
             return fuera
+        al_reves = _fecha_al_reves(filters, group, limit)
+        if al_reves:
+            return al_reves
         return _reply({
             "title": "Sin resultados",
             "lead": "No encontré recepciones con estos filtros.",
@@ -1647,24 +1740,60 @@ def _totales(filters: dict, group: str | None, limit: int = 50) -> dict:
     else:
         # El ranking completo va en la tabla; aquí solo se destaca quién lidera
         first = rows[0]
-        lead = (f"{n} {plural if n != 1 else singular} recibieron {fmt_int(s['kilos'])} kg. "
-                f"Lidera {first[0]} con {fmt_int(first[4])} kg ({_pct(first[5])}).")
+        if n == 1:
+            # "1 envase recibieron 6.562 kg. Lidera TOTE… (100,0%)" no se entendía: con una sola fila, se nombra
+            lead = (f"Todo corresponde a un solo {'tipo de envase' if group == 'Envase' else singular}, "
+                    f"{first[0]}: {fmt_int(s['kilos'])} kg.")
+        else:
+            lead = (f"{n} {plural} recibieron {fmt_int(s['kilos'])} kg. "
+                    f"Lidera {first[0]} con {fmt_int(first[4])} kg ({_pct(first[5])}).")
         points = []
         title = f"Kilos por {singular}"
 
     detalles = promedios[:2]
-    if group not in rf.TIME_GROUPS and n:
-        detalles.insert(0, {"label": f"Promedio por {singular}", "value": f"{fmt_int((s['kilos'] or 0) / n)} kg"})
+    # Con una sola fila el promedio es el total; y por envase es por TIPO de envase ("Promedio por envase:
+    # 6.562 kg" se leía como kilos por envase, que son 9,1)
+    if group not in rf.TIME_GROUPS and n > 1:
+        por = "tipo de envase" if group == "Envase" else singular
+        detalles.insert(0, {"label": f"Promedio por {por}", "value": f"{fmt_int((s['kilos'] or 0) / n)} kg"})
+    # Por envase, "Envases: 1" (tipos) se confundía con la cantidad de envases que ya está en las cifras
+    cuantos = "Tipos de envase" if group == "Envase" else plural.capitalize()
     out = _reply({
         "title": title,
         "lead": lead,
-        "stats": [*stats, {"label": plural.capitalize(), "value": fmt_int(n)}],
+        "stats": [*stats, {"label": cuantos, "value": fmt_int(n)}],
         "details": detalles,
         "points": points,
         "filters": _chips_periodo(chips, filters, periodo),
         "suggestions": _suggestions(group, filters),
     }, filters, table)
     out["_tabla_completa"] = _con_calculadas({**completa, "tiempo": group in rf.TIME_GROUPS})
+    return out
+
+
+def _fecha_al_reves(filters: dict, group: str | None, limit: int = 50) -> dict | None:
+    """Un día sin datos que sí los tiene con el día y el mes al revés: "11-10-26" leído de la fecha
+    2026-11-10 que muestra sistuniche (año-mes-día) es el 10 de noviembre, no el 11 de octubre. Se
+    responde con esa fecha y se avisa, para que el cambio quede a la vista."""
+    desde, hasta = filters.get("desde"), filters.get("hasta")
+    if not desde or desde != hasta:
+        return None
+    try:
+        dia = date.fromisoformat(desde)
+        otra = date(dia.year, dia.day, dia.month)
+    except ValueError:
+        return None  # día mayor que 12: no hay otra lectura
+    if otra == dia:
+        return None
+    nuevos = {**filters, "desde": otra.isoformat(), "hasta": otra.isoformat()}
+    if not rf.resumen(nuevos)["bins"]:
+        return None
+    out = _totales(nuevos, group, limit)
+    a = out.get("answer") or {}
+    a["points"] = [f"El {fmt_date(desde)} no hay recepciones con estos filtros; te muestro el {fmt_date(otra.isoformat())}, "
+                   "con el día y el mes al revés (sistuniche muestra las fechas como año-mes-día).",
+                   *(a.get("points") or [])]
+    out["text"] = _to_text(a)
     return out
 
 
@@ -1825,7 +1954,130 @@ SOLICITUD_RE = re.compile(
 SOLICITUD = ("Claro. Te abrí el formulario para que escribas tu feedback: queda registrado, lo revisa "
              "el equipo de Tuniche y la respuesta te llega aquí mismo, en «Feedback».")
 RESTRINGIDO_RE = re.compile(
-    r"\b(clientes?|recibidor(es)?|consignatari\w+|etiquetas?|naves?|notas? de venta|orden(es)? de embarque)\b")
+    r"\b(clientes?|recibidor(es)?|consignatari\w+|etiquetas?|naves?|notas? de venta|orden(es)? de embarque"
+    r"|embarc\w+|contenedor(es)?)\b")
+
+# ---------- lo que no está en los datos ----------
+
+# Frutas que alguien podría preguntar; las que no son especies del catálogo no se reciben en Tuniche
+FRUTAS = ("manzana", "pera", "kiwi", "uva", "arandano", "frambuesa", "frutilla", "mora", "palta", "naranja", "limon",
+          "mandarina", "platano", "mango", "granada", "caqui", "membrillo", "nuez", "almendra", "avellana", "castana",
+          "pomelo", "sandia", "melon", "pina", "higo", "oliva", "aceituna", "guinda", "cereza", "ciruela", "durazno",
+          "nectarin", "damasco", "pluot", "lucuma", "chirimoya", "maracuya", "tomate")
+# "esta mañana" o "en la mañana" es hoy temprano, no el día siguiente
+FUTURO_RE = re.compile(r"(?<!la )(?<!esta )(?<!una )(?<!por )\b(pasado manana|manana)\b"
+                       r"|\b(la )?(proxima|siguiente) semana\b|\bsemana que viene\b|\b(el )?(proximo|siguiente) mes\b"
+                       r"|\bmes que viene\b")
+TEMPORADA_ESCRITA_RE = re.compile(r"\b(20\d{2})\s*[-/]\s*(20\d{2}|\d{2})\b")
+# "productor juan pérez", "planta de rancagua": la palabra que dice qué es, y el nombre que le sigue
+NOMBRADO_RE = re.compile(r"\b(productor|planta|huerto|predio|fundo|transportista|variedad)\s+(?!es\b|s\b)(.+)")
+NO_ES_NOMBRE = {"en", "de", "del", "y", "o", "u", "por", "para", "esta", "este", "estos", "estas", "que", "con", "mas",
+                "menos", "hoy", "ayer", "anteayer", "desde", "hasta", "entre", "temporada", "semana", "mes", "dia", "dias",
+                "kilos", "kg", "bins", "planillas", "envases", "cuanto", "cuantos", "cuantas", "durante", "sin", "a", "al",
+                "se", "fue", "ha", "han", "tiene", "tienen", "trajo", "entrego", "entregaron", "recibio", "lidera",
+                "principal", "mayor", "menor", "numero", "cada", "todos", "todas", "total", "anterior", "pasada",
+                "actual", "mismo", "misma", "es", "son", "segun", "x", "solo", "sus", "mis", "tus", "su", "mi",
+                "primer", "primero", "primeros", "primeras", "ultimo", "ultimos", "ultima", "ultimas", "ordenado",
+                "ordenada", "ordena", "ordenala", "top", "como", "cual", "cuales", "quien", "quienes", "donde", "cuando",
+                "hay", "hubo", "va", "van", "lleva", "llevan", "recibido", "recibida", "entregado", "entregada",
+                "otro", "otra", "otros", "otras", "ese", "esa", "eso", "aqui", "tambien", "ademas", "ahora", "luego",
+                "antes", "despues", "general", "completo", "completa", "diario", "diaria", "semanal", "mensual",
+                "porcentaje", "promedio", "mejor", "peor", "grande", "nuevo", "nueva", "lider", "junto", "juntos",
+                "ambos", "ambas", "dos", "tres", "cinco", "diez", "y", "e", "no", "si", "pero", "cada", "uno", "una",
+                *MONTHS, *MESES_CORTOS}
+CUAL = {"productor": ("Productor", "el productor", "Los productores"), "planta": ("Facilitie", "la planta", "Las plantas"),
+        "huerto": ("NomPredio", "el huerto", "Los huertos"), "predio": ("NomPredio", "el predio", "Los huertos"),
+        "fundo": ("NomPredio", "el fundo", "Los huertos"),
+        "transportista": ("Transportista", "el transportista", "Los transportistas"),
+        "variedad": ("Variedad", "la variedad", "Las variedades")}
+
+
+# También son apellidos o lugares ("RODRIGO MORA", Granada): solo cuentan como fruta en plural
+FRUTAS_SOLO_PLURAL = {"mora", "granada", "oliva", "pera", "naranja", "limon", "melon", "mango"}
+# Cómo se escriben al mostrarlas (el texto de la pregunta viene sin tildes)
+PLURAL_FRUTA = {"arandano": "arándanos", "limon": "limones", "platano": "plátanos", "melon": "melones",
+                "sandia": "sandías", "pina": "piñas", "castana": "castañas", "lucuma": "lúcumas", "maracuya": "maracuyás",
+                "nuez": "nueces", "nectarin": "nectarines"}
+DICHO_FUTURO = {"manana": "mañana", "proxima": "próxima", "proximo": "próximo"}
+
+
+def _singular_fruta(palabra: str) -> str | None:
+    for forma in (palabra, palabra[:-1] if palabra.endswith("s") else "", palabra[:-2] if palabra.endswith("es") else "",
+                  palabra[:-3] + "z" if palabra.endswith("ces") else ""):  # nueces → nuez
+        if forma in FRUTAS and not (forma == palabra and forma in FRUTAS_SOLO_PLURAL):
+            return forma
+    return None
+
+
+def _lista_es(valores: list[str], maximo: int = 8) -> str:
+    v = [str(x) for x in valores]
+    if len(v) > maximo:
+        return ", ".join(v[:maximo]) + f" y {len(v) - maximo} más"
+    return ", ".join(v[:-1]) + (" y " if len(v) > 1 else "") + v[-1] if v else ""
+
+
+def _no_existe(t: str, cats: dict, data_max: date) -> dict | None:
+    """Si la pregunta nombra algo que no está en los datos, la respuesta que lo dice; si no, None."""
+    frases, sugerencias = [], []
+    especies = sorted(cats.get("Especie") or [])
+    propias = {_singular_fruta(norm(e)) or norm(e) for e in especies}
+    # Palabras que son parte de un nombre del catálogo ("RODRIGO MORA" es un transportista, no la fruta)
+    en_nombres = {w for col, vals in cats.items() if isinstance(vals, list) for v in vals
+                  for w in re.findall(r"[a-z0-9]+", norm(str(v)))}
+
+    ajenas = []
+    for palabra in re.findall(r"[a-z]+", t):
+        fruta = _singular_fruta(palabra)
+        if fruta and fruta not in propias and palabra not in en_nombres and fruta not in ajenas:
+            ajenas.append(fruta)
+    if ajenas:
+        plurales = [PLURAL_FRUTA.get(f) or f + ("es" if f.endswith(("n", "l")) else "s") for f in ajenas]
+        frases.append(f"En Tuniche no recibimos {_lista_es(plurales)}. "
+                      f"Las especies que recibimos son {_lista_es([e.lower() for e in especies])}.")
+        sugerencias += [{"label": f"Kilos de {e.lower()}", "question": f"kilos de {e.lower()}"} for e in especies[:3]]
+
+    # (solo si pregunta por datos: "¿qué clima hará mañana?" es otro tema y lo contesta el modelo como tal)
+    m = FUTURO_RE.search(t)
+    if m and (ajenas or CONSULTA_RE.search(t) or find_entities(t, cats)):
+        dicho = " ".join(DICHO_FUTURO.get(w, w) for w in m[0].split())
+        frases.append(f"{'Tampoco hay' if frases else 'No hay'} recepciones de {dicho}: los datos llegan hasta el "
+                      f"{fmt_date(data_max.isoformat())}.")
+        sugerencias.append({"label": "Lo de hoy", "question": "kilos de hoy"})
+
+    temporadas = [str(x) for x in cats.get("NombreTemporada") or []]
+    for a, b in TEMPORADA_ESCRITA_RE.findall(t):
+        escrita = f"{a}-{b if len(b) == 4 else a[:2] + b}"
+        if temporadas and escrita not in temporadas:
+            frases.append(f"No tenemos datos de la temporada {escrita}: hay de {_lista_es(sorted(temporadas))}.")
+            sugerencias += [{"label": f"Temporada {x}", "question": f"kilos de la temporada {x}"} for x in sorted(temporadas)]
+            break
+
+    for m in NOMBRADO_RE.finditer(t):
+        col, el, los = CUAL[m[1]]
+        resto = m[2].split()
+        while resto and resto[0] in ("de", "del"):
+            resto.pop(0)
+        nombre = []
+        for w in resto:
+            if w in NO_ES_NOMBRE and w not in ("la", "el", "los", "las"):
+                break
+            nombre.append(w)
+        nombre = " ".join(nombre)
+        sin_articulos = [w for w in nombre.split() if w not in ("la", "el", "los", "las")]
+        # Sin nombre ("kilos por planta"), un número (planilla, lote) o algo que el catálogo sí reconoce
+        if not sin_articulos or any(w.isdigit() for w in sin_articulos) or _singular_fruta(sin_articulos[0]) \
+                or find_entities(nombre, cats) or find_entities(" ".join(resto), cats) or detect_group(nombre, {}) \
+                or parse_dates(nombre, data_max):
+            continue
+        valores = sorted(str(v) for v in cats.get(col) or [])
+        frases.append(f"No encontré {el} «{' '.join(sin_articulos)}» en los datos. "
+                      f"{los} con recepción son {_lista_es(valores)}.")
+        sugerencias.append({"label": f"Kilos por {m[1]}", "question": f"kilos por {m[1]}"})
+        break
+
+    if not frases:
+        return None
+    return {"title": "No hay datos de eso", "lead": " ".join(frases), "suggestions": sugerencias[:4]}
 RESTRINGIDO = ("Esa información no se entrega por este chat: no muestro clientes, etiquetas, naves, notas de venta ni "
                "órdenes de embarque. Sí puedo darte kilos, cajas, calibres, categorías, existencia y envases de tu fruta.")
 
@@ -2446,9 +2698,60 @@ def _mencionado(value, t: str) -> bool:
 
 
 SEPARADOR_RE = re.compile(r"\s*,\s*|\s+(?:y|e|o|u|ni)\s+")
+# (solo cuenta si lo que sigue es un nombre del catálogo: "quita los envases" sigue siendo un ajuste de columnas)
 EXCLUIR_RE = re.compile(r"\b(menos|excepto|salvo|sin contar|sin considerar|sin incluir|excluyendo|excluye|excluir"
-                        r"|que no sean?|aparte de|quitando|descontando|sin)\b")
+                        r"|que no sean?|aparte de|quitando|descontando|elimina\w*|saca\w*|quita|deja fuera a?|fuera"
+                        r"|sin)\b")
 UN_VALOR = ("NombreTemporada",)   # campos donde no tiene sentido nombrar varios
+# Pide la lista de algo: "cuáles son los productores", "qué especies reciben", "lista de plantas", "a qué
+# productores tengo acceso"
+LISTA_RE = re.compile(r"\b(cuales son|cuales|que|lista(do)?( de)?|dime|nombra\w*|muestrame|ver|conocer)\s+(los |las |sus )?"
+                      r"(productores|plantas|centrales|packings|especies|variedades|huertos|predios|transportistas|lotes)\b"
+                      r"|\b(tengo|tenemos|tiene) acceso\b|\bpuedo ver\b")
+# El chat no limita los datos por usuario: quien entra ve toda la vista (ver main.py, auth)
+ACCESO_RE = re.compile(r"\b(tengo|tenemos|tiene) acceso\b|\bpuedo (ver|consultar)\b|\bmis (productores|datos|plantas)\b")
+ACCESO_NOTA = ("El chat no limita los datos por usuario: todos los que ingresan ven la misma información, "
+               "que es la de todo el grupo.")
+AMBOS_RE = re.compile(r"\b(ambos|ambas|los dos|las dos|juntos|juntas|sumados|sumadas|en conjunto)\b")
+COLUMNA_DE_CAMPO = {campo: col for col, campo in CAMPO_DE_COLUMNA.items()}
+
+
+def _ambos(t: str, context: dict, own: dict) -> dict | None:
+    """"¿y de ambos?" tras dos preguntas que solo difieren en un campo: ese campo con los dos valores.
+    Devuelve {"filtros": {...}, "grupo": clave de desglose o None}, o None si no aplica."""
+    if not AMBOS_RE.search(t):
+        return None
+    turnos = [x for x in (context.get("_turnos") or []) if isinstance(x, dict) and isinstance(x.get("filtros"), dict)]
+    if len(turnos) < 2:
+        return None
+    a, b = turnos[-2]["filtros"], turnos[-1]["filtros"]
+    distintos = [k for k in set(a) | set(b) if a.get(k) != b.get(k)]
+    if not distintos:
+        return None
+    if set(distintos) <= {"desde", "hasta"}:
+        # Dos períodos ("noviembre" y "diciembre"): de la primera fecha a la última
+        desdes = [x for x in (a.get("desde"), b.get("desde")) if x]
+        hastas = [x for x in (a.get("hasta"), b.get("hasta")) if x]
+        if len(desdes) == 2 and len(hastas) == 2:
+            # Desglose por mes si son dos meses distintos: el total de ambos y cada mes en la tabla
+            meses = {x[:7] for x in desdes + hastas}
+            return {"filtros": {"desde": min(desdes), "hasta": max(hastas)}, "grupo": "Mes" if len(meses) > 1 else None}
+        return None
+    if len(distintos) != 1:
+        return None  # cambió más de una cosa: no está claro qué juntar
+    col = COLUMNA_DE_CAMPO.get(distintos[0])
+    va, vb = a.get(distintos[0]), b.get(distintos[0])
+    if not col or not va or not vb or (own.get(col) and own[col] not in (va, vb)):
+        return None  # uno de los dos no tenía ese filtro, o la pregunta nombra otra cosa
+    valores = [v for x in (va, vb) for v in (x if isinstance(x, list) else [x])]
+    grupos = _dom().grupos if _dom() else rf.GROUP_COLUMNS
+    grupo = next((k for k, (expr, _) in grupos.items() if expr == col), None)
+    return {"filtros": {col: list(dict.fromkeys(valores))}, "grupo": grupo}
+
+
+# Seguimiento que solo agrega un filtro ("¿y en tuniche?", "solo de puquillay", "ahora las ciruelas")
+SIGUE_FILTRO_RE = re.compile(r"(y|e|ahora|solo|pero|y solo|y ahora)\b.*")
+PIDE_TOTAL_RE = re.compile(r"\b(total\w*|cuant\w*|resumen|suma\w*|en general|sin desglose)\b")
 
 
 def _varios_y_excluidos(f: dict, t: str, cats: dict) -> None:
@@ -2582,6 +2885,20 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
         intent = "ranking" if group else "resumen"
     if escrito_grupo in GRUPOS_ESPECIALES and intent in ("resumen", "ranking", "conversar", "panorama", "aclarar", "otro"):
         intent, group = "ranking", escrito_grupo
+    # "¿cuáles son las plantas?", "¿a qué productores tengo acceso?": piden la lista, que es el desglose
+    # (el modelo lo tomaba como un total, o como una pregunta sobre el chat y mostraba la ayuda)
+    if escrito_grupo and not group and intent in ("resumen", "ayuda", "otro", "aclarar") and LISTA_RE.search(t):
+        intent, group = "ranking", escrito_grupo
+    # "kilos por variedad de cerezas" → "¿y en tuniche?": la pregunta solo cambia un filtro, el desglose
+    # sigue (el modelo a veces lo suelta y respondía el total sin tabla). No si pide un total.
+    previa = (context.get("_tabla") or {}).get("columns") or []
+    if (intent == "resumen" and not group and not escrito_grupo and not reset and own and previa
+            and not context.get("_compare") and SIGUE_FILTRO_RE.fullmatch(t.strip(" ?¿!."))
+            and len(t.split()) <= 6 and not PIDE_TOTAL_RE.search(t)):
+        grupos = _dom().grupos if _dom() else rf.GROUP_COLUMNS
+        anterior = next((k for k, (_, titulo) in grupos.items() if titulo == previa[0]), None)
+        if anterior:
+            intent, group = "ranking", anterior
     # Varios valores de un campo ("cerezas y ciruelas") y exclusiones ("todo menos cerezas") se leen
     # del texto: el modelo anota uno solo
     if intent != "comparar" and not COMPARE_RE.search(t):
@@ -2592,6 +2909,18 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
             own.pop(col)
             if nombrados and not own.get("!" + col):
                 own[col] = nombrados[0] if len(nombrados) == 1 else nombrados
+    # "lote P00039" → "¿y el P00043?" → "¿y de ambos?": junta los valores que cambiaron entre las dos preguntas
+    # anteriores. Los filtros del chat guardan uno solo por campo, así que sin esto quedaba solo el último.
+    # (el modelo a veces lo toma como comparación; solo lo es si el usuario dice "compara", "versus"...)
+    juntos = _ambos(t, context, own) if not COMPARE_RE.search(t) else None
+    if juntos:
+        own.update(juntos["filtros"])
+        reset = False
+        if intent == "comparar":
+            intent = "resumen"
+        if juntos.get("grupo") and not group:
+            # El total de los dos arriba y cada uno en la tabla: sirve tanto si quería sumarlos como verlos
+            intent, group = "ranking", juntos["grupo"]
     # "productores con más de 50 toneladas" es un desglose con condición, aunque el modelo lo lea como total
     if intent == "resumen" and not group and UMBRAL_RE.search(t) and detect_group(t, {}):
         intent, group = "ranking", detect_group(t, {})
@@ -2639,6 +2968,16 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
             own.pop("desde", None)
             own.pop("hasta", None)
             own.update({k: v for k, v in zip(("desde", "hasta"), dates) if v})
+    #    o nombró un mes sin año ("en noviembre") y el modelo lo puso en otro año que el de la tabla de meses
+    #    (con contexto 8192 a veces elige el noviembre anterior aunque la tabla diga el último)
+    elif own.get("desde") and MES_RE.search(t) and not re.search(r"\b(19|20)\d{2}\b|\d{1,2}\s*[/-]\s*\d", t):
+        dates = parse_dates(t, data_max)
+        if dates and dates[0] and own["desde"][5:7] == dates[0][5:7] and own["desde"][:4] != dates[0][:4]:
+            log.info("Año del mes corregido: %s → %s", own["desde"], dates[0])
+            ia.anotar("fechas_corregidas", {"modelo": own["desde"], "reglas": dates[0]})
+            own["desde"] = dates[0]
+            if dates[1] and own.get("hasta", "")[5:7] == dates[1][5:7]:
+                own["hasta"] = dates[1]
     # Volver a una consulta anterior es siempre una pregunta nueva: no arrastra los filtros de la última
     if VOLVER_A_RE.search(t):
         reset = True

@@ -136,7 +136,7 @@ check("no excluye: sin los envases", filtros_de("sin los envases"), {})
 
 r = conversar("kilos de cerezas y ciruelas")
 check("varios: consulta", evaluar.llamadas, [("resumen", {"Especie": ["CEREZAS", "CIRUELAS"], "NombreTemporada": "2026-2027"})])
-check("varios: etiqueta", r["answer"]["filters"], ["Especie: CEREZAS o CIRUELAS", "Temporada actual: 2026-2027"])
+check("varios: etiqueta", r["answer"]["filters"], ["Especie: CEREZAS y CIRUELAS", "Temporada actual: 2026-2027"])
 r = conversar("kilos por especie excepto cerezas")
 check("excluir: etiqueta", r["answer"]["filters"], ["Especie: todo menos CEREZAS", "Temporada actual: 2026-2027"])
 check("excluir: menos no ordena al revés", r["table"]["rows"][0][0], evaluar.tabla_falsa("Especie")["rows"][0][0])

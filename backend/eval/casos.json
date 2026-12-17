@@ -556,7 +556,8 @@
   "espera": {
    "motor": "ia",
    "resumen": {
-    "Semana": 46
+    "Semana": 46,
+    "NombreTemporada": "2026-2027"
    }
   }
  },
