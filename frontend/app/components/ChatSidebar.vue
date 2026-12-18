@@ -120,9 +120,12 @@ function goHome() {
 
     <nav v-if="open" class="list">
       <p class="section">Historial</p>
+      <!-- Los chats nuevos entran desde la izquierda, los borrados se cierran y el resto se reacomoda -->
+      <TransitionGroup name="hist">
       <div
-        v-for="chat in chats.filter(c => c.messages.length)"
+        v-for="(chat, i) in chats.filter(c => c.messages.length)"
         :key="chat.id"
+        :style="{ '--i': i }"
         class="item"
         :class="{ active: chat.id === activeId }"
         role="button"
@@ -159,6 +162,7 @@ function goHome() {
           </svg>
         </button>
       </div>
+      </TransitionGroup>
     </nav>
 
     <div class="bottom">
@@ -456,6 +460,7 @@ function goHome() {
 }
 
 .list {
+  position: relative;
   flex: 1;
   overflow-y: auto;
   padding: 0 10px 16px;
@@ -481,6 +486,59 @@ function goHome() {
 
 .item:hover {
   background: var(--hover-soft);
+}
+
+.item {
+  position: relative;
+  transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease);
+}
+
+/* Marca del chat abierto: una barrita verde que crece a la izquierda */
+.item::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: 50%;
+  width: 3px;
+  height: 18px;
+  margin-top: -9px;
+  border-radius: 3px;
+  background: var(--tuniche-verde, #46a94c);
+  transform: scaleY(0);
+  transition: transform 0.3s var(--ease-pop);
+}
+
+.item.active::before {
+  transform: scaleY(1);
+}
+
+/* Al abrir el menú, el historial entra en cascada */
+.list .item {
+  animation: mv-deslizar 0.4s var(--ease) both;
+  animation-delay: calc(min(var(--i, 0), 12) * 30ms);
+}
+
+.hist-move,
+.hist-enter-active,
+.hist-leave-active {
+  transition: transform 0.35s var(--ease), opacity 0.35s var(--ease);
+}
+
+.hist-enter-from {
+  opacity: 0;
+  transform: translateX(-12px);
+}
+
+.hist-leave-to {
+  opacity: 0;
+  transform: translateX(-24px);
+}
+
+/* El que se va deja de ocupar lugar para que los de abajo suban */
+.hist-leave-active {
+  position: absolute;
+  left: 10px;
+  right: 10px;
 }
 
 .item.active {

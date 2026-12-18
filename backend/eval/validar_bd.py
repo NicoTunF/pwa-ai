@@ -127,6 +127,9 @@ class Validador:
     def ranking(self, caso, r, where):
         # Con condición ("más de 700 toneladas") las cifras de arriba son las de las filas que cumplen: basta la tabla
         malos, esperado = ([], {}) if caso.get("having") else self.resumen(caso, r, where)
+        # Sin datos en la base (p. ej. "de hoy" temprano en la mañana): "Sin resultados" es lo correcto
+        if not malos and esperado.get("bins") == 0:
+            return malos, esperado
         t = r.get("table") or {}
         cols, filas = t.get("columns") or [], t.get("rows") or []
         orden = caso.get("orden_por", "kilos")
@@ -246,6 +249,44 @@ class Validador:
             return [f"no respondió sobre {caso['dominio']}: {a.get('title')} | {(a.get('lead') or '')[:80]}"], {}
         return [], {}
 
+    def dato(self, caso, r, where):
+        """Un dato puntual ("la guía SII del lote 3947"): la respuesta trae ese valor y no cifras de más."""
+        a = r.get("answer") or {}
+        expr = "LEFT(FechaRecepcion, 10)" if caso["columna"] == "FechaRecepcion" else caso["columna"]
+        valores = [str(v[0]) for v in self.sql(f"SELECT DISTINCT {expr} FROM {V} WHERE {where}")]
+        if caso["columna"] == "FechaRecepcion":
+            valores = [f"{v[8:10]}-{v[5:7]}-{v[:4]}" for v in valores]
+        texto = " ".join([a.get("lead") or "", *(a.get("points") or [])]) + " " + (r.get("text") or "")
+        malos = [f"falta el valor {v}" for v in valores if v not in texto]
+        if caso.get("solo_dato", True):
+            malos += self._sin_cifras(r)
+        return malos, {"valores": valores}
+
+    def medida(self, caso, r, where):
+        """Kilos por envase/bin/planilla: la respuesta trae ese número (1 decimal) y no el cuadro completo."""
+        t = self.totales(where)
+        divisor = {"envase": t["envases"], "bin": t["bins"], "planilla": t["planillas"]}[caso["unidad"]]
+        valor = str(round(t["kilos"] / divisor, 1)).replace(".", ",") if divisor else None
+        lead = (r.get("answer") or {}).get("lead") or ""
+        malos = [] if valor and f"{valor} kg por {caso['unidad']}" in lead else [f"esperaba {valor} kg por {caso['unidad']}: «{lead[:90]}»"]
+        return malos + self._sin_cifras(r), {"valor": valor}
+
+    def anidado(self, caso, r, where):
+        """"Los N <interno> de cada <externo>": por cada grupo, los N primeros y sus kilos, como en el SQL."""
+        t = r.get("table") or {}
+        filas = t.get("rows") or []
+        ext, inn, n = caso["externo"], caso["interno"], caso["top"]
+        sql = self.sql(f"""SELECT o, i, k FROM (SELECT {ext} o, {inn} i, SUM(KilosBin) k,
+                           ROW_NUMBER() OVER (PARTITION BY {ext} ORDER BY SUM(KilosBin) DESC) nn
+                           FROM {V} WHERE {where} GROUP BY {ext}, {inn}) x WHERE nn <= {int(n)}""")
+        esperado = {(str(o), str(i)): round(k or 0) for o, i, k in sql}
+        app = {(str(f[0]), str(f[1])): round(f[5] or 0) for f in filas}
+        malos = []
+        if set(app) != set(esperado):
+            malos.append(f"filas distintas: app {len(app)} vs SQL {len(esperado)}")
+        malos += [f"{k}: app {app[k]:,} vs SQL {esperado[k]:,}" for k in app if k in esperado and abs(app[k] - esperado[k]) > 1][:5]
+        return malos, {"filas": len(esperado)}
+
     def libre(self, caso, r, where):
         """Conversación sin una cifra única que comparar: se revisa a mano. Solo falla si no respondió."""
         return ([] if (r.get("answer") or {}).get("title") or r.get("text") else ["respuesta vacía"]), {}
@@ -266,6 +307,11 @@ class Validador:
         # Las cifras se toman justo después de responder: la base de TESTING recibe datos en vivo
         malos, esperado = getattr(self, caso["tipo"])(caso, r, where)
         malos += [f"la IA falló y respondieron las reglas: {f}" for f in fallos_ia]
+        # Si se pidió un gráfico: el tipo que la app debe dibujar (o que avise que no hay qué graficar)
+        if "grafico" in caso:
+            tipo = ((r.get("table") or {}).get("chart") or {}).get("tipo")
+            if tipo != caso["grafico"]:
+                malos.append(f"gráfico: app {tipo} (esperaba {caso['grafico']})")
         a = r.get("answer") or {}
         # La regla del charter: el detector de preguntas maliciosas (se aplica antes de consultar, en main.py)
         if "maliciosa" in caso and bool(admin.maliciosa(caso["turnos"][-1])) != caso["maliciosa"]:

@@ -15,15 +15,16 @@ const emit = defineEmits<{
 <template>
   <div class="stats" :class="'n' + cifras.length">
     <button
-      v-for="c in cifras"
+      v-for="(c, i) in cifras"
       :key="c.label"
+      :style="{ '--i': i }"
       type="button"
       class="stat"
       :disabled="disabled"
       :title="c.question"
       @click="emit('ask', c.question)"
     >
-      <strong>{{ c.value }}</strong>
+      <strong><CifraAnimada :valor="c.value" /></strong>
       <span>{{ c.label }}</span>
     </button>
   </div>
@@ -59,12 +60,20 @@ const emit = defineEmits<{
   color: var(--text);
   font: inherit;
   cursor: pointer;
-  transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
+  transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
 }
 
 .stat:hover:not(:disabled) {
   background: var(--hover);
   border-color: var(--border-strong);
+  transform: translateY(-2px);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 14%);
+}
+
+/* Las cifras de la portada entran una tras otra */
+.stat {
+  animation: mv-subir var(--dur-2) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 70ms + 150ms);
 }
 
 .stat:active:not(:disabled) {
@@ -88,7 +97,7 @@ const emit = defineEmits<{
   white-space: nowrap;
 }
 
-.stat span {
+.stat > span {
   max-width: 100%;
   font-size: 12px;
   color: var(--text-3);

@@ -323,12 +323,29 @@ input[aria-invalid="true"] {
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity var(--dur-1) var(--ease), transform var(--dur-1) var(--ease);
+  transition: opacity var(--dur-1) var(--ease), transform var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease);
+}
+
+.submit:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgb(0 0 0 / 18%);
 }
 
 .submit:active:not(:disabled) {
   transform: scale(0.98);
+  box-shadow: none;
 }
+
+/* Las partes de la tarjeta entran una tras otra: logo, título, campos, botón */
+.card > * {
+  animation: mv-subir var(--dur-2) var(--ease) both;
+}
+
+.card > :nth-child(2) { animation-delay: 80ms; }
+.card > :nth-child(3) { animation-delay: 140ms; }
+.card > :nth-child(4) { animation-delay: 200ms; }
+.card > :nth-child(5) { animation-delay: 260ms; }
+.card > :nth-child(n + 6) { animation-delay: 320ms; }
 
 .submit:disabled {
   opacity: 0.45;

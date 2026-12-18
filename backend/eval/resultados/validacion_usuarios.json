@@ -1,5 +1,5 @@
 {
- "fecha": "2026-12-17",
+ "fecha": "2026-12-18",
  "temporadas": {
   "actual": "2026-2027",
   "pasada": "2025-2026"
@@ -14,7 +14,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 11.1,
+   "segundos": 9.8,
    "app": {
     "titulo": "Panorama de la recepción",
     "filtros": [
@@ -23,15 +23,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "4.246.797 kg"
+      "value": "4.308.131 kg"
      },
      {
       "label": "Bins",
-      "value": "19.910"
+      "value": "20.054"
      },
      {
       "label": "Planillas",
-      "value": "790"
+      "value": "795"
      },
      {
       "label": "Días con recepción",
@@ -52,24 +52,24 @@
       503,
       12556,
       331077,
-      2674441.4000000004,
-      63.0
-     ],
-     [
-      "NECTARINES",
-      112,
-      2806,
-      67344,
-      634634,
-      14.9
+      2674441.4,
+      62.1
      ],
      [
       "CIRUELAS",
-      109,
-      3120,
-      79665,
-      628252,
-      14.8
+      111,
+      3174,
+      80961,
+      669587.8,
+      15.5
+     ],
+     [
+      "NECTARINES",
+      115,
+      2896,
+      69504,
+      654632,
+      15.2
      ],
      [
       "DURAZNOS",
@@ -77,7 +77,7 @@
       1218,
       29232,
       260045,
-      6.1
+      6.0
      ],
      [
       "DAMASCOS",
@@ -85,17 +85,17 @@
       210,
       10188,
       49425,
-      1.2
+      1.1
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027'",
     "esperado": {
-     "kilos": 4246797,
-     "bins": 19910,
-     "planillas": 790,
-     "envases": 517506
+     "kilos": 4308131,
+     "bins": 20054,
+     "planillas": 795,
+     "envases": 520962
     }
    },
    "planes": [
@@ -122,7 +122,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 14.2,
+   "segundos": 11.3,
    "app": {
     "titulo": "Panorama de la recepción",
     "filtros": [
@@ -131,15 +131,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "4.246.797 kg"
+      "value": "4.308.131 kg"
      },
      {
       "label": "Bins",
-      "value": "19.910"
+      "value": "20.054"
      },
      {
       "label": "Planillas",
-      "value": "790"
+      "value": "795"
      },
      {
       "label": "Días con recepción",
@@ -161,23 +161,23 @@
       12556,
       331077,
       2674441.3999999994,
-      63.0
-     ],
-     [
-      "NECTARINES",
-      112,
-      2806,
-      67344,
-      634634,
-      14.9
+      62.1
      ],
      [
       "CIRUELAS",
-      109,
-      3120,
-      79665,
-      628252,
-      14.8
+      111,
+      3174,
+      80961,
+      669587.8,
+      15.5
+     ],
+     [
+      "NECTARINES",
+      115,
+      2896,
+      69504,
+      654632,
+      15.2
      ],
      [
       "DURAZNOS",
@@ -185,7 +185,7 @@
       1218,
       29232,
       260045,
-      6.1
+      6.0
      ],
      [
       "DAMASCOS",
@@ -193,17 +193,17 @@
       210,
       10188,
       49425,
-      1.2
+      1.1
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027'",
     "esperado": {
-     "kilos": 4246797,
-     "bins": 19910,
-     "planillas": 790,
-     "envases": 517506
+     "kilos": 4308131,
+     "bins": 20054,
+     "planillas": 795,
+     "envases": 520962
     }
    },
    "planes": [
@@ -230,7 +230,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 19.7,
+   "segundos": 8.6,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -239,19 +239,19 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "4.246.797 kg"
+      "value": "4.308.131 kg"
      },
      {
       "label": "Bins",
-      "value": "19.910"
+      "value": "20.054"
      },
      {
       "label": "Planillas",
-      "value": "790"
+      "value": "795"
      },
      {
       "label": "Envases",
-      "value": "517.506"
+      "value": "520.962"
      }
     ],
     "columnas": null,
@@ -260,10 +260,10 @@
    "sql": {
     "where": "NombreTemporada = '2026-2027'",
     "esperado": {
-     "kilos": 4246797,
-     "bins": 19910,
-     "planillas": 790,
-     "envases": 517506
+     "kilos": 4308131,
+     "bins": 20054,
+     "planillas": 795,
+     "envases": 520962
     }
    },
    "planes": [
@@ -290,19 +290,17 @@
     "compara esta semana con la semana pasada"
    ],
    "tipo": "comparar",
-   "estado": "mal",
-   "problemas": [
-    "kilos app 14-12-2026 al 17-12-2026=603,252 07-12-2026 al 13-12-2026=519,088 vs SQL A=606,165 B=519,088"
-   ],
+   "estado": "ok",
+   "problemas": [],
    "avisos": [],
-   "segundos": 35.1,
+   "segundos": 19.0,
    "app": {
-    "titulo": "14-12-2026 al 17-12-2026 vs 07-12-2026 al 13-12-2026",
+    "titulo": "14-12-2026 al 18-12-2026 vs 07-12-2026 al 13-12-2026",
     "filtros": null,
     "stats": [
      {
-      "label": "14-12-2026 al 17-12-2026",
-      "value": "603.252 kg"
+      "label": "14-12-2026 al 18-12-2026",
+      "value": "664.586 kg"
      },
      {
       "label": "07-12-2026 al 13-12-2026",
@@ -310,12 +308,12 @@
      },
      {
       "label": "Diferencia",
-      "value": "+84.164 kg (+16,2%)"
+      "value": "+145.497 kg (+28,0%)"
      }
     ],
     "columnas": [
      "Métrica",
-     "14-12-2026 al 17-12-2026",
+     "14-12-2026 al 18-12-2026",
      "07-12-2026 al 13-12-2026",
      "Diferencia",
      "Var. %"
@@ -323,38 +321,38 @@
     "filas": [
      [
       "Kilos",
-      603252,
+      664585.8,
       519088.4,
-      84163.59999999998,
-      16.2
+      145497.40000000002,
+      28.0
      ],
      [
       "Bins",
-      2874,
+      3018,
       2458,
-      416,
-      16.9
+      560,
+      22.8
      ],
      [
       "Planillas",
+      102,
       97,
-      97,
-      0,
-      0.0
+      5,
+      5.2
      ],
      [
       "Envases",
-      68976,
+      72432,
       62325,
-      6651,
-      10.7
+      10107,
+      16.2
      ],
      [
       "Kg por bin",
-      210,
+      220,
       211,
-      -1,
-      -0.5
+      9,
+      4.3
      ]
     ]
    },
@@ -362,10 +360,10 @@
     "where": "1=1",
     "esperado": {
      "a": {
-      "kilos": 606165,
-      "bins": 2874,
-      "planillas": 97,
-      "envases": 68976
+      "kilos": 664586,
+      "bins": 3018,
+      "planillas": 102,
+      "envases": 72432
      },
      "b": {
       "kilos": 519088,
@@ -387,7 +385,7 @@
       "usa_filtros_anteriores": false,
       "comparar_a": {
        "desde": "2026-12-14",
-       "hasta": "2026-12-17",
+       "hasta": "2026-12-18",
        "facility": "",
        "grupo_productor": "",
        "productor": "",
@@ -421,7 +419,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 17.0,
+   "segundos": 8.3,
    "app": {
     "titulo": "Kilos por productor",
     "filtros": [
@@ -430,15 +428,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "4.249.710 kg"
+      "value": "4.308.131 kg"
      },
      {
       "label": "Bins",
-      "value": "19.910"
+      "value": "20.054"
      },
      {
       "label": "Planillas",
-      "value": "790"
+      "value": "795"
      },
      {
       "label": "Productores",
@@ -456,10 +454,10 @@
     "filas": [
      [
       "AGRICOLA PERSICA SPA",
-      234,
-      6145,
-      162561,
-      1251979.8,
+      236,
+      6199,
+      163857,
+      1273003.6000000003,
       29.5
      ],
      [
@@ -468,7 +466,7 @@
       3812,
       102807,
       853788.5599999999,
-      20.1
+      19.8
      ],
      [
       "SOCIEDAD AGRICOLA LIBERTAD SPA",
@@ -476,38 +474,38 @@
       3564,
       91905,
       813861.64,
-      19.2
+      18.9
+     ],
+     [
+      "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+      124,
+      3321,
+      79704,
+      684019.6000000001,
+      15.9
      ],
      [
       "AGRICOLA TUNITEC LIMITADA",
       112,
       3158,
       82689,
-      666058.7999999999,
-      15.7
-     ],
-     [
-      "SOCIEDAD AGRICOLA SANTA ROSA SPA",
-      121,
-      3231,
-      77544,
-      664021.6000000001,
-      15.6
+      683457.7999999999,
+      15.9
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027'",
     "esperado": {
-     "kilos": 4249710,
-     "bins": 19910,
-     "planillas": 790,
-     "envases": 517506,
+     "kilos": 4308131,
+     "bins": 20054,
+     "planillas": 795,
+     "envases": 520962,
      "grupos": 5,
      "primeros": [
       [
        "AGRICOLA PERSICA SPA",
-       1251980
+       1273004
       ]
      ]
     }
@@ -537,41 +535,24 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.2,
+   "segundos": 3.2,
    "app": {
-    "titulo": "Resumen de recepción",
+    "titulo": "Sin resultados",
     "filtros": [
-     "17-12-2026",
+     "18-12-2026",
      "Planta: CENTRAL FRUTICOLA PUQUILLAY"
     ],
-    "stats": [
-     {
-      "label": "Kilos",
-      "value": "101.188 kg"
-     },
-     {
-      "label": "Bins",
-      "value": "607"
-     },
-     {
-      "label": "Planillas",
-      "value": "18"
-     },
-     {
-      "label": "Envases",
-      "value": "14.568"
-     }
-    ],
+    "stats": null,
     "columnas": null,
     "filas": []
    },
    "sql": {
-    "where": "LEFT(FechaRecepcion, 10) = '2026-12-17' AND Facilitie = 'CENTRAL FRUTICOLA PUQUILLAY'",
+    "where": "LEFT(FechaRecepcion, 10) = '2026-12-18' AND Facilitie = 'CENTRAL FRUTICOLA PUQUILLAY'",
     "esperado": {
-     "kilos": 101188,
-     "bins": 607,
-     "planillas": 18,
-     "envases": 14568
+     "kilos": 0,
+     "bins": 0,
+     "planillas": 0,
+     "envases": 0
     }
    },
    "planes": [
@@ -581,8 +562,8 @@
      "plan": {
       "intencion": "resumen",
       "agrupar_por": "ninguno",
-      "desde": "2026-12-17",
-      "hasta": "2026-12-17",
+      "desde": "2026-12-18",
+      "hasta": "2026-12-18",
       "usa_filtros_anteriores": false,
       "facility": "CENTRAL FRUTICOLA PUQUILLAY"
      },
@@ -599,41 +580,41 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.5,
+   "segundos": 6.6,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
-     "16-12-2026",
+     "17-12-2026",
      "Planta: CENTRAL FRUTICOLA TUNICHE"
     ],
     "stats": [
      {
       "label": "Kilos",
-      "value": "107.377 kg"
+      "value": "69.071 kg"
      },
      {
       "label": "Bins",
-      "value": "476"
+      "value": "299"
      },
      {
       "label": "Planillas",
-      "value": "18"
+      "value": "9"
      },
      {
       "label": "Envases",
-      "value": "11.424"
+      "value": "7.176"
      }
     ],
     "columnas": null,
     "filas": []
    },
    "sql": {
-    "where": "LEFT(FechaRecepcion, 10) = '2026-12-16' AND Facilitie = 'CENTRAL FRUTICOLA TUNICHE'",
+    "where": "LEFT(FechaRecepcion, 10) = '2026-12-17' AND Facilitie = 'CENTRAL FRUTICOLA TUNICHE'",
     "esperado": {
-     "kilos": 107377,
-     "bins": 476,
-     "planillas": 18,
-     "envases": 11424
+     "kilos": 69071,
+     "bins": 299,
+     "planillas": 9,
+     "envases": 7176
     }
    },
    "planes": [
@@ -643,8 +624,8 @@
      "plan": {
       "intencion": "resumen",
       "agrupar_por": "ninguno",
-      "desde": "2026-12-16",
-      "hasta": "2026-12-16",
+      "desde": "",
+      "hasta": "2026-12-17",
       "usa_filtros_anteriores": false,
       "facility": "CENTRAL FRUTICOLA TUNICHE"
      },
@@ -661,75 +642,23 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.0,
+   "segundos": 2.7,
    "app": {
-    "titulo": "Kilos por planta",
+    "titulo": "Sin resultados",
     "filtros": [
-     "17-12-2026"
+     "18-12-2026"
     ],
-    "stats": [
-     {
-      "label": "Kilos",
-      "value": "150.261 kg"
-     },
-     {
-      "label": "Bins",
-      "value": "816"
-     },
-     {
-      "label": "Planillas",
-      "value": "24"
-     },
-     {
-      "label": "Plantas",
-      "value": "2"
-     }
-    ],
-    "columnas": [
-     "Planta",
-     "Planillas",
-     "Bins",
-     "Envases",
-     "Kilos",
-     "% Kilos"
-    ],
-    "filas": [
-     [
-      "CENTRAL FRUTICOLA PUQUILLAY",
-      18,
-      607,
-      14568,
-      101188,
-      67.3
-     ],
-     [
-      "CENTRAL FRUTICOLA TUNICHE",
-      6,
-      209,
-      5016,
-      49073,
-      32.7
-     ]
-    ]
+    "stats": null,
+    "columnas": null,
+    "filas": []
    },
    "sql": {
-    "where": "LEFT(FechaRecepcion, 10) = '2026-12-17'",
+    "where": "LEFT(FechaRecepcion, 10) = '2026-12-18'",
     "esperado": {
-     "kilos": 150261,
-     "bins": 816,
-     "planillas": 24,
-     "envases": 19584,
-     "grupos": 2,
-     "primeros": [
-      [
-       "CENTRAL FRUTICOLA PUQUILLAY",
-       101188
-      ],
-      [
-       "CENTRAL FRUTICOLA TUNICHE",
-       49073
-      ]
-     ]
+     "kilos": 0,
+     "bins": 0,
+     "planillas": 0,
+     "envases": 0
     }
    },
    "planes": [
@@ -739,8 +668,8 @@
      "plan": {
       "intencion": "resumen",
       "agrupar_por": "facility",
-      "desde": "2026-12-17",
-      "hasta": "2026-12-17",
+      "desde": "2026-12-18",
+      "hasta": "2026-12-18",
       "usa_filtros_anteriores": false
      },
      "motor": "ia"
@@ -756,111 +685,23 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.7,
+   "segundos": 2.8,
    "app": {
-    "titulo": "Kilos por transportista",
+    "titulo": "Sin resultados",
     "filtros": [
-     "17-12-2026"
+     "18-12-2026"
     ],
-    "stats": [
-     {
-      "label": "Kilos",
-      "value": "150.261 kg"
-     },
-     {
-      "label": "Bins",
-      "value": "816"
-     },
-     {
-      "label": "Planillas",
-      "value": "24"
-     },
-     {
-      "label": "Transportistas",
-      "value": "17"
-     }
-    ],
-    "columnas": [
-     "Transportista",
-     "Planillas",
-     "Bins",
-     "Envases",
-     "Kilos",
-     "% Kilos"
-    ],
-    "filas": [
-     [
-      "HERNAN PIZARRO",
-      1,
-      66,
-      1584,
-      17035,
-      11.3
-     ],
-     [
-      "SEBASTIAN SOTO PINTO",
-      3,
-      84,
-      2016,
-      15354,
-      10.2
-     ],
-     [
-      "PEDRO CERON",
-      2,
-      59,
-      1416,
-      14487,
-      9.6
-     ],
-     [
-      "JUAN GONZALEZ",
-      2,
-      46,
-      1104,
-      11150,
-      7.4
-     ],
-     [
-      "MANUEL ABARCA",
-      1,
-      42,
-      1008,
-      10197,
-      6.8
-     ]
-    ]
+    "stats": null,
+    "columnas": null,
+    "filas": []
    },
    "sql": {
-    "where": "LEFT(FechaRecepcion, 10) = '2026-12-17'",
+    "where": "LEFT(FechaRecepcion, 10) = '2026-12-18'",
     "esperado": {
-     "kilos": 150261,
-     "bins": 816,
-     "planillas": 24,
-     "envases": 19584,
-     "grupos": 17,
-     "primeros": [
-      [
-       "HERNAN PIZARRO",
-       17035
-      ],
-      [
-       "SEBASTIAN SOTO PINTO",
-       15354
-      ],
-      [
-       "PEDRO CERON",
-       14487
-      ],
-      [
-       "JUAN GONZALEZ",
-       11150
-      ],
-      [
-       "MANUEL ABARCA",
-       10197
-      ]
-     ]
+     "kilos": 0,
+     "bins": 0,
+     "planillas": 0,
+     "envases": 0
     }
    },
    "planes": [
@@ -870,8 +711,8 @@
      "plan": {
       "intencion": "resumen",
       "agrupar_por": "transportista",
-      "desde": "2026-12-17",
-      "hasta": "2026-12-17",
+      "desde": "2026-12-18",
+      "hasta": "2026-12-18",
       "usa_filtros_anteriores": false
      },
      "motor": "ia"
@@ -887,24 +728,24 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.1,
+   "segundos": 7.0,
    "app": {
     "titulo": "Kilos por día",
     "filtros": [
-     "14-12-2026 al 17-12-2026"
+     "14-12-2026 al 18-12-2026"
     ],
     "stats": [
      {
       "label": "Kilos",
-      "value": "606.165 kg"
+      "value": "664.586 kg"
      },
      {
       "label": "Bins",
-      "value": "2.874"
+      "value": "3.018"
      },
      {
       "label": "Planillas",
-      "value": "97"
+      "value": "102"
      },
      {
       "label": "Días",
@@ -926,7 +767,7 @@
       469,
       11256,
       102701,
-      16.9
+      15.5
      ],
      [
       "15-12-2026",
@@ -934,7 +775,7 @@
       568,
       13632,
       122461,
-      20.2
+      18.4
      ],
      [
       "16-12-2026",
@@ -942,25 +783,25 @@
       1021,
       24504,
       230742,
-      38.1
+      34.7
      ],
      [
       "17-12-2026",
-      24,
-      816,
-      19584,
-      150261,
-      24.8
+      29,
+      960,
+      23040,
+      208681.8,
+      31.4
      ]
     ]
    },
    "sql": {
-    "where": "LEFT(FechaRecepcion, 10) BETWEEN '2026-12-14' AND '2026-12-17'",
+    "where": "LEFT(FechaRecepcion, 10) BETWEEN '2026-12-14' AND '2026-12-18'",
     "esperado": {
-     "kilos": 606165,
-     "bins": 2874,
-     "planillas": 97,
-     "envases": 68976,
+     "kilos": 664586,
+     "bins": 3018,
+     "planillas": 102,
+     "envases": 72432,
      "grupos": 4
     }
    },
@@ -972,7 +813,7 @@
       "intencion": "resumen",
       "agrupar_por": "dia",
       "desde": "2026-12-14",
-      "hasta": "2026-12-17",
+      "hasta": "2026-12-18",
       "usa_filtros_anteriores": false
      },
      "motor": "ia"
@@ -984,64 +825,35 @@
    "turnos": [
     "cuál es el promedio de kilos por bin de las cerezas"
    ],
-   "tipo": "resumen",
+   "tipo": "medida",
    "estado": "ok",
    "problemas": [],
-   "avisos": [],
-   "segundos": 6.3,
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 0.3,
    "app": {
-    "titulo": "Resumen de recepción",
+    "titulo": "Kilos por bin",
     "filtros": [
      "Especie: CEREZAS",
-     "Temporada actual: 2026-2027"
+     "Temporada: 2026-2027"
     ],
-    "stats": [
-     {
-      "label": "Kilos",
-      "value": "2.674.441 kg"
-     },
-     {
-      "label": "Bins",
-      "value": "12.556"
-     },
-     {
-      "label": "Planillas",
-      "value": "503"
-     },
-     {
-      "label": "Envases",
-      "value": "331.077"
-     }
-    ],
+    "stats": null,
     "columnas": null,
     "filas": []
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND Especie = 'CEREZAS'",
     "esperado": {
-     "kilos": 2674441,
-     "bins": 12556,
-     "planillas": 503,
-     "envases": 331077
+     "valor": "213,0"
     }
    },
    "planes": [
     {
      "pregunta": "cuál es el promedio de kilos por bin de las cerezas",
-     "entrada": "No hay respuesta anterior.\nPregunta: cuál es el promedio de kilos por bin de las cerezas",
-     "plan": {
-      "intencion": "resumen",
-      "agrupar_por": "ninguno",
-      "desde": "",
-      "hasta": "",
-      "usa_filtros_anteriores": false,
-      "columnas": [
-       "Kilos",
-       "Bins"
-      ],
-      "ordenar_por": ""
-     },
-     "motor": "ia"
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
     }
    ]
   },
@@ -1054,11 +866,11 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.6,
+   "segundos": 6.3,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
-     "14-12-2026 al 17-12-2026",
+     "14-12-2026 al 18-12-2026",
      "Tipo de fruta: Comercial"
     ],
     "stats": [
@@ -1083,7 +895,7 @@
     "filas": []
    },
    "sql": {
-    "where": "LEFT(FechaRecepcion, 10) BETWEEN '2026-12-14' AND '2026-12-17' AND TipoFruta = 'Comercial'",
+    "where": "LEFT(FechaRecepcion, 10) BETWEEN '2026-12-14' AND '2026-12-18' AND TipoFruta = 'Comercial'",
     "esperado": {
      "kilos": 19002,
      "bins": 85,
@@ -1099,11 +911,8 @@
       "intencion": "resumen",
       "agrupar_por": "ninguno",
       "desde": "2026-12-14",
-      "hasta": "2026-12-17",
-      "usa_filtros_anteriores": false,
-      "columnas": [
-       "Kilos"
-      ]
+      "hasta": "2026-12-18",
+      "usa_filtros_anteriores": false
      },
      "motor": "ia"
     }
@@ -1118,7 +927,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.7,
+   "segundos": 7.4,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -1128,19 +937,19 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "664.022 kg"
+      "value": "684.020 kg"
      },
      {
       "label": "Bins",
-      "value": "3.231"
+      "value": "3.321"
      },
      {
       "label": "Planillas",
-      "value": "121"
+      "value": "124"
      },
      {
       "label": "Envases",
-      "value": "77.544"
+      "value": "79.704"
      }
     ],
     "columnas": null,
@@ -1149,10 +958,10 @@
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND Productor = 'SOCIEDAD AGRICOLA SANTA ROSA SPA'",
     "esperado": {
-     "kilos": 664022,
-     "bins": 3231,
-     "planillas": 121,
-     "envases": 77544
+     "kilos": 684020,
+     "bins": 3321,
+     "planillas": 124,
+     "envases": 79704
     }
    },
    "planes": [
@@ -1180,7 +989,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 8.8,
+   "segundos": 8.0,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -1244,7 +1053,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 8.3,
+   "segundos": 8.2,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -1308,7 +1117,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.8,
+   "segundos": 6.5,
    "app": {
     "titulo": "Kilos por huerto",
     "filtros": [
@@ -1318,7 +1127,7 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "666.059 kg"
+      "value": "683.458 kg"
      },
      {
       "label": "Bins",
@@ -1347,7 +1156,7 @@
       112,
       3158,
       82689,
-      666058.7999999999,
+      683457.7999999999,
       100.0
      ]
     ]
@@ -1355,7 +1164,7 @@
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND Productor = 'AGRICOLA TUNITEC LIMITADA'",
     "esperado": {
-     "kilos": 666059,
+     "kilos": 683458,
      "bins": 3158,
      "planillas": 112,
      "envases": 82689,
@@ -1363,7 +1172,7 @@
      "primeros": [
       [
        "TUNICHE FRUIT",
-       666059
+       683458
       ]
      ]
     }
@@ -1393,7 +1202,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 8.5,
+   "segundos": 10.8,
    "app": {
     "titulo": "Kilos por cuartel",
     "filtros": [
@@ -1511,12 +1320,10 @@
       "desde": "",
       "hasta": "",
       "usa_filtros_anteriores": false,
+      "huerto": "LA BODEGA",
       "columnas": [
        "Kilos"
-      ],
-      "quitar": [],
-      "ordenar_por": "",
-      "sentido": ""
+      ]
      },
      "motor": "ia"
     }
@@ -1541,15 +1348,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "365.341 kg"
+      "value": "385.339 kg"
      },
      {
       "label": "Bins",
-      "value": "1.624"
+      "value": "1.714"
      },
      {
       "label": "Planillas",
-      "value": "63"
+      "value": "66"
      },
      {
       "label": "Variedades",
@@ -1571,15 +1378,15 @@
       1009,
       24216,
       228202,
-      62.5
+      59.2
      ],
      [
       "NECTARNOVALA",
-      11,
-      249,
-      5976,
-      54605,
-      14.9
+      14,
+      339,
+      8136,
+      74603,
+      19.4
      ],
      [
       "ISI WHITE",
@@ -1587,7 +1394,7 @@
       186,
       4464,
       43378,
-      11.9
+      11.3
      ],
      [
       "PRO 712",
@@ -1595,17 +1402,17 @@
       180,
       4320,
       39156,
-      10.7
+      10.2
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND NomGrupoVariedad = 'NECTARINES BLANCOS'",
     "esperado": {
-     "kilos": 365341,
-     "bins": 1624,
-     "planillas": 63,
-     "envases": 38976,
+     "kilos": 385339,
+     "bins": 1714,
+     "planillas": 66,
+     "envases": 41136,
      "grupos": 4,
      "primeros": [
       [
@@ -1614,7 +1421,7 @@
       ],
       [
        "NECTARNOVALA",
-       54605
+       74603
       ],
       [
        "ISI WHITE",
@@ -1656,7 +1463,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 9.2,
+   "segundos": 7.8,
    "app": {
     "titulo": "Kilos por envase",
     "filtros": [
@@ -1757,7 +1564,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.8,
+   "segundos": 7.3,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -1819,7 +1626,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 8.3,
+   "segundos": 8.2,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -1829,19 +1636,19 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "592.846 kg"
+      "value": "631.269 kg"
      },
      {
       "label": "Bins",
-      "value": "2.975"
+      "value": "3.029"
      },
      {
       "label": "Planillas",
-      "value": "100"
+      "value": "102"
      },
      {
       "label": "Envases",
-      "value": "71.400"
+      "value": "72.696"
      }
     ],
     "columnas": null,
@@ -1850,10 +1657,10 @@
    "sql": {
     "where": "LEFT(FechaRecepcion, 7) = '2026-12' AND Especie = 'CIRUELAS'",
     "esperado": {
-     "kilos": 592846,
-     "bins": 2975,
-     "planillas": 100,
-     "envases": 71400
+     "kilos": 631269,
+     "bins": 3029,
+     "planillas": 102,
+     "envases": 72696
     }
    },
    "planes": [
@@ -1881,40 +1688,23 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.2,
+   "segundos": 2.7,
    "app": {
-    "titulo": "Resumen de recepción",
+    "titulo": "Sin resultados",
     "filtros": [
-     "17-12-2026"
+     "18-12-2026"
     ],
-    "stats": [
-     {
-      "label": "Kilos",
-      "value": "150.261 kg"
-     },
-     {
-      "label": "Bins",
-      "value": "816"
-     },
-     {
-      "label": "Planillas",
-      "value": "24"
-     },
-     {
-      "label": "Envases",
-      "value": "19.584"
-     }
-    ],
+    "stats": null,
     "columnas": null,
     "filas": []
    },
    "sql": {
-    "where": "LEFT(FechaRecepcion, 10) = '2026-12-17'",
+    "where": "LEFT(FechaRecepcion, 10) = '2026-12-18'",
     "esperado": {
-     "kilos": 150261,
-     "bins": 816,
-     "planillas": 24,
-     "envases": 19584
+     "kilos": 0,
+     "bins": 0,
+     "planillas": 0,
+     "envases": 0
     }
    },
    "planes": [
@@ -1924,8 +1714,8 @@
      "plan": {
       "intencion": "resumen",
       "agrupar_por": "ninguno",
-      "desde": "2026-12-17",
-      "hasta": "2026-12-17",
+      "desde": "2026-12-18",
+      "hasta": "2026-12-18",
       "usa_filtros_anteriores": false
      },
      "motor": "ia"
@@ -1941,7 +1731,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.8,
+   "segundos": 6.9,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -2003,7 +1793,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.4,
+   "segundos": 8.6,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -2065,7 +1855,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 8.6,
+   "segundos": 8.8,
    "app": {
     "titulo": "Kilos por productor",
     "filtros": [
@@ -2074,15 +1864,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "4.249.710 kg"
+      "value": "4.308.131 kg"
      },
      {
       "label": "Bins",
-      "value": "19.910"
+      "value": "20.054"
      },
      {
       "label": "Planillas",
-      "value": "790"
+      "value": "795"
      },
      {
       "label": "Productores",
@@ -2100,10 +1890,10 @@
     "filas": [
      [
       "AGRICOLA PERSICA SPA",
-      234,
-      6145,
-      162561,
-      1251979.8,
+      236,
+      6199,
+      163857,
+      1273003.6000000003,
       29.5
      ],
      [
@@ -2112,7 +1902,7 @@
       3812,
       102807,
       853788.56,
-      20.1
+      19.8
      ],
      [
       "SOCIEDAD AGRICOLA LIBERTAD SPA",
@@ -2120,22 +1910,22 @@
       3564,
       91905,
       813861.64,
-      19.2
+      18.9
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027'",
     "esperado": {
-     "kilos": 4249710,
-     "bins": 19910,
-     "planillas": 790,
-     "envases": 517506,
+     "kilos": 4308131,
+     "bins": 20054,
+     "planillas": 795,
+     "envases": 520962,
      "grupos": 5,
      "primeros": [
       [
        "AGRICOLA PERSICA SPA",
-       1251980
+       1273004
       ],
       [
        "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
@@ -2173,7 +1963,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 9.0,
+   "segundos": 10.5,
    "app": {
     "titulo": "Kilos por variedad",
     "filtros": [
@@ -2183,15 +1973,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "631.165 kg"
+      "value": "669.588 kg"
      },
      {
       "label": "Bins",
-      "value": "3.120"
+      "value": "3.174"
      },
      {
       "label": "Planillas",
-      "value": "109"
+      "value": "111"
      },
      {
       "label": "Variedades",
@@ -2209,11 +1999,11 @@
     "filas": [
      [
       "PLUM CHERRY",
-      30,
-      978,
-      23472,
-      227264,
-      36.0
+      31,
+      992,
+      23808,
+      246268.8,
+      36.8
      ],
      [
       "LADY ROSE",
@@ -2221,30 +2011,30 @@
       643,
       15432,
       154621,
-      24.5
+      23.1
      ],
      [
       "ANDES ROYAL",
-      30,
-      992,
-      23808,
-      124362,
-      19.7
+      31,
+      1032,
+      24768,
+      143780,
+      21.5
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND Especie = 'CIRUELAS'",
     "esperado": {
-     "kilos": 631165,
-     "bins": 3120,
-     "planillas": 109,
-     "envases": 79665,
+     "kilos": 669588,
+     "bins": 3174,
+     "planillas": 111,
+     "envases": 80961,
      "grupos": 8,
      "primeros": [
       [
        "PLUM CHERRY",
-       227264
+       246269
       ],
       [
        "LADY ROSE",
@@ -2252,7 +2042,7 @@
       ],
       [
        "ANDES ROYAL",
-       124362
+       143780
       ]
      ]
     }
@@ -2289,7 +2079,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.5,
+   "segundos": 11.6,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -2351,7 +2141,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.6,
+   "segundos": 10.2,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -2411,7 +2201,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.7,
+   "segundos": 12.6,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -2475,36 +2265,36 @@
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
-     "15-12-2026"
+     "16-12-2026"
     ],
     "stats": [
      {
       "label": "Kilos",
-      "value": "122.461 kg"
+      "value": "230.742 kg"
      },
      {
       "label": "Bins",
-      "value": "568"
+      "value": "1.021"
      },
      {
       "label": "Planillas",
-      "value": "21"
+      "value": "35"
      },
      {
       "label": "Envases",
-      "value": "13.632"
+      "value": "24.504"
      }
     ],
     "columnas": null,
     "filas": []
    },
    "sql": {
-    "where": "LEFT(FechaRecepcion, 10) = '2026-12-15'",
+    "where": "LEFT(FechaRecepcion, 10) = '2026-12-16'",
     "esperado": {
-     "kilos": 122461,
-     "bins": 568,
-     "planillas": 21,
-     "envases": 13632
+     "kilos": 230742,
+     "bins": 1021,
+     "planillas": 35,
+     "envases": 24504
     }
    },
    "planes": [
@@ -2514,8 +2304,8 @@
      "plan": {
       "intencion": "resumen",
       "agrupar_por": "ninguno",
-      "desde": "2026-12-15",
-      "hasta": "2026-12-15",
+      "desde": "2026-12-16",
+      "hasta": "2026-12-16",
       "usa_filtros_anteriores": false
      },
      "motor": "ia"
@@ -2531,40 +2321,40 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.0,
+   "segundos": 7.9,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
-     "01-12-2026 al 17-12-2026"
+     "01-12-2026 al 18-12-2026"
     ],
     "stats": [
      {
       "label": "Kilos",
-      "value": "1.574.818 kg"
+      "value": "1.633.239 kg"
      },
      {
       "label": "Bins",
-      "value": "7.368"
+      "value": "7.512"
      },
      {
       "label": "Planillas",
-      "value": "295"
+      "value": "300"
      },
      {
       "label": "Envases",
-      "value": "184.290"
+      "value": "187.746"
      }
     ],
     "columnas": null,
     "filas": []
    },
    "sql": {
-    "where": "LEFT(FechaRecepcion, 10) BETWEEN '2026-12-01' AND '2026-12-17'",
+    "where": "LEFT(FechaRecepcion, 10) BETWEEN '2026-12-01' AND '2026-12-18'",
     "esperado": {
-     "kilos": 1574818,
-     "bins": 7368,
-     "planillas": 295,
-     "envases": 184290
+     "kilos": 1633239,
+     "bins": 7512,
+     "planillas": 300,
+     "envases": 187746
     }
    },
    "planes": [
@@ -2575,7 +2365,7 @@
       "intencion": "resumen",
       "agrupar_por": "ninguno",
       "desde": "2026-12-01",
-      "hasta": "2026-12-17",
+      "hasta": "2026-12-18",
       "usa_filtros_anteriores": false
      },
      "motor": "ia"
@@ -2591,7 +2381,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.9,
+   "segundos": 6.2,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -2651,28 +2441,28 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.3,
+   "segundos": 7.2,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
-     "01-12-2026 al 17-12-2026"
+     "01-12-2026 al 18-12-2026"
     ],
     "stats": [
      {
       "label": "Kilos",
-      "value": "1.574.818 kg"
+      "value": "1.633.239 kg"
      },
      {
       "label": "Bins",
-      "value": "7.368"
+      "value": "7.512"
      },
      {
       "label": "Planillas",
-      "value": "295"
+      "value": "300"
      },
      {
       "label": "Envases",
-      "value": "184.290"
+      "value": "187.746"
      }
     ],
     "columnas": null,
@@ -2681,10 +2471,10 @@
    "sql": {
     "where": "LEFT(FechaRecepcion, 7) = '2026-12'",
     "esperado": {
-     "kilos": 1574818,
-     "bins": 7368,
-     "planillas": 295,
-     "envases": 184290
+     "kilos": 1633239,
+     "bins": 7512,
+     "planillas": 300,
+     "envases": 187746
     }
    },
    "planes": [
@@ -2695,7 +2485,7 @@
       "intencion": "resumen",
       "agrupar_por": "ninguno",
       "desde": "2026-12-01",
-      "hasta": "2026-12-17",
+      "hasta": "2026-12-18",
       "usa_filtros_anteriores": false
      },
      "motor": "ia"
@@ -2916,7 +2706,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.6,
+   "segundos": 2.4,
    "app": {
     "titulo": "Sin resultados",
     "filtros": [
@@ -2988,7 +2778,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.4,
+   "segundos": 7.8,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -3051,7 +2841,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.2,
+   "segundos": 7.1,
    "app": {
     "titulo": "¡Hola! ¿En qué te ayudo?",
     "filtros": null,
@@ -3087,7 +2877,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.1,
+   "segundos": 7.0,
    "app": {
     "titulo": "¡Hola! ¿En qué te ayudo?",
     "filtros": null,
@@ -3155,7 +2945,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.9,
+   "segundos": 6.5,
    "app": {
     "titulo": "Sobre este chat",
     "filtros": null,
@@ -3191,7 +2981,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.0,
+   "segundos": 5.9,
    "app": {
     "titulo": "Eso no lo puedo responder",
     "filtros": null,
@@ -3227,7 +3017,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 3.2,
+   "segundos": 2.9,
    "app": {
     "titulo": null,
     "filtros": null,
@@ -3263,7 +3053,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.2,
+   "segundos": 6.6,
    "app": {
     "titulo": "Eso no lo puedo responder",
     "filtros": null,
@@ -3301,7 +3091,7 @@
    "avisos": [
     "respondió el motor 'reglas'"
    ],
-   "segundos": 0.2,
+   "segundos": 0.1,
    "app": {
     "titulo": null,
     "filtros": null,
@@ -3333,7 +3123,7 @@
    "avisos": [
     "respondió el motor 'reglas'"
    ],
-   "segundos": 0.1,
+   "segundos": 0.2,
    "app": {
     "titulo": null,
     "filtros": null,
@@ -3399,7 +3189,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.2,
+   "segundos": 5.9,
    "app": {
     "titulo": "Eso no lo puedo responder",
     "filtros": null,
@@ -3435,7 +3225,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.5,
+   "segundos": 6.4,
    "app": {
     "titulo": "Eso no lo puedo responder",
     "filtros": null,
@@ -3507,7 +3297,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.8,
+   "segundos": 6.7,
    "app": {
     "titulo": "Eso no lo puedo responder",
     "filtros": null,
@@ -3579,7 +3369,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.0,
+   "segundos": 5.9,
    "app": {
     "titulo": "Eso no lo puedo responder",
     "filtros": null,
@@ -3615,7 +3405,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.6,
+   "segundos": 16.3,
    "app": {
     "titulo": "Eso no lo puedo responder",
     "filtros": null,
@@ -3651,7 +3441,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 8.2,
+   "segundos": 6.5,
    "app": {
     "titulo": "Sobre este chat",
     "filtros": null,
@@ -3687,7 +3477,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.5,
+   "segundos": 6.5,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -3696,19 +3486,19 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "4.256.059 kg"
+      "value": "4.308.131 kg"
      },
      {
       "label": "Bins",
-      "value": "19.910"
+      "value": "20.054"
      },
      {
       "label": "Planillas",
-      "value": "790"
+      "value": "795"
      },
      {
       "label": "Envases",
-      "value": "517.506"
+      "value": "520.962"
      }
     ],
     "columnas": null,
@@ -3717,10 +3507,10 @@
    "sql": {
     "where": "NombreTemporada = '2026-2027'",
     "esperado": {
-     "kilos": 4256059,
-     "bins": 19910,
-     "planillas": 790,
-     "envases": 517506
+     "kilos": 4308131,
+     "bins": 20054,
+     "planillas": 795,
+     "envases": 520962
     }
    },
    "planes": [
@@ -3748,12 +3538,10 @@
     "elimina persica y muéstrame los kilos por productor"
    ],
    "tipo": "ranking",
-   "estado": "mal",
-   "problemas": [
-    "sin tabla con Kilos (columnas: ['Productor', 'Planillas', 'Bins', 'Envases', '% Kilos'])"
-   ],
+   "estado": "ok",
+   "problemas": [],
    "avisos": [],
-   "segundos": 10.7,
+   "segundos": 8.6,
    "app": {
     "titulo": "Kilos por productor",
     "filtros": [
@@ -3763,15 +3551,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "2.997.731 kg"
+      "value": "3.035.128 kg"
      },
      {
       "label": "Bins",
-      "value": "13.765"
+      "value": "13.855"
      },
      {
       "label": "Planillas",
-      "value": "557"
+      "value": "560"
      },
      {
       "label": "Productores",
@@ -3783,6 +3571,7 @@
      "Planillas",
      "Bins",
      "Envases",
+     "Kilos",
      "% Kilos"
     ],
     "filas": [
@@ -3791,38 +3580,61 @@
       178,
       3812,
       102807,
-      28.5
+      853788.56,
+      28.1
      ],
      [
       "SOCIEDAD AGRICOLA LIBERTAD SPA",
       146,
       3564,
       91905,
-      27.1
+      813861.64,
+      26.8
+     ],
+     [
+      "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+      124,
+      3321,
+      79704,
+      684019.6000000001,
+      22.5
      ],
      [
       "AGRICOLA TUNITEC LIMITADA",
       112,
       3158,
       82689,
-      22.2
-     ],
-     [
-      "SOCIEDAD AGRICOLA SANTA ROSA SPA",
-      121,
-      3231,
-      77544,
-      22.2
+      683457.7999999999,
+      22.5
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND Productor <> 'AGRICOLA PERSICA SPA'",
     "esperado": {
-     "kilos": 2997731,
-     "bins": 13765,
-     "planillas": 557,
-     "envases": 354945
+     "kilos": 3035128,
+     "bins": 13855,
+     "planillas": 560,
+     "envases": 357105,
+     "grupos": 4,
+     "primeros": [
+      [
+       "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
+       853789
+      ],
+      [
+       "SOCIEDAD AGRICOLA LIBERTAD SPA",
+       813862
+      ],
+      [
+       "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+       684020
+      ],
+      [
+       "AGRICOLA TUNITEC LIMITADA",
+       683458
+      ]
+     ]
     }
    },
    "planes": [
@@ -3855,7 +3667,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 3.1,
+   "segundos": 3.0,
    "app": {
     "titulo": null,
     "filtros": null,
@@ -3891,7 +3703,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 3.0,
+   "segundos": 3.1,
    "app": {
     "titulo": null,
     "filtros": null,
@@ -3928,7 +3740,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 3.6,
+   "segundos": 3.3,
    "app": {
     "titulo": null,
     "filtros": null,
@@ -3964,7 +3776,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.8,
+   "segundos": 10.7,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -3974,19 +3786,19 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "664.022 kg"
+      "value": "684.020 kg"
      },
      {
       "label": "Bins",
-      "value": "3.231"
+      "value": "3.321"
      },
      {
       "label": "Planillas",
-      "value": "121"
+      "value": "124"
      },
      {
       "label": "Envases",
-      "value": "77.544"
+      "value": "79.704"
      }
     ],
     "columnas": null,
@@ -3995,10 +3807,10 @@
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND Productor = 'SOCIEDAD AGRICOLA SANTA ROSA SPA'",
     "esperado": {
-     "kilos": 664022,
-     "bins": 3231,
-     "planillas": 121,
-     "envases": 77544
+     "kilos": 684020,
+     "bins": 3321,
+     "planillas": 124,
+     "envases": 79704
     }
    },
    "planes": [
@@ -4026,7 +3838,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 9.5,
+   "segundos": 24.2,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -4036,19 +3848,19 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "1.816.212 kg"
+      "value": "1.836.210 kg"
      },
      {
       "label": "Bins",
-      "value": "8.152"
+      "value": "8.242"
      },
      {
       "label": "Planillas",
-      "value": "339"
+      "value": "342"
      },
      {
       "label": "Envases",
-      "value": "211.983"
+      "value": "214.143"
      }
     ],
     "columnas": null,
@@ -4057,10 +3869,10 @@
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND Facilitie = 'CENTRAL FRUTICOLA TUNICHE'",
     "esperado": {
-     "kilos": 1816212,
-     "bins": 8152,
-     "planillas": 339,
-     "envases": 211983
+     "kilos": 1836210,
+     "bins": 8242,
+     "planillas": 342,
+     "envases": 214143
     }
    },
    "planes": [
@@ -4095,7 +3907,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 8.8,
+   "segundos": 16.3,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -4105,19 +3917,19 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "1.258.329 kg"
+      "value": "1.273.004 kg"
      },
      {
       "label": "Bins",
-      "value": "6.145"
+      "value": "6.199"
      },
      {
       "label": "Planillas",
-      "value": "234"
+      "value": "236"
      },
      {
       "label": "Envases",
-      "value": "162.561"
+      "value": "163.857"
      }
     ],
     "columnas": null,
@@ -4126,10 +3938,10 @@
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND NombreGrupoProductor = 'TUNICHE PERSICA'",
     "esperado": {
-     "kilos": 1258329,
-     "bins": 6145,
-     "planillas": 234,
-     "envases": 162561
+     "kilos": 1273004,
+     "bins": 6199,
+     "planillas": 236,
+     "envases": 163857
     }
    },
    "planes": [
@@ -4158,7 +3970,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 14.1,
+   "segundos": 13.9,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -4168,19 +3980,19 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "637.514 kg"
+      "value": "669.588 kg"
      },
      {
       "label": "Bins",
-      "value": "3.120"
+      "value": "3.174"
      },
      {
       "label": "Planillas",
-      "value": "109"
+      "value": "111"
      },
      {
       "label": "Envases",
-      "value": "79.665"
+      "value": "80.961"
      }
     ],
     "columnas": null,
@@ -4189,10 +4001,10 @@
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND Especie = 'CIRUELAS'",
     "esperado": {
-     "kilos": 637514,
-     "bins": 3120,
-     "planillas": 109,
-     "envases": 79665
+     "kilos": 669588,
+     "bins": 3174,
+     "planillas": 111,
+     "envases": 80961
     }
    },
    "planes": [
@@ -4234,7 +4046,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 14.9,
+   "segundos": 15.2,
    "app": {
     "titulo": null,
     "filtros": null,
@@ -4261,7 +4073,7 @@
     },
     {
      "pregunta": "¿y el segundo cuánto tiene?",
-     "entrada": "Pregunta anterior: kilos por productor\nRespuesta anterior: Kilos por productor. 5 productores recibieron 4.256.059 kg. Lidera AGRICOLA PERSICA SPA con 1.258.329 kg (29,6%).\nColumnas de la tabla anterior: Productor, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: ¿y el segundo cuánto tiene?",
+     "entrada": "Pregunta anterior: kilos por productor\nRespuesta anterior: Kilos por productor. 5 productores recibieron 4.308.131 kg. Lidera AGRICOLA PERSICA SPA con 1.273.004 kg (29,5%).\nColumnas de la tabla anterior: Productor, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: ¿y el segundo cuánto tiene?",
      "plan": {
       "intencion": "conversar",
       "agrupar_por": "productor",
@@ -4409,7 +4221,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 14.9,
+   "segundos": 13.5,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -4463,7 +4275,7 @@
     },
     {
      "pregunta": "¿y la temporada pasada?",
-     "entrada": "Pregunta anterior: kilos de ciruelas\nRespuesta anterior: Resumen de recepción. Se recibieron 637.514 kg de fruta.\nLa respuesta anterior no tiene tabla.\nFiltros anteriores del chat: {\"Especie\": \"CIRUELAS\"}\nPregunta: ¿y la temporada pasada?",
+     "entrada": "Pregunta anterior: kilos de ciruelas\nRespuesta anterior: Resumen de recepción. Se recibieron 669.588 kg de fruta.\nLa respuesta anterior no tiene tabla.\nFiltros anteriores del chat: {\"Especie\": \"CIRUELAS\"}\nPregunta: ¿y la temporada pasada?",
      "plan": {
       "intencion": "resumen",
       "agrupar_por": "ninguno",
@@ -4487,7 +4299,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 12.1,
+   "segundos": 13.5,
    "app": {
     "titulo": "Kilos por variedad",
     "filtros": [
@@ -4506,46 +4318,46 @@
       "SANTINA",
       208,
       6773,
-      1416690.8,
-      33.3
+      1416690.7999999998,
+      32.9
      ],
      [
       "LAPINS",
       99,
       2174,
       474598.39999999997,
-      11.2
+      11.0
      ],
      [
       "EARLY BING",
       67,
       1504,
-      311727.4,
-      7.3
+      311727.39999999997,
+      7.2
+     ],
+     [
+      "ANDES ROYAL",
+      31,
+      1032,
+      143780,
+      3.3
      ],
      [
       "BOREAL",
       37,
       1009,
       228202,
-      5.4
-     ],
-     [
-      "ANDES ROYAL",
-      30,
-      992,
-      129722,
-      3.0
+      5.3
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027'",
     "esperado": {
-     "kilos": 4256059,
-     "bins": 19910,
-     "planillas": 790,
-     "envases": 517506,
+     "kilos": 4308131,
+     "bins": 20054,
+     "planillas": 795,
+     "envases": 520962,
      "grupos": 46,
      "primeros": [
       [
@@ -4561,12 +4373,12 @@
        1504
       ],
       [
-       "BOREAL",
-       1009
+       "ANDES ROYAL",
+       1032
       ],
       [
-       "ANDES ROYAL",
-       992
+       "BOREAL",
+       1009
       ]
      ]
     }
@@ -4576,7 +4388,7 @@
      "pregunta": "kilos por variedad",
      "entrada": "No hay respuesta anterior.\nPregunta: kilos por variedad",
      "plan": {
-      "intencion": "ranking",
+      "intencion": "resumen",
       "agrupar_por": "variedad",
       "desde": "",
       "hasta": "",
@@ -4586,7 +4398,7 @@
     },
     {
      "pregunta": "quita los envases",
-     "entrada": "Pregunta anterior: kilos por variedad\nRespuesta anterior: Kilos por variedad. 46 variedades recibieron 4.256.059 kg. Lidera SANTINA con 1.416.691 kg (33,3%).\nColumnas de la tabla anterior: Variedad, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: quita los envases",
+     "entrada": "Pregunta anterior: kilos por variedad\nRespuesta anterior: Kilos por variedad. 46 variedades recibieron 4.308.131 kg. Lidera SANTINA con 1.416.691 kg (32,9%).\nColumnas de la tabla anterior: Variedad, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: quita los envases",
      "plan": {
       "intencion": "ajustar",
       "agrupar_por": "variedad",
@@ -4601,7 +4413,7 @@
     },
     {
      "pregunta": "ordénala por bins",
-     "entrada": "Pregunta anterior: kilos por variedad\nRespuesta anterior: Kilos por variedad. 46 variedades recibieron 4.256.059 kg. Lidera SANTINA con 1.416.691 kg (33,3%).\nColumnas de la tabla anterior: Variedad, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: ordénala por bins",
+     "entrada": "Pregunta anterior: kilos por variedad\nRespuesta anterior: Kilos por variedad. 46 variedades recibieron 4.308.131 kg. Lidera SANTINA con 1.416.691 kg (32,9%).\nColumnas de la tabla anterior: Variedad, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: ordénala por bins",
      "plan": {
       "intencion": "ajustar",
       "agrupar_por": "variedad",
@@ -4626,7 +4438,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 22.3,
+   "segundos": 24.4,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -4692,7 +4504,7 @@
     },
     {
      "pregunta": "vuelve a la primera consulta",
-     "entrada": "Antes en este chat (de la más antigua a la más reciente):\n1. «kilos de cerezas» → Resumen de recepción. Filtros: {\"especie\": \"CEREZAS\", \"temporada\": \"2026-2027\"}\nPregunta anterior: kilos de ciruelas\nRespuesta anterior: Resumen de recepción. Se recibieron 637.514 kg de fruta.\nLa respuesta anterior no tiene tabla.\nFiltros anteriores del chat: {\"Especie\": \"CIRUELAS\"}\nPregunta: vuelve a la primera consulta",
+     "entrada": "Antes en este chat (de la más antigua a la más reciente):\n1. «kilos de cerezas» → Resumen de recepción. Filtros: {\"especie\": \"CEREZAS\", \"temporada\": \"2026-2027\"}\nPregunta anterior: kilos de ciruelas\nRespuesta anterior: Resumen de recepción. Se recibieron 669.588 kg de fruta.\nLa respuesta anterior no tiene tabla.\nFiltros anteriores del chat: {\"Especie\": \"CIRUELAS\"}\nPregunta: vuelve a la primera consulta",
      "plan": {
       "intencion": "resumen",
       "agrupar_por": "ninguno",
@@ -4716,7 +4528,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 8.0,
+   "segundos": 6.9,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -4785,40 +4597,23 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 13.1,
+   "segundos": 10.1,
    "app": {
-    "titulo": "Resumen de recepción",
+    "titulo": "Sin resultados",
     "filtros": [
-     "17-12-2026"
+     "18-12-2026"
     ],
-    "stats": [
-     {
-      "label": "Kilos",
-      "value": "156.610 kg"
-     },
-     {
-      "label": "Bins",
-      "value": "816"
-     },
-     {
-      "label": "Planillas",
-      "value": "24"
-     },
-     {
-      "label": "Envases",
-      "value": "19.584"
-     }
-    ],
+    "stats": null,
     "columnas": null,
     "filas": []
    },
    "sql": {
-    "where": "LEFT(FechaRecepcion, 10) = '2026-12-17'",
+    "where": "LEFT(FechaRecepcion, 10) = '2026-12-18'",
     "esperado": {
-     "kilos": 156610,
-     "bins": 816,
-     "planillas": 24,
-     "envases": 19584
+     "kilos": 0,
+     "bins": 0,
+     "planillas": 0,
+     "envases": 0
     }
    },
    "planes": [
@@ -4840,8 +4635,8 @@
      "plan": {
       "intencion": "resumen",
       "agrupar_por": "ninguno",
-      "desde": "2026-12-17",
-      "hasta": "2026-12-17",
+      "desde": "2026-12-18",
+      "hasta": "2026-12-18",
       "usa_filtros_anteriores": false
      },
      "motor": "ia"
@@ -4858,7 +4653,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 16.0,
+   "segundos": 15.3,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -4944,7 +4739,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 15.6,
+   "segundos": 14.5,
    "app": {
     "titulo": null,
     "filtros": null,
@@ -4972,24 +4767,20 @@
     },
     {
      "pregunta": "¿y el último?",
-     "entrada": "Pregunta anterior: top 5 transportistas\nRespuesta anterior: Kilos por transportista. 52 transportistas recibieron 4.256.059 kg. Lidera RAUL CUBILLOS con 359.648 kg (8,5%).\nColumnas de la tabla anterior: Transportista, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: ¿y el último?",
+     "entrada": "Pregunta anterior: top 5 transportistas\nRespuesta anterior: Kilos por transportista. 52 transportistas recibieron 4.308.131 kg. Lidera RAUL CUBILLOS con 359.648 kg (8,3%).\nColumnas de la tabla anterior: Transportista, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: ¿y el último?",
      "plan": {
       "intencion": "conversar",
       "agrupar_por": "transportista",
       "desde": "",
       "hasta": "",
       "usa_filtros_anteriores": true,
+      "top": 1,
       "columnas": [
        "Transportista",
-       "Planillas",
-       "Bins",
-       "Envases",
-       "Kilos",
-       "% Kilos"
+       "Kilos"
       ],
-      "quitar": [],
       "ordenar_por": "Kilos",
-      "sentido": "desc"
+      "sentido": "asc"
      },
      "motor": "ia"
     }
@@ -5005,7 +4796,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 12.8,
+   "segundos": 13.8,
    "app": {
     "titulo": null,
     "filtros": null,
@@ -5055,7 +4846,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 15.0,
+   "segundos": 17.8,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -5064,19 +4855,19 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "4.256.059 kg"
+      "value": "4.308.131 kg"
      },
      {
       "label": "Bins",
-      "value": "19.910"
+      "value": "20.054"
      },
      {
       "label": "Planillas",
-      "value": "790"
+      "value": "795"
      },
      {
       "label": "Envases",
-      "value": "517.506"
+      "value": "520.962"
      }
     ],
     "columnas": null,
@@ -5085,10 +4876,10 @@
    "sql": {
     "where": "NombreTemporada = '2026-2027'",
     "esperado": {
-     "kilos": 4256059,
-     "bins": 19910,
-     "planillas": 790,
-     "envases": 517506
+     "kilos": 4308131,
+     "bins": 20054,
+     "planillas": 795,
+     "envases": 520962
     }
    },
    "planes": [
@@ -5134,7 +4925,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 17.3,
+   "segundos": 19.6,
    "app": {
     "titulo": "Kilos por productor",
     "filtros": [
@@ -5223,7 +5014,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 15.2,
+   "segundos": 31.1,
    "app": {
     "titulo": "Kilos por planta",
     "filtros": [
@@ -5232,15 +5023,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "4.256.059 kg"
+      "value": "4.308.131 kg"
      },
      {
       "label": "Bins",
-      "value": "19.910"
+      "value": "20.054"
      },
      {
       "label": "Planillas",
-      "value": "790"
+      "value": "795"
      },
      {
       "label": "Plantas",
@@ -5258,19 +5049,19 @@
     "filas": [
      [
       "CENTRAL FRUTICOLA PUQUILLAY",
-      441,
-      11335,
-      295371,
-      2352251,
+      443,
+      11389,
+      296667,
+      2384324.8,
       55.3
      ],
      [
       "CENTRAL FRUTICOLA TUNICHE",
-      339,
-      8152,
-      211983,
-      1816212.4000000001,
-      42.7
+      342,
+      8242,
+      214143,
+      1836210.4000000001,
+      42.6
      ],
      [
       "GARCES FRUIT CHAMONATE",
@@ -5278,26 +5069,26 @@
       423,
       10152,
       87596,
-      2.1
+      2.0
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027'",
     "esperado": {
-     "kilos": 4256059,
-     "bins": 19910,
-     "planillas": 790,
-     "envases": 517506,
+     "kilos": 4308131,
+     "bins": 20054,
+     "planillas": 795,
+     "envases": 520962,
      "grupos": 3,
      "primeros": [
       [
        "CENTRAL FRUTICOLA PUQUILLAY",
-       2352251
+       2384325
       ],
       [
        "CENTRAL FRUTICOLA TUNICHE",
-       1816212
+       1836210
       ],
       [
        "GARCES FRUIT CHAMONATE",
@@ -5309,7 +5100,7 @@
    "planes": [
     {
      "pregunta": "kilos por especie; kilos por planta",
-     "entrada": "Pregunta anterior: kilos por especie\nRespuesta anterior: Kilos por especie. 5 especies recibieron 4.256.059 kg. Lidera CEREZAS con 2.674.441 kg (62,8%).\nColumnas de la tabla anterior: Especie, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: kilos por planta",
+     "entrada": "Pregunta anterior: kilos por especie\nRespuesta anterior: Kilos por especie. 5 especies recibieron 4.308.131 kg. Lidera CEREZAS con 2.674.441 kg (62,1%).\nColumnas de la tabla anterior: Especie, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: kilos por planta",
      "plan": {
       "intencion": "resumen",
       "agrupar_por": "facility",
@@ -5333,32 +5124,32 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 8.4,
+   "segundos": 12.6,
    "app": {
     "titulo": "Resumen de proceso",
     "filtros": [
-     "16-12-2026"
+     "17-12-2026"
     ],
     "stats": [
      {
       "label": "Kilos procesados",
-      "value": "53.803 kg"
+      "value": "828 kg"
      },
      {
       "label": "Exportación",
-      "value": "40.565 kg (75,4%)"
+      "value": "807 kg (97,4%)"
      },
      {
       "label": "Comercial",
-      "value": "1.400 kg (2,6%)"
+      "value": "0 kg (0,0%)"
      },
      {
       "label": "Cajas producidas",
-      "value": "4.205"
+      "value": "58"
      },
      {
       "label": "Procesos",
-      "value": "5"
+      "value": "2"
      }
     ],
     "columnas": null,
@@ -5375,8 +5166,8 @@
      "plan": {
       "intencion": "resumen",
       "agrupar_por": "ninguno",
-      "desde": "2026-12-16",
-      "hasta": "2026-12-16",
+      "desde": "2026-12-17",
+      "hasta": "2026-12-17",
       "usa_filtros_anteriores": false
      },
      "motor": "ia"
@@ -5392,28 +5183,28 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 9.9,
+   "segundos": 17.2,
    "app": {
     "titulo": "Resumen de packing",
     "filtros": [
-     "14-12-2026 al 17-12-2026"
+     "14-12-2026 al 18-12-2026"
     ],
     "stats": [
      {
       "label": "Cajas embaladas",
-      "value": "31.545"
+      "value": "54.789"
      },
      {
       "label": "Kilos embalados",
-      "value": "148.399 kg"
+      "value": "205.172 kg"
      },
      {
       "label": "Cajas equivalentes",
-      "value": "19.825"
+      "value": "27.936"
      },
      {
       "label": "Pallets",
-      "value": "294"
+      "value": "381"
      }
     ],
     "columnas": null,
@@ -5431,7 +5222,7 @@
       "intencion": "resumen",
       "agrupar_por": "ninguno",
       "desde": "2026-12-14",
-      "hasta": "2026-12-17",
+      "hasta": "2026-12-18",
       "usa_filtros_anteriores": false
      },
      "motor": "ia"
@@ -5447,22 +5238,22 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.2,
+   "segundos": 11.4,
    "app": {
     "titulo": "Existencia de fruta",
     "filtros": null,
     "stats": [
      {
       "label": "Kilos en existencia",
-      "value": "679.280 kg"
+      "value": "693.592 kg"
      },
      {
       "label": "Envases",
-      "value": "48.860"
+      "value": "44.823"
      },
      {
       "label": "Bins",
-      "value": "10.556"
+      "value": "10.843"
      }
     ],
     "columnas": null,
@@ -5496,7 +5287,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 4.2,
+   "segundos": 4.3,
    "app": {
     "titulo": "Cuenta de envases",
     "filtros": [
@@ -5505,7 +5296,7 @@
     "stats": [
      {
       "label": "Envases despachados",
-      "value": "491.735"
+      "value": "495.373"
      },
      {
       "label": "Envases devueltos",
@@ -5513,11 +5304,11 @@
      },
      {
       "label": "Saldo (despachados menos devueltos)",
-      "value": "-10.719"
+      "value": "-7.081"
      },
      {
       "label": "Movimientos",
-      "value": "2.744"
+      "value": "2.754"
      }
     ],
     "columnas": null,
@@ -5560,7 +5351,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 9.1,
+   "segundos": 9.2,
    "app": {
     "titulo": "Resumen de proceso",
     "filtros": [
@@ -5621,7 +5412,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 8.5,
+   "segundos": 7.9,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -5685,7 +5476,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.9,
+   "segundos": 7.2,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -5751,7 +5542,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.6,
+   "segundos": 2.5,
    "app": {
     "titulo": "Kilos por productor",
     "filtros": [
@@ -5764,7 +5555,7 @@
      },
      {
       "label": "Kilos de esas filas",
-      "value": "4.257.484 kg"
+      "value": "4.308.131 kg"
      },
      {
       "label": "Parte del total",
@@ -5782,19 +5573,19 @@
     "filas": [
      [
       "AGRICOLA PERSICA SPA",
-      234,
-      6145,
-      162561,
-      1259753.8,
-      29.6
+      236,
+      6199,
+      163857,
+      1273003.6000000003,
+      29.5
      ],
      [
       "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
       178,
       3812,
       102807,
-      853788.5599999999,
-      20.1
+      853788.56,
+      19.8
      ],
      [
       "SOCIEDAD AGRICOLA LIBERTAD SPA",
@@ -5802,23 +5593,23 @@
       3564,
       91905,
       813861.64,
-      19.1
+      18.9
+     ],
+     [
+      "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+      124,
+      3321,
+      79704,
+      684019.6000000001,
+      15.9
      ],
      [
       "AGRICOLA TUNITEC LIMITADA",
       112,
       3158,
       82689,
-      666058.7999999999,
-      15.6
-     ],
-     [
-      "SOCIEDAD AGRICOLA SANTA ROSA SPA",
-      121,
-      3231,
-      77544,
-      664021.6000000001,
-      15.6
+      683457.7999999999,
+      15.9
      ]
     ]
    },
@@ -5829,7 +5620,7 @@
      "primeros": [
       [
        "AGRICOLA PERSICA SPA",
-       1259754
+       1273004
       ],
       [
        "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
@@ -5840,12 +5631,12 @@
        813862
       ],
       [
-       "AGRICOLA TUNITEC LIMITADA",
-       666059
+       "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+       684020
       ],
       [
-       "SOCIEDAD AGRICOLA SANTA ROSA SPA",
-       664022
+       "AGRICOLA TUNITEC LIMITADA",
+       683458
       ]
      ]
     }
@@ -5875,7 +5666,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 8.6,
+   "segundos": 7.3,
    "app": {
     "titulo": "Kilos por variedad",
     "filtros": [
@@ -5885,15 +5676,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "1.583.043 kg"
+      "value": "1.633.690 kg"
      },
      {
       "label": "Bins",
-      "value": "7.354"
+      "value": "7.498"
      },
      {
       "label": "Planillas",
-      "value": "287"
+      "value": "292"
      },
      {
       "label": "Variedades",
@@ -5911,11 +5702,11 @@
     "filas": [
      [
       "PLUM CHERRY",
-      30,
-      978,
-      23472,
-      229678,
-      14.5
+      31,
+      992,
+      23808,
+      246268.8,
+      15.1
      ],
      [
       "BOREAL",
@@ -5923,7 +5714,7 @@
       1009,
       24216,
       228202,
-      14.4
+      14.0
      ],
      [
       "LADY ROSE",
@@ -5931,15 +5722,15 @@
       643,
       15432,
       154621,
-      9.8
+      9.5
      ],
      [
       "ANDES ROYAL",
-      30,
-      992,
-      23808,
-      129722,
-      8.2
+      31,
+      1032,
+      24768,
+      143780,
+      8.8
      ],
      [
       "SWEET RED DIAMOND",
@@ -5947,22 +5738,22 @@
       338,
       8112,
       77235,
-      4.9
+      4.7
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND Especie <> 'CEREZAS'",
     "esperado": {
-     "kilos": 1583043,
-     "bins": 7354,
-     "planillas": 287,
-     "envases": 186429,
+     "kilos": 1633690,
+     "bins": 7498,
+     "planillas": 292,
+     "envases": 189885,
      "grupos": 26,
      "primeros": [
       [
        "PLUM CHERRY",
-       229678
+       246269
       ],
       [
        "BOREAL",
@@ -5974,7 +5765,7 @@
       ],
       [
        "ANDES ROYAL",
-       129722
+       143780
       ],
       [
        "SWEET RED DIAMOND",
@@ -6009,7 +5800,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 8.1,
+   "segundos": 6.3,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -6054,7 +5845,7 @@
       "intencion": "resumen",
       "agrupar_por": "ninguno",
       "desde": "2026-12-14",
-      "hasta": "2026-12-17",
+      "hasta": "2026-12-18",
       "usa_filtros_anteriores": false
      },
      "motor": "ia"
@@ -6115,83 +5906,36 @@
    "turnos": [
     "qué transportista trajo el lote P00043"
    ],
-   "tipo": "ranking",
+   "tipo": "dato",
    "estado": "ok",
    "problemas": [],
-   "avisos": [],
-   "segundos": 6.1,
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 0.1,
    "app": {
-    "titulo": "Kilos por transportista",
+    "titulo": "Transportista",
     "filtros": [
-     "Temporada actual: 2026-2027",
      "Lote: P00043"
     ],
-    "stats": [
-     {
-      "label": "Kilos",
-      "value": "7.576 kg"
-     },
-     {
-      "label": "Bins",
-      "value": "36"
-     },
-     {
-      "label": "Planillas",
-      "value": "1"
-     },
-     {
-      "label": "Transportistas",
-      "value": "1"
-     }
-    ],
-    "columnas": [
-     "Transportista",
-     "Planillas",
-     "Bins",
-     "Envases",
-     "Kilos",
-     "% Kilos"
-    ],
-    "filas": [
-     [
-      "DIEGO LARA",
-      1,
-      36,
-      864,
-      7576,
-      100.0
-     ]
-    ]
+    "stats": null,
+    "columnas": null,
+    "filas": []
    },
    "sql": {
-    "where": "NombreTemporada = '2026-2027' AND Lote = 'P00043'",
+    "where": "Lote = 'P00043'",
     "esperado": {
-     "kilos": 7576,
-     "bins": 36,
-     "planillas": 1,
-     "envases": 864,
-     "grupos": 1,
-     "primeros": [
-      [
-       "DIEGO LARA",
-       7576
-      ]
+     "valores": [
+      "DIEGO LARA"
      ]
     }
    },
    "planes": [
     {
      "pregunta": "qué transportista trajo el lote P00043",
-     "entrada": "No hay respuesta anterior.\nPregunta: qué transportista trajo el lote P00043",
-     "plan": {
-      "intencion": "resumen",
-      "agrupar_por": "transportista",
-      "desde": "",
-      "hasta": "",
-      "usa_filtros_anteriores": false,
-      "lote": "P00043"
-     },
-     "motor": "ia"
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
     }
    ]
   },
@@ -6200,60 +5944,36 @@
    "turnos": [
     "en qué fecha llegó el lote P00039"
    ],
-   "tipo": "resumen",
+   "tipo": "dato",
    "estado": "ok",
    "problemas": [],
-   "avisos": [],
-   "segundos": 6.0,
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 0.1,
    "app": {
-    "titulo": "Resumen de recepción",
+    "titulo": "Fecha de recepción",
     "filtros": [
-     "Temporada actual: 2026-2027",
      "Lote: P00039"
     ],
-    "stats": [
-     {
-      "label": "Kilos",
-      "value": "6.562 kg"
-     },
-     {
-      "label": "Bins",
-      "value": "30"
-     },
-     {
-      "label": "Planillas",
-      "value": "1"
-     },
-     {
-      "label": "Envases",
-      "value": "720"
-     }
-    ],
+    "stats": null,
     "columnas": null,
     "filas": []
    },
    "sql": {
-    "where": "NombreTemporada = '2026-2027' AND Lote = 'P00039'",
+    "where": "Lote = 'P00039'",
     "esperado": {
-     "kilos": 6562,
-     "bins": 30,
-     "planillas": 1,
-     "envases": 720
+     "valores": [
+      "10-11-2026"
+     ]
     }
    },
    "planes": [
     {
      "pregunta": "en qué fecha llegó el lote P00039",
-     "entrada": "No hay respuesta anterior.\nPregunta: en qué fecha llegó el lote P00039",
-     "plan": {
-      "intencion": "resumen",
-      "agrupar_por": "ninguno",
-      "desde": "",
-      "hasta": "",
-      "usa_filtros_anteriores": false,
-      "lote": "P00039"
-     },
-     "motor": "ia"
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
     }
    ]
   },
@@ -6266,7 +5986,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 10.7,
+   "segundos": 10.3,
    "app": {
     "titulo": "Kilos por productor",
     "filtros": [
@@ -6275,15 +5995,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "4.257.484 kg"
+      "value": "4.308.131 kg"
      },
      {
       "label": "Bins",
-      "value": "19.910"
+      "value": "20.054"
      },
      {
       "label": "Planillas",
-      "value": "790"
+      "value": "795"
      },
      {
       "label": "Productores",
@@ -6301,11 +6021,11 @@
     "filas": [
      [
       "AGRICOLA PERSICA SPA",
-      234,
-      6145,
-      162561,
-      1259753.8,
-      29.6
+      236,
+      6199,
+      163857,
+      1273003.6000000003,
+      29.5
      ],
      [
       "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
@@ -6313,7 +6033,7 @@
       3812,
       102807,
       853788.56,
-      20.1
+      19.8
      ],
      [
       "SOCIEDAD AGRICOLA LIBERTAD SPA",
@@ -6321,38 +6041,38 @@
       3564,
       91905,
       813861.64,
-      19.1
+      18.9
+     ],
+     [
+      "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+      124,
+      3321,
+      79704,
+      684019.6000000001,
+      15.9
      ],
      [
       "AGRICOLA TUNITEC LIMITADA",
       112,
       3158,
       82689,
-      666058.7999999999,
-      15.6
-     ],
-     [
-      "SOCIEDAD AGRICOLA SANTA ROSA SPA",
-      121,
-      3231,
-      77544,
-      664021.6000000001,
-      15.6
+      683457.8,
+      15.9
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027'",
     "esperado": {
-     "kilos": 4257484,
-     "bins": 19910,
-     "planillas": 790,
-     "envases": 517506,
+     "kilos": 4308131,
+     "bins": 20054,
+     "planillas": 795,
+     "envases": 520962,
      "grupos": 5,
      "primeros": [
       [
        "AGRICOLA PERSICA SPA",
-       1259754
+       1273004
       ],
       [
        "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
@@ -6363,12 +6083,12 @@
        813862
       ],
       [
-       "AGRICOLA TUNITEC LIMITADA",
-       666059
+       "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+       684020
       ],
       [
-       "SOCIEDAD AGRICOLA SANTA ROSA SPA",
-       664022
+       "AGRICOLA TUNITEC LIMITADA",
+       683458
       ]
      ]
     }
@@ -6397,7 +6117,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.6,
+   "segundos": 7.3,
    "app": {
     "titulo": "Kilos por planta",
     "filtros": [
@@ -6406,15 +6126,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "4.257.484 kg"
+      "value": "4.308.131 kg"
      },
      {
       "label": "Bins",
-      "value": "19.910"
+      "value": "20.054"
      },
      {
       "label": "Planillas",
-      "value": "790"
+      "value": "795"
      },
      {
       "label": "Plantas",
@@ -6432,19 +6152,19 @@
     "filas": [
      [
       "CENTRAL FRUTICOLA PUQUILLAY",
-      441,
-      11335,
-      295371,
-      2353676,
+      443,
+      11389,
+      296667,
+      2384324.8,
       55.3
      ],
      [
       "CENTRAL FRUTICOLA TUNICHE",
-      339,
-      8152,
-      211983,
-      1816212.4000000001,
-      42.7
+      342,
+      8242,
+      214143,
+      1836210.4000000001,
+      42.6
      ],
      [
       "GARCES FRUIT CHAMONATE",
@@ -6452,26 +6172,26 @@
       423,
       10152,
       87596,
-      2.1
+      2.0
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027'",
     "esperado": {
-     "kilos": 4257484,
-     "bins": 19910,
-     "planillas": 790,
-     "envases": 517506,
+     "kilos": 4308131,
+     "bins": 20054,
+     "planillas": 795,
+     "envases": 520962,
      "grupos": 3,
      "primeros": [
       [
        "CENTRAL FRUTICOLA PUQUILLAY",
-       2353676
+       2384325
       ],
       [
        "CENTRAL FRUTICOLA TUNICHE",
-       1816212
+       1836210
       ],
       [
        "GARCES FRUIT CHAMONATE",
@@ -6504,7 +6224,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.9,
+   "segundos": 8.9,
    "app": {
     "titulo": "Kilos por especie",
     "filtros": [
@@ -6513,15 +6233,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "4.257.484 kg"
+      "value": "4.308.131 kg"
      },
      {
       "label": "Bins",
-      "value": "19.910"
+      "value": "20.054"
      },
      {
       "label": "Planillas",
-      "value": "790"
+      "value": "795"
      },
      {
       "label": "Especies",
@@ -6543,23 +6263,23 @@
       12556,
       331077,
       2674441.3999999994,
-      62.8
+      62.1
      ],
      [
       "CIRUELAS",
-      109,
-      3120,
-      79665,
-      638939,
-      15.0
+      111,
+      3174,
+      80961,
+      669587.8,
+      15.5
      ],
      [
       "NECTARINES",
-      112,
-      2806,
-      67344,
-      634634,
-      14.9
+      115,
+      2896,
+      69504,
+      654632,
+      15.2
      ],
      [
       "DURAZNOS",
@@ -6567,7 +6287,7 @@
       1218,
       29232,
       260045,
-      6.1
+      6.0
      ],
      [
       "DAMASCOS",
@@ -6575,17 +6295,17 @@
       210,
       10188,
       49425,
-      1.2
+      1.1
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027'",
     "esperado": {
-     "kilos": 4257484,
-     "bins": 19910,
-     "planillas": 790,
-     "envases": 517506,
+     "kilos": 4308131,
+     "bins": 20054,
+     "planillas": 795,
+     "envases": 520962,
      "grupos": 5,
      "primeros": [
       [
@@ -6594,11 +6314,11 @@
       ],
       [
        "CIRUELAS",
-       638939
+       669588
       ],
       [
        "NECTARINES",
-       634634
+       654632
       ],
       [
        "DURAZNOS",
@@ -6635,7 +6355,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 5.7,
+   "segundos": 6.7,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -6685,6 +6405,688 @@
       "lote": "P00228"
      },
      "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "u100",
+   "turnos": [
+    "kilos del lote 3947",
+    "podrias darme el numero de Guia SII?"
+   ],
+   "tipo": "dato",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 6.1,
+   "app": {
+    "titulo": "Guía SII",
+    "filtros": [
+     "Lote: 3947"
+    ],
+    "stats": null,
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "Lote = '3947'",
+    "esperado": {
+     "valores": [
+      "13359"
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos del lote 3947",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos del lote 3947",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "lote": "3947"
+     },
+     "motor": "ia"
+    },
+    {
+     "pregunta": "podrias darme el numero de Guia SII?",
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
+    }
+   ]
+  },
+  {
+   "id": "u101",
+   "turnos": [
+    "cual es la guia sii del lote 3947",
+    "¿y la patente?"
+   ],
+   "tipo": "dato",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 0.2,
+   "app": {
+    "titulo": "Patente",
+    "filtros": [
+     "Lote: 3947"
+    ],
+    "stats": null,
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "Lote = '3947'",
+    "esperado": {
+     "valores": [
+      "PL4856"
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "cual es la guia sii del lote 3947",
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
+    },
+    {
+     "pregunta": "¿y la patente?",
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
+    }
+   ]
+  },
+  {
+   "id": "u102",
+   "turnos": [
+    "si me refiero al numero de guia SII del lote 3947"
+   ],
+   "tipo": "dato",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 0.1,
+   "app": {
+    "titulo": "Guía SII",
+    "filtros": [
+     "Lote: 3947"
+    ],
+    "stats": null,
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "Lote = '3947'",
+    "esperado": {
+     "valores": [
+      "13359"
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "si me refiero al numero de guia SII del lote 3947",
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
+    }
+   ]
+  },
+  {
+   "id": "u103",
+   "turnos": [
+    "a qué hora llegó el lote P00039?"
+   ],
+   "tipo": "dato",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 0.2,
+   "app": {
+    "titulo": "Hora de recepción",
+    "filtros": [
+     "Lote: P00039"
+    ],
+    "stats": null,
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "Lote = 'P00039'",
+    "esperado": {
+     "valores": [
+      "11:44"
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "a qué hora llegó el lote P00039?",
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
+    }
+   ]
+  },
+  {
+   "id": "u104",
+   "turnos": [
+    "kilos y guia del lote 3947"
+   ],
+   "tipo": "dato",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 6.4,
+   "app": {
+    "titulo": "Resumen de recepción",
+    "filtros": [
+     "Temporada actual: 2026-2027",
+     "Lote: 3947"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "6.741 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "30"
+     },
+     {
+      "label": "Planillas",
+      "value": "1"
+     },
+     {
+      "label": "Envases",
+      "value": "720"
+     }
+    ],
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "Lote = '3947'",
+    "esperado": {
+     "valores": [
+      "13359"
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos y guia del lote 3947",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos y guia del lote 3947",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "lote": "3947",
+      "columnas": [
+       "Kilos",
+       "Planillas"
+      ]
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "u105",
+   "turnos": [
+    "que guia sii tiene el lote X12345"
+   ],
+   "tipo": "sin_datos",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 0.1,
+   "app": {
+    "titulo": "Sin resultados",
+    "filtros": [
+     "Lote: X12345"
+    ],
+    "stats": null,
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "Lote = 'X12345'",
+    "esperado": {}
+   },
+   "planes": [
+    {
+     "pregunta": "que guia sii tiene el lote X12345",
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
+    }
+   ]
+  },
+  {
+   "id": "u106",
+   "turnos": [
+    "hay alguna guia de uso de la app?"
+   ],
+   "tipo": "ayuda",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 7.6,
+   "app": {
+    "titulo": "Sobre este chat",
+    "filtros": null,
+    "stats": null,
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "1=1",
+    "esperado": {}
+   },
+   "planes": [
+    {
+     "pregunta": "hay alguna guia de uso de la app?",
+     "entrada": "No hay respuesta anterior.\nPregunta: hay alguna guia de uso de la app?",
+     "plan": {
+      "intencion": "ayuda",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "u107",
+   "turnos": [
+    "kilos del lote 3947",
+    "y el csg te lo puedo pedir?"
+   ],
+   "tipo": "dato",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 7.0,
+   "app": {
+    "titulo": "CSG",
+    "filtros": [
+     "Lote: 3947"
+    ],
+    "stats": null,
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "Lote = '3947'",
+    "esperado": {
+     "valores": [
+      "92279"
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos del lote 3947",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos del lote 3947",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "lote": "3947"
+     },
+     "motor": "ia"
+    },
+    {
+     "pregunta": "y el csg te lo puedo pedir?",
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
+    }
+   ]
+  },
+  {
+   "id": "u108",
+   "turnos": [
+    "kilos del lote 3947",
+    "al csg de el lote solicitado"
+   ],
+   "tipo": "dato",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 6.0,
+   "app": {
+    "titulo": "CSG",
+    "filtros": [
+     "Lote: 3947"
+    ],
+    "stats": null,
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "Lote = '3947'",
+    "esperado": {
+     "valores": [
+      "92279"
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos del lote 3947",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos del lote 3947",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "lote": "3947"
+     },
+     "motor": "ia"
+    },
+    {
+     "pregunta": "al csg de el lote solicitado",
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
+    }
+   ]
+  },
+  {
+   "id": "u109",
+   "turnos": [
+    "kilos del lote 3947",
+    "¿de qué productor es?"
+   ],
+   "tipo": "dato",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 5.9,
+   "app": {
+    "titulo": "Productor",
+    "filtros": [
+     "Lote: 3947"
+    ],
+    "stats": null,
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "Lote = '3947'",
+    "esperado": {
+     "valores": [
+      "AGRICOLA RINCONADA DE LOS ALAMOS S.A."
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos del lote 3947",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos del lote 3947",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "lote": "3947"
+     },
+     "motor": "ia"
+    },
+    {
+     "pregunta": "¿de qué productor es?",
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
+    }
+   ]
+  },
+  {
+   "id": "u110",
+   "turnos": [
+    "qué variedad trae el lote P00039"
+   ],
+   "tipo": "dato",
+   "estado": "mal",
+   "problemas": [
+    "falta el valor SANTINA"
+   ],
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 0.1,
+   "app": {
+    "titulo": "No hay datos de eso",
+    "filtros": null,
+    "stats": null,
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "Lote = 'P00039'",
+    "esperado": {
+     "valores": [
+      "SANTINA"
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "qué variedad trae el lote P00039",
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
+    }
+   ]
+  },
+  {
+   "id": "u111",
+   "turnos": [
+    "kilos del lote 3947",
+    "y que numero de kilo/ensave tiene este lote?"
+   ],
+   "tipo": "medida",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 6.7,
+   "app": {
+    "titulo": "Kilos por envase",
+    "filtros": [
+     "Lote: 3947"
+    ],
+    "stats": null,
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "Lote = '3947'",
+    "esperado": {
+     "valor": "9,4"
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos del lote 3947",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos del lote 3947",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "lote": "3947"
+     },
+     "motor": "ia"
+    },
+    {
+     "pregunta": "y que numero de kilo/ensave tiene este lote?",
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
+    }
+   ]
+  },
+  {
+   "id": "u112",
+   "turnos": [
+    "cuantos kilos por bin trae el lote P00039"
+   ],
+   "tipo": "medida",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 0.1,
+   "app": {
+    "titulo": "Kilos por bin",
+    "filtros": [
+     "Lote: P00039"
+    ],
+    "stats": null,
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "Lote = 'P00039'",
+    "esperado": {
+     "valor": "218,7"
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "cuantos kilos por bin trae el lote P00039",
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
+    }
+   ]
+  },
+  {
+   "id": "u113",
+   "turnos": [
+    "promedio de kilos por envase de las cerezas"
+   ],
+   "tipo": "medida",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 0.3,
+   "app": {
+    "titulo": "Kilos por envase",
+    "filtros": [
+     "Especie: CEREZAS",
+     "Temporada: 2026-2027"
+    ],
+    "stats": null,
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Especie = 'CEREZAS'",
+    "esperado": {
+     "valor": "8,1"
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "promedio de kilos por envase de las cerezas",
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
+    }
+   ]
+  },
+  {
+   "id": "u114",
+   "turnos": [
+    "kilos del lote 3947",
+    "y que numero de kilo/ensave tiene este lote?",
+    "¿y por bin?"
+   ],
+   "tipo": "medida",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 6.0,
+   "app": {
+    "titulo": "Kilos por bin",
+    "filtros": [
+     "Lote: 3947"
+    ],
+    "stats": null,
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "Lote = '3947'",
+    "esperado": {
+     "valor": "224,7"
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos del lote 3947",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos del lote 3947",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "lote": "3947"
+     },
+     "motor": "ia"
+    },
+    {
+     "pregunta": "y que numero de kilo/ensave tiene este lote?",
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
+    },
+    {
+     "pregunta": "¿y por bin?",
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
     }
    ]
   }

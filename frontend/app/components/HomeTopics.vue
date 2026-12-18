@@ -36,7 +36,7 @@ function usar(item: TopicItem) {
   <div class="home-topics" :class="{ narrow }">
     <p class="label">Sugerencias para empezar</p>
     <div class="topics">
-      <section v-for="t in topics" :key="t.title" class="topic" :class="{ open: !narrow || abierto === t.title }">
+      <section v-for="(t, ti) in topics" :key="t.title" class="topic" :style="{ '--i': ti }" :class="{ open: !narrow || abierto === t.title }">
         <component
           :is="narrow ? 'button' : 'h3'"
           class="topic-title"
@@ -51,8 +51,9 @@ function usar(item: TopicItem) {
         </component>
         <div v-if="!narrow || abierto === t.title" class="items">
           <button
-            v-for="item in t.items"
+            v-for="(item, ii) in t.items"
             :key="item.label"
+            :style="{ '--j': ii }"
             type="button"
             class="item"
             :disabled="disabled"
@@ -137,12 +138,38 @@ function usar(item: TopicItem) {
   line-height: 1.3;
   text-align: left;
   cursor: pointer;
-  transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease);
+  transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), transform 0.15s var(--ease);
 }
 
 .item svg {
   flex-shrink: 0;
   color: var(--muted);
+  transition: transform 0.25s var(--ease-pop), color var(--dur-1) var(--ease);
+}
+
+.item:hover:not(:disabled) svg {
+  transform: translate(2px, -2px);
+  color: var(--tuniche-verde, #46a94c);
+}
+
+.item:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+/* Entrada en cascada: cada tema y luego sus sugerencias */
+.topic {
+  animation: mv-subir var(--dur-2) var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 80ms + 250ms);
+}
+
+.item {
+  animation: mv-pop 0.4s var(--ease-pop) both;
+  animation-delay: calc(var(--i, 0) * 80ms + var(--j, 0) * 50ms + 330ms);
+}
+
+/* Celular: al abrir un tema, sus sugerencias aparecen sin esperar */
+.narrow .item {
+  animation-delay: calc(var(--j, 0) * 50ms);
 }
 
 .item span {

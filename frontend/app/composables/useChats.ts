@@ -10,6 +10,15 @@ export interface TableData {
   measures?: string[]
   // Si viene, la tabla se puede seguir paginando con "Cargar más"
   page?: { endpoint: string }
+  // Se pidió un gráfico: cómo dibujar esta misma tabla (ver ResultChart.vue)
+  chart?: ChartSpec
+  // Ranking dentro de cada grupo ("los 10 lotes de cada productor"): primera columna = grupo
+  anidada?: boolean
+}
+
+export interface ChartSpec {
+  tipo: 'barras' | 'linea' | 'comparar' | 'multiples' | 'pares' | 'torta' | 'tortas'
+  medida: string
 }
 
 // Respuesta ordenada del backend (título, cifras, puntos, sugerencias)
@@ -45,6 +54,8 @@ export interface ChatMessage {
   error?: boolean
   // Mientras llega la respuesta: en qué va ("Consultando los datos…")
   status?: string
+  // La frase de arriba es la de plantilla y se reemplaza cuando empiece a llegar el texto del modelo
+  leadProvisional?: boolean
   // Valoración del usuario: 1 le sirvió, -1 no le sirvió
   rating?: 1 | -1
   // El usuario detuvo la respuesta antes de que terminara
@@ -96,7 +107,7 @@ export interface Chat {
 // Eventos de /api/chat/stream
 type StreamEvent =
   | { tipo: 'estado', paso: string }
-  | { tipo: 'datos', respuesta: ChatResponse }
+  | { tipo: 'datos', respuesta: ChatResponse & { lead_provisional?: boolean } }
   | { tipo: 'texto', delta: string }
   | { tipo: 'parte', respuesta: ChatResponse }
   | { tipo: 'fin', respuesta: ChatResponse }
@@ -416,12 +427,20 @@ export function useChats() {
         if (event.tipo === 'estado') {
           reply.status = STATUS[event.paso] ?? ''
         } else if (event.tipo === 'datos') {
+          // Cifras, tabla y la frase de plantilla: la tarjeta ya se puede leer completa
           reply.answer = event.respuesta.answer
           reply.table = event.respuesta.table ?? undefined
+          reply.leadProvisional = !!event.respuesta.lead_provisional
         } else if (event.tipo === 'texto') {
-          // El texto va a la respuesta ordenada si ya llegaron sus cifras; si no, es un mensaje simple
-          if (reply.answer) reply.answer.lead = (reply.answer.lead ?? '') + event.delta
-          else reply.text = (reply.text ?? '') + event.delta
+          // El texto va a la respuesta ordenada si ya llegaron sus cifras; si no, es un mensaje simple.
+          // El primer trozo del modelo reemplaza la frase de plantilla, en el mismo lugar
+          if (reply.answer) {
+            if (reply.leadProvisional) {
+              reply.answer.lead = ''
+              reply.leadProvisional = false
+            }
+            reply.answer.lead = (reply.answer.lead ?? '') + event.delta
+          } else reply.text = (reply.text ?? '') + event.delta
         } else if (event.tipo === 'parte') {
           // Terminó una de varias consultas del mismo mensaje: lo que siga va en una respuesta nueva
           reply = advance(event.respuesta)

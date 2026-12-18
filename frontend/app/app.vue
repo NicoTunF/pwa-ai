@@ -505,13 +505,23 @@ watch(() => chat.value?.compareForm, (form) => {
         <!-- Los mensajes nuevos entran deslizándose; al cambiar de chat (otra key) no se animan -->
         <TransitionGroup :key="activeId ?? ''" name="msg" tag="div" class="messages-inner">
           <div v-for="msg in chat.messages" :key="msg.id" class="msg" :class="msg.role">
-            <div class="bubble" :class="{ error: msg.error, wide: msg.table || msg.answer }">
-              <!-- Esperando: los puntitos y en qué va. Cuando empieza a llegar la respuesta, se muestra -->
-              <span v-if="msg.loading && !msg.table && !msg.answer && !msg.text" class="typing">
-                <i /><i /><i />
-                <span v-if="msg.status" class="typing-status">{{ msg.status }}</span>
-              </span>
+            <div class="bubble" :class="{ error: msg.error, wide: msg.table || msg.answer || (msg.loading && msg.role === 'bot') }">
+              <!-- Esperando: en qué va y el esqueleto de la tarjeta (reserva el espacio: al llegar la respuesta
+                   no salta todo). Cuando empieza a llegar la respuesta, se muestra -->
+              <div v-if="msg.loading && !msg.table && !msg.answer && !msg.text" class="esqueleto" aria-busy="true">
+                <span class="typing">
+                  <i /><i /><i />
+                  <span class="typing-status">{{ msg.status || 'Entendiendo la pregunta…' }}</span>
+                </span>
+                <span class="esq-linea larga" />
+                <span class="esq-linea" />
+                <span class="esq-tarjetas"><i /><i /><i /><i /></span>
+              </div>
               <template v-else>
+                <!-- Ya están las cifras y el modelo está redactando: se avisa en una línea, sin mover nada -->
+                <span v-if="msg.loading && msg.answer && msg.status" class="redactando">
+                  <i /><i /><i /> {{ msg.status }}
+                </span>
                 <ChatAnswer
                   v-if="msg.answer"
                   :answer="msg.answer"
@@ -598,7 +608,7 @@ watch(() => chat.value?.compareForm, (form) => {
                     Editar pregunta
                   </button>
                   <button type="button" title="Pedir la respuesta de nuevo" @click="redo">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <svg data-girar viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5" />
                     </svg>
                     Regenerar
@@ -740,6 +750,11 @@ watch(() => chat.value?.compareForm, (form) => {
 <style>
 /* Movimiento: curvas y tiempos compartidos por toda la app */
 :root {
+  /* Colores de la marca Tuniche */
+  --tuniche-negro: #231f20;
+  --tuniche-rojo: #e32428;
+  --tuniche-verde: #46a94c;
+  --tuniche-blanco: #ffffff;
   /* Frena suave al llegar: los elementos se deslizan y se asientan sin golpe */
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   /* Acelera y frena suave: para fundidos largos (tema, logos) */
@@ -748,6 +763,49 @@ watch(() => chat.value?.compareForm, (form) => {
   --dur-2: 0.5s;  /* aparecer y desaparecer */
   --dur-3: 0.8s;  /* entradas de pantalla */
   --dur-theme: 0.25s; /* cambio de tema claro/oscuro */
+  /* Rebote leve: para lo que "salta" a la vista (píldoras, puntos) */
+  --ease-pop: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --paso: 45ms; /* desfase entre elementos de una misma lista */
+}
+
+/* Animaciones compartidas (los componentes las usan por nombre).
+   Las listas usan --i (posición) para entrar en cascada: calc(min(var(--i), 12) * var(--paso)) */
+@keyframes mv-subir {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes mv-aparecer {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes mv-pop {
+  from { opacity: 0; transform: scale(0.9); }
+  to { opacity: 1; transform: none; }
+}
+
+@keyframes mv-crecer {
+  from { transform: scaleX(0); }
+  to { transform: none; }
+}
+
+@keyframes mv-deslizar {
+  from { opacity: 0; transform: translateX(-10px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Quien pidió menos movimiento en su sistema no ve animaciones (solo cambios instantáneos) */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    transition-delay: 0s !important;
+  }
 }
 
 /* Vidrio difuminado para botones que flotan sobre el contenido */
@@ -1078,11 +1136,12 @@ html, body {
   border-bottom-right-radius: 4px;
 }
 
+/* La respuesta va libre sobre la página, sin burbuja ni borde (como un documento); solo tus mensajes van en burbuja */
 .msg.bot .bubble {
-  background: var(--panel);
-  border: 1px solid var(--border);
+  background: transparent;
+  border: none;
   color: var(--text-1);
-  border-bottom-left-radius: 4px;
+  padding: 4px 0;
 }
 
 .bubble.wide {
@@ -1104,7 +1163,12 @@ html, body {
 .msg.bot .bubble.wide {
   width: 100%;
   box-sizing: border-box;
-  padding: 16px 18px;
+  padding: 4px 0 8px;
+}
+
+.msg.bot .bubble.error {
+  padding-left: 12px;
+  border-left: 3px solid var(--danger-border);
 }
 
 .plain {
@@ -1166,6 +1230,82 @@ html, body {
   margin-left: 8px;
   font-size: 13px;
   color: var(--muted);
+}
+
+/* Esqueleto mientras se entiende y se consulta: la forma de la tarjeta, con un brillo que pasa */
+.esqueleto {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: min(560px, 100%);
+}
+
+.esq-linea,
+.esq-tarjetas i {
+  display: block;
+  border-radius: 6px;
+  background: linear-gradient(90deg, var(--panel-2) 0%, var(--border) 50%, var(--panel-2) 100%);
+  background-size: 200% 100%;
+  animation: brillo 1.4s ease-in-out infinite;
+}
+
+.esq-linea {
+  height: 12px;
+  width: 62%;
+}
+
+.esq-linea.larga {
+  width: 88%;
+}
+
+.esq-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+  margin-top: 4px;
+}
+
+.esq-tarjetas i {
+  height: 54px;
+  border-radius: 10px;
+}
+
+@keyframes brillo {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .esq-linea,
+  .esq-tarjetas i {
+    animation: none;
+  }
+}
+
+/* "Redactando la respuesta…" sobre la tarjeta ya completa */
+.redactando {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.redactando i {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--muted);
+  animation: latido 1.2s infinite ease-in-out;
+}
+
+.redactando i:nth-child(2) { animation-delay: 0.15s; }
+.redactando i:nth-child(3) { animation-delay: 0.3s; margin-right: 6px; }
+
+@keyframes latido {
+  0%, 80%, 100% { opacity: 0.25; }
+  40% { opacity: 1; }
 }
 
 /* Acciones bajo la última respuesta */
@@ -1235,6 +1375,55 @@ html, body {
 .msg-actions button:hover {
   color: var(--text-1b);
   border-color: var(--border-strong);
+}
+
+/* Valoración y acciones: aparecen después de la respuesta; los botones responden al pasar y al pulsar */
+.msg-rate,
+.msg-actions,
+.msg-stopped {
+  animation: mv-aparecer var(--dur-2) var(--ease) 0.45s both;
+}
+
+.msg-rate button,
+.msg-actions button {
+  transition: color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease), transform 0.15s var(--ease);
+}
+
+.msg-rate button svg,
+.msg-actions button svg {
+  transition: transform 0.3s var(--ease-pop);
+}
+
+.msg-rate button:hover svg {
+  transform: translateY(-1px) rotate(-8deg) scale(1.1);
+}
+
+.msg-actions button:hover svg {
+  transform: scale(1.12);
+}
+
+/* "Regenerar": el ícono da una vuelta al pasar */
+.msg-actions button:hover svg[data-girar] {
+  transform: rotate(180deg);
+}
+
+.msg-rate button:active,
+.msg-actions button:active {
+  transform: scale(0.94);
+}
+
+/* Al marcar 👍/👎 el ícono da un saltito */
+.msg-rate button.on svg {
+  animation: mv-pop 0.4s var(--ease-pop);
+}
+
+/* El esqueleto aparece suave y la respuesta lo reemplaza sin salto */
+.esqueleto {
+  animation: mv-aparecer 0.3s var(--ease) both;
+}
+
+.editing-bar {
+  animation: mv-subir 0.3s var(--ease) both;
 }
 
 .editing-bar {

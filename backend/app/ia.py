@@ -199,7 +199,7 @@ Un mes nombrado sin año corresponde a:
 {_meses_con_datos(rango)}
 Si nombra el mes con año, usa ese año. Formatos como 05-12-2025 o 5/12/25 son día-mes-año.
 
-En el paso 1 responde solo con el JSON."""
+En el paso 1 responde solo con el JSON, en una sola línea (sin saltos de línea ni sangría)."""
 
 
 # ---------- llamada a Ollama ----------
@@ -458,8 +458,10 @@ def interpretar(mensaje: str, contexto: dict, cats: dict, rango: dict) -> dict |
 # ---------- paso 2: redactar en lenguaje natural ----------
 
 ESTILO = (
-    "Escribe en español de Chile, cercano y directo, sin saludar. Parte por lo que el usuario preguntó. Lo normal "
-    "son 2 a 4 frases seguidas. Solo si el usuario pide una explicación, más detalle o una lista, puedes "
+    "Escribe en español de Chile, cercano y directo, sin saludar. Parte por lo que el usuario preguntó. Sé breve: "
+    "1 o 2 frases (como mucho 3). El usuario ya ve las tarjetas con kilos, bins, planillas y promedios, y la tabla: no "
+    "las repitas todas, di lo que responde la pregunta y, si hay un ranking, quién lidera. Solo si el usuario pide una "
+    "explicación, más detalle o una lista, puedes "
     "extenderte: hasta 8 líneas, con una lista de guiones (una línea por elemento) y **negritas** para los "
     "nombres. No uses títulos ni tablas: la tabla ya se muestra aparte. Copia las cifras tal como vienen en los datos (con punto de "
     "miles); puedes sumar o restar entre ellas, pero no calcules porcentajes nuevos (usa solo los que vienen, respetando "
@@ -497,7 +499,7 @@ def _escribir(plan: dict, pedido: str, datos: dict) -> str | None:
         "stream": False,
         **({} if modelo() in _sin_think else {"think": False}),
         "keep_alive": _env("OLLAMA_KEEP_ALIVE", "30m"),
-        "options": {"temperature": 0.2, "num_ctx": plan.get("_ctx") or 6144, "num_predict": 420},
+        "options": {"temperature": 0.2, "num_ctx": plan.get("_ctx") or 6144, "num_predict": 260},
     }
     inicio = time.monotonic()
     emitir("estado", paso="redactando")
@@ -524,7 +526,7 @@ def _escribir(plan: dict, pedido: str, datos: dict) -> str | None:
 PEDIR_PANORAMA = (
     "PASO 2. El usuario hizo una pregunta abierta sobre cómo van las cosas. Estos son los DATOS obtenidos de la "
     "base, con las comparaciones ya calculadas:\n{datos}\n\n"
-    "Coméntale lo más relevante usando solo esos datos, en 3 a 5 frases: cuánto se lleva, cómo viene la "
+    "Coméntale lo más relevante usando solo esos datos, en 2 a 4 frases (aquí sí puedes pasar de 3): cuánto se lleva, cómo viene la "
     "tendencia reciente (si los datos la traen) y quiénes pesan más. " + ESTILO + " No repitas la lista de "
     "filtros: el usuario ya la ve."
 )

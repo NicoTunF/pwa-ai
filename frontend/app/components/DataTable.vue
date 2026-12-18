@@ -6,6 +6,10 @@ const props = defineProps<{
   measures?: string[]
 }>()
 
+// Filas que aparecen entran en cascada; las que llegan con "Cargar más" empiezan su propia cascada
+const desde = ref(0)
+watch(() => props.rows.length, (n, antes) => { desde.value = n > antes ? antes : 0 })
+
 // Columnas numéricas: el título se alinea a la derecha igual que los números
 const numericCols = computed(() =>
   props.columns.map((_, j) => props.rows.some(r => typeof r[j] === 'number'))
@@ -33,7 +37,7 @@ function format(value: string | number | null, col: number) {
         </tr>
       </thead>
       <tbody>
-        <tr v-for="(row, i) in rows" :key="i">
+        <tr v-for="(row, i) in rows" :key="i" :style="{ '--i': Math.max(0, i - desde) }">
           <td
             v-for="(value, j) in row"
             :key="j"
@@ -94,6 +98,15 @@ tbody tr:nth-child(even) td {
 
 tbody tr:hover td {
   background: var(--row-hover);
+}
+
+tbody tr {
+  animation: mv-subir 0.4s var(--ease) both;
+  animation-delay: calc(min(var(--i, 0), 14) * 28ms);
+}
+
+td {
+  transition: background 0.15s;
 }
 
 th.num,

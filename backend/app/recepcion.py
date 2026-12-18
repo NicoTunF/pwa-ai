@@ -224,6 +224,59 @@ def listado(limit: int, offset: int) -> dict:
     return {"columns": columns, "rows": rows, "total": total_rows[0][0]}
 
 
+def agrupado_anidado(externo: str, interno: str, filters: dict, top: int) -> dict:
+    """Los `top` de `interno` con más kilos dentro de cada `externo` ("los 10 mayores lotes de cada productor").
+    Los grupos externos van del que más kilos tiene al que menos."""
+    (eo, to), (ei, ti) = GROUP_COLUMNS[externo], GROUP_COLUMNS[interno]
+    w, params = where(filters)
+    _, rows = run(
+        f"""
+        WITH g AS (
+            SELECT {eo} AS o, {ei} AS i, COUNT(DISTINCT {PLANILLA_KEY}) AS pl, COUNT(*) AS b,
+                   SUM(CantidadEnvasesContenidosBin) AS e, SUM(KilosBin) AS k
+            FROM {VIEW}{w}
+            GROUP BY {eo}, {ei}
+        ), r AS (
+            SELECT *, ROW_NUMBER() OVER (PARTITION BY o ORDER BY k DESC) AS n, SUM(k) OVER (PARTITION BY o) AS tot
+            FROM g
+        )
+        SELECT o, i, pl, b, e, k, CAST(100.0 * k / NULLIF(tot, 0) AS DECIMAL(5, 1))
+        FROM r WHERE n <= ? ORDER BY tot DESC, o, n
+        """,
+        [*params, int(top)],
+    )
+    return {"columns": [to, ti, "Planillas", "Bins", "Envases", "Kilos", "% del grupo"], "rows": rows,
+            "total": len(rows), "measures": ["Planillas", "Bins", "Envases", "Kilos", "% del grupo"], "anidada": True}
+
+
+# Datos puntuales que se pueden pedir de un lote o planilla ("¿cuál es la guía SII del lote 3947?")
+DATO_COLUMNS = ("GuiaSII", "Patente", "HoraRecepcion", "FechaRecepcion", "Planilla", "CSG", "Productor", "NomPredio",
+                "NomCuartel", "Variedad", "Especie", "Transportista", "Facilitie")
+
+
+def datos_puntuales(col: str, filters: dict, planilla: int | None = None, limite: int = 12) -> tuple[int, list]:
+    """Los valores distintos de `col` con esos filtros, cada uno con su planilla, planta, fecha y lote, y
+    cuántos hay en total. Solo columnas de DATO_COLUMNS (el nombre va al SQL)."""
+    if col not in DATO_COLUMNS:
+        raise ValueError(f"columna no permitida: {col}")
+    w, params = where(filters)
+    if planilla is not None:
+        w = (w + " AND " if w else " WHERE ") + "Planilla = ?"
+        params = [*params, planilla]
+    valor = FECHA if col == "FechaRecepcion" else col
+    _, rows = run(
+        f"""
+        SELECT {valor}, Planilla, Facilitie, {FECHA}, MIN(HoraRecepcion), MIN(Lote), COUNT(*) OVER ()
+        FROM {VIEW}{w}
+        GROUP BY {valor}, Planilla, Facilitie, {FECHA}
+        ORDER BY {FECHA} DESC, Planilla DESC
+        OFFSET 0 ROWS FETCH NEXT {int(limite)} ROWS ONLY
+        """,
+        params,
+    )
+    return (rows[0][6] if rows else 0), [r[:6] for r in rows]
+
+
 def resumen(filters: dict) -> dict:
     w, params = where(filters)
     _, rows = run(

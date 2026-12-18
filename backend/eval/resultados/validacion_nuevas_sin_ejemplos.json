@@ -1,0 +1,3324 @@
+{
+ "fecha": "2026-12-17",
+ "temporadas": {
+  "actual": "2026-2027",
+  "pasada": "2025-2026"
+ },
+ "resultados": [
+  {
+   "id": "n001",
+   "turnos": [
+    "cuánta fruta ha llegado en total esta temporada"
+   ],
+   "tipo": "resumen",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 4.0,
+   "app": {
+    "titulo": "Resumen de recepción",
+    "filtros": [
+     "Temporada: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "4.183.070 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "19.634"
+     },
+     {
+      "label": "Planillas",
+      "value": "781"
+     },
+     {
+      "label": "Envases",
+      "value": "510.882"
+     }
+    ],
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027'",
+    "esperado": {
+     "kilos": 4183070,
+     "bins": 19634,
+     "planillas": 781,
+     "envases": 510882
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "cuánta fruta ha llegado en total esta temporada",
+     "entrada": "No hay respuesta anterior.\nPregunta: cuánta fruta ha llegado en total esta temporada",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "temporada": "2026-2027"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n002",
+   "turnos": [
+    "kilos de early bing"
+   ],
+   "tipo": "resumen",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 2.4,
+   "app": {
+    "titulo": "Resumen de recepción",
+    "filtros": [
+     "Variedad: EARLY BING",
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "311.727 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "1.504"
+     },
+     {
+      "label": "Planillas",
+      "value": "67"
+     },
+     {
+      "label": "Envases",
+      "value": "36.096"
+     }
+    ],
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Variedad = 'EARLY BING'",
+    "esperado": {
+     "kilos": 311727,
+     "bins": 1504,
+     "planillas": 67,
+     "envases": 36096
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos de early bing",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos de early bing",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "variedad": "EARLY BING"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n003",
+   "turnos": [
+    "bins de duraznos"
+   ],
+   "tipo": "resumen",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 2.4,
+   "app": {
+    "titulo": "Resumen de recepción",
+    "filtros": [
+     "Especie: DURAZNOS",
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "260.045 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "1.218"
+     },
+     {
+      "label": "Planillas",
+      "value": "53"
+     },
+     {
+      "label": "Envases",
+      "value": "29.232"
+     }
+    ],
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Especie = 'DURAZNOS'",
+    "esperado": {
+     "kilos": 260045,
+     "bins": 1218,
+     "planillas": 53,
+     "envases": 29232
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "bins de duraznos",
+     "entrada": "No hay respuesta anterior.\nPregunta: bins de duraznos",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "especie": "DURAZNOS"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n004",
+   "turnos": [
+    "cuántos kilos entregó santa rosa"
+   ],
+   "tipo": "resumen",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 2.7,
+   "app": {
+    "titulo": "Resumen de recepción",
+    "filtros": [
+     "Productor: SOCIEDAD AGRICOLA SANTA ROSA SPA",
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "654.769 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "3.189"
+     },
+     {
+      "label": "Planillas",
+      "value": "120"
+     },
+     {
+      "label": "Envases",
+      "value": "76.536"
+     }
+    ],
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Productor = 'SOCIEDAD AGRICOLA SANTA ROSA SPA'",
+    "esperado": {
+     "kilos": 654769,
+     "bins": 3189,
+     "planillas": 120,
+     "envases": 76536
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "cuántos kilos entregó santa rosa",
+     "entrada": "No hay respuesta anterior.\nPregunta: cuántos kilos entregó santa rosa",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "productor",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "productor": "SOCIEDAD AGRICOLA SANTA ROSA SPA"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n005",
+   "turnos": [
+    "recepción de libertad en noviembre"
+   ],
+   "tipo": "resumen",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 4.9,
+   "app": {
+    "titulo": "Resumen de recepción",
+    "filtros": [
+     "01-11-2026 al 30-11-2026",
+     "Productor: SOCIEDAD AGRICOLA LIBERTAD SPA"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "385.882 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "1.767"
+     },
+     {
+      "label": "Planillas",
+      "value": "75"
+     },
+     {
+      "label": "Envases",
+      "value": "48.777"
+     }
+    ],
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "LEFT(FechaRecepcion, 7) = '2026-11' AND Productor = 'SOCIEDAD AGRICOLA LIBERTAD SPA'",
+    "esperado": {
+     "kilos": 385882,
+     "bins": 1767,
+     "planillas": 75,
+     "envases": 48777
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "recepción de libertad en noviembre",
+     "entrada": "No hay respuesta anterior.\nPregunta: recepción de libertad en noviembre",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "2026-11-01",
+      "hasta": "2026-11-30",
+      "usa_filtros_anteriores": false,
+      "facility": "",
+      "grupo_productor": "",
+      "productor": "SOCIEDAD AGRICOLA LIBERTAD SPA",
+      "huerto": "",
+      "csg": "",
+      "especie": "",
+      "variedad": "",
+      "transportista": ""
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n006",
+   "turnos": [
+    "kilos de boreal en puquillay"
+   ],
+   "tipo": "resumen",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 3.0,
+   "app": {
+    "titulo": "Sin resultados",
+    "filtros": [
+     "Planta: CENTRAL FRUTICOLA PUQUILLAY",
+     "Variedad: BOREAL",
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": null,
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Variedad = 'BOREAL' AND Facilitie = 'CENTRAL FRUTICOLA PUQUILLAY'",
+    "esperado": {
+     "kilos": 0,
+     "bins": 0,
+     "planillas": 0,
+     "envases": 0
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos de boreal en puquillay",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos de boreal en puquillay",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "facility": "CENTRAL FRUTICOLA PUQUILLAY",
+      "variedad": "BOREAL"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n007",
+   "turnos": [
+    "cuanta ciruela llego ayer"
+   ],
+   "tipo": "resumen",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 3.1,
+   "app": {
+    "titulo": "Resumen de recepción",
+    "filtros": [
+     "16-12-2026",
+     "Especie: CIRUELAS"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "149.249 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "654"
+     },
+     {
+      "label": "Planillas",
+      "value": "21"
+     },
+     {
+      "label": "Envases",
+      "value": "15.696"
+     }
+    ],
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "LEFT(FechaRecepcion, 10) = '2026-12-16' AND Especie = 'CIRUELAS'",
+    "esperado": {
+     "kilos": 149249,
+     "bins": 654,
+     "planillas": 21,
+     "envases": 15696
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "cuanta ciruela llego ayer",
+     "entrada": "No hay respuesta anterior.\nPregunta: cuanta ciruela llego ayer",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "2026-12-16",
+      "hasta": "2026-12-16",
+      "usa_filtros_anteriores": false,
+      "especie": "CIRUELAS"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n008",
+   "turnos": [
+    "kilos del 15 de diciembre"
+   ],
+   "tipo": "resumen",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 2.7,
+   "app": {
+    "titulo": "Resumen de recepción",
+    "filtros": [
+     "15-12-2026"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "122.461 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "568"
+     },
+     {
+      "label": "Planillas",
+      "value": "21"
+     },
+     {
+      "label": "Envases",
+      "value": "13.632"
+     }
+    ],
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "LEFT(FechaRecepcion, 10) = '2026-12-15'",
+    "esperado": {
+     "kilos": 122461,
+     "bins": 568,
+     "planillas": 21,
+     "envases": 13632
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos del 15 de diciembre",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos del 15 de diciembre",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "2026-12-15",
+      "hasta": "2026-12-15",
+      "usa_filtros_anteriores": false
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n009",
+   "turnos": [
+    "kilos de persica esta semana"
+   ],
+   "tipo": "resumen",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 4.7,
+   "app": {
+    "titulo": "Resumen de recepción",
+    "filtros": [
+     "14-12-2026 al 17-12-2026",
+     "Productor: AGRICOLA PERSICA SPA"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "134.183 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "787"
+     },
+     {
+      "label": "Planillas",
+      "value": "30"
+     },
+     {
+      "label": "Envases",
+      "value": "18.888"
+     }
+    ],
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "LEFT(FechaRecepcion, 10) BETWEEN '2026-12-14' AND '2026-12-17' AND Productor = 'AGRICOLA PERSICA SPA'",
+    "esperado": {
+     "kilos": 134183,
+     "bins": 787,
+     "planillas": 30,
+     "envases": 18888
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos de persica esta semana",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos de persica esta semana",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "2026-12-14",
+      "hasta": "2026-12-17",
+      "usa_filtros_anteriores": false,
+      "facility": "",
+      "grupo_productor": "",
+      "productor": "AGRICOLA PERSICA SPA",
+      "huerto": "",
+      "csg": "",
+      "especie": "",
+      "variedad": "",
+      "transportista": ""
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n010",
+   "turnos": [
+    "nectarines de rinconada"
+   ],
+   "tipo": "resumen",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 4.1,
+   "app": {
+    "titulo": "Resumen de recepción",
+    "filtros": [
+     "Productor: AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
+     "Especie: NECTARINES",
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "108.899 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "478"
+     },
+     {
+      "label": "Planillas",
+      "value": "20"
+     },
+     {
+      "label": "Envases",
+      "value": "11.472"
+     }
+    ],
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Especie = 'NECTARINES' AND Productor = 'AGRICOLA RINCONADA DE LOS ALAMOS S.A.'",
+    "esperado": {
+     "kilos": 108899,
+     "bins": 478,
+     "planillas": 20,
+     "envases": 11472
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "nectarines de rinconada",
+     "entrada": "No hay respuesta anterior.\nPregunta: nectarines de rinconada",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "especie": "NECTARINES",
+      "temporada": "2026-2027",
+      "planilla": 0,
+      "columnas": [],
+      "quitar": [],
+      "ordenar_por": "",
+      "sentido": ""
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n011",
+   "turnos": [
+    "cuánto se recibió en octubre en tuniche"
+   ],
+   "tipo": "resumen",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 3.3,
+   "app": {
+    "titulo": "Resumen de recepción",
+    "filtros": [
+     "01-10-2026 al 31-10-2026",
+     "Planta: CENTRAL FRUTICOLA TUNICHE"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "117.233 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "571"
+     },
+     {
+      "label": "Planillas",
+      "value": "23"
+     },
+     {
+      "label": "Envases",
+      "value": "13.704"
+     }
+    ],
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "LEFT(FechaRecepcion, 7) = '2026-10' AND Facilitie = 'CENTRAL FRUTICOLA TUNICHE'",
+    "esperado": {
+     "kilos": 117233,
+     "bins": 571,
+     "planillas": 23,
+     "envases": 13704
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "cuánto se recibió en octubre en tuniche",
+     "entrada": "No hay respuesta anterior.\nPregunta: cuánto se recibió en octubre en tuniche",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "2026-10-01",
+      "hasta": "2026-10-31",
+      "usa_filtros_anteriores": false,
+      "facility": "CENTRAL FRUTICOLA TUNICHE"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n012",
+   "turnos": [
+    "kilos en cajas plásticas"
+   ],
+   "tipo": "resumen",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 2.5,
+   "app": {
+    "titulo": "Resumen de recepción",
+    "filtros": [
+     "Temporada actual: 2026-2027",
+     "Envase: CPLA10 CAJA PLASTICA 10KG"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "33.322 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "166"
+     },
+     {
+      "label": "Planillas",
+      "value": "13"
+     },
+     {
+      "label": "Envases",
+      "value": "3.984"
+     }
+    ],
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Envase LIKE '%CAJA PLASTICA%'",
+    "esperado": {
+     "kilos": 33322,
+     "bins": 166,
+     "planillas": 13,
+     "envases": 3984
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos en cajas plásticas",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos en cajas plásticas",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "columnas": [
+       "Kilos"
+      ],
+      "quitar": []
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n013",
+   "turnos": [
+    "fruta comercial de cerezas"
+   ],
+   "tipo": "resumen",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 2.4,
+   "app": {
+    "titulo": "Resumen de recepción",
+    "filtros": [
+     "Especie: CEREZAS",
+     "Temporada actual: 2026-2027",
+     "Tipo de fruta: Comercial"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "5.572 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "29"
+     },
+     {
+      "label": "Planillas",
+      "value": "4"
+     },
+     {
+      "label": "Envases",
+      "value": "696"
+     }
+    ],
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Especie = 'CEREZAS' AND TipoFruta = 'Comercial'",
+    "esperado": {
+     "kilos": 5572,
+     "bins": 29,
+     "planillas": 4,
+     "envases": 696
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "fruta comercial de cerezas",
+     "entrada": "No hay respuesta anterior.\nPregunta: fruta comercial de cerezas",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "especie": "CEREZAS"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n014",
+   "turnos": [
+    "ranking de productores de ciruelas"
+   ],
+   "tipo": "ranking",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 2.5,
+   "app": {
+    "titulo": "Kilos por productor",
+    "filtros": [
+     "Especie: CIRUELAS",
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "573.778 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "2.886"
+     },
+     {
+      "label": "Planillas",
+      "value": "101"
+     },
+     {
+      "label": "Productores",
+      "value": "4"
+     }
+    ],
+    "columnas": [
+     "Productor",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "SOCIEDAD AGRICOLA LIBERTAD SPA",
+      32,
+      955,
+      22920,
+      209697,
+      36.5
+     ],
+     [
+      "AGRICOLA PERSICA SPA",
+      48,
+      1214,
+      33921,
+      203811,
+      35.5
+     ],
+     [
+      "AGRICOLA TUNITEC LIMITADA",
+      19,
+      699,
+      16776,
+      156422,
+      27.3
+     ],
+     [
+      "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+      2,
+      18,
+      432,
+      3848,
+      0.7
+     ]
+    ]
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Especie = 'CIRUELAS'",
+    "esperado": {
+     "kilos": 573778,
+     "bins": 2886,
+     "planillas": 101,
+     "envases": 74049,
+     "grupos": 4,
+     "primeros": [
+      [
+       "SOCIEDAD AGRICOLA LIBERTAD SPA",
+       209697
+      ],
+      [
+       "AGRICOLA PERSICA SPA",
+       203811
+      ],
+      [
+       "AGRICOLA TUNITEC LIMITADA",
+       156422
+      ],
+      [
+       "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+       3848
+      ]
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "ranking de productores de ciruelas",
+     "entrada": "No hay respuesta anterior.\nPregunta: ranking de productores de ciruelas",
+     "plan": {
+      "intencion": "ranking",
+      "agrupar_por": "productor",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "especie": "CIRUELAS"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n015",
+   "turnos": [
+    "top 3 variedades de nectarines"
+   ],
+   "tipo": "ranking",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 3.7,
+   "app": {
+    "titulo": "Kilos por variedad",
+    "filtros": [
+     "Especie: NECTARINES",
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "625.381 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "2.764"
+     },
+     {
+      "label": "Planillas",
+      "value": "111"
+     },
+     {
+      "label": "Variedades",
+      "value": "9"
+     }
+    ],
+    "columnas": [
+     "Variedad",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "BOREAL",
+      37,
+      1009,
+      24216,
+      228202,
+      36.5
+     ],
+     [
+      "SWEET RED DIAMOND",
+      13,
+      338,
+      8112,
+      77235,
+      12.4
+     ],
+     [
+      "SWEET RED 20",
+      14,
+      301,
+      7224,
+      68153,
+      10.9
+     ]
+    ]
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Especie = 'NECTARINES'",
+    "esperado": {
+     "kilos": 625381,
+     "bins": 2764,
+     "planillas": 111,
+     "envases": 66336,
+     "grupos": 9,
+     "primeros": [
+      [
+       "BOREAL",
+       228202
+      ],
+      [
+       "SWEET RED DIAMOND",
+       77235
+      ],
+      [
+       "SWEET RED 20",
+       68153
+      ]
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "top 3 variedades de nectarines",
+     "entrada": "No hay respuesta anterior.\nPregunta: top 3 variedades de nectarines",
+     "plan": {
+      "intencion": "ranking",
+      "agrupar_por": "variedad",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "top": 3,
+      "columnas": [
+       "Kilos",
+       "Bins"
+      ],
+      "quitar": [],
+      "ordenar_por": "",
+      "sentido": ""
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n016",
+   "turnos": [
+    "kilos por planta en diciembre"
+   ],
+   "tipo": "ranking",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 3.2,
+   "app": {
+    "titulo": "Kilos por planta",
+    "filtros": [
+     "01-12-2026 al 31-12-2026"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "1.508.178 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "7.092"
+     },
+     {
+      "label": "Planillas",
+      "value": "286"
+     },
+     {
+      "label": "Plantas",
+      "value": "2"
+     }
+    ],
+    "columnas": [
+     "Planta",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "CENTRAL FRUTICOLA TUNICHE",
+      140,
+      3474,
+      86412,
+      787432.48,
+      52.2
+     ],
+     [
+      "CENTRAL FRUTICOLA PUQUILLAY",
+      146,
+      3618,
+      91254,
+      720746,
+      47.8
+     ]
+    ]
+   },
+   "sql": {
+    "where": "LEFT(FechaRecepcion, 7) = '2026-12'",
+    "esperado": {
+     "kilos": 1508178,
+     "bins": 7092,
+     "planillas": 286,
+     "envases": 177666,
+     "grupos": 2,
+     "primeros": [
+      [
+       "CENTRAL FRUTICOLA TUNICHE",
+       787432
+      ],
+      [
+       "CENTRAL FRUTICOLA PUQUILLAY",
+       720746
+      ]
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos por planta en diciembre",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos por planta en diciembre",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "facility",
+      "desde": "2026-12-01",
+      "hasta": "2026-12-31",
+      "usa_filtros_anteriores": false,
+      "columnas": [
+       "Kilos"
+      ]
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n017",
+   "turnos": [
+    "qué huerto entregó más cerezas"
+   ],
+   "tipo": "ranking",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 2.8,
+   "app": {
+    "titulo": "Kilos por huerto",
+    "filtros": [
+     "Especie: CEREZAS",
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "2.674.441 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "12.556"
+     },
+     {
+      "label": "Planillas",
+      "value": "503"
+     },
+     {
+      "label": "Huertos",
+      "value": "13"
+     }
+    ],
+    "columnas": [
+     "Huerto",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "AGRICOLA PERSICA",
+      126,
+      3536,
+      90012,
+      741316.2000000001,
+      27.7
+     ],
+     [
+      "AGRICOLA RINCONADA DE LOS ALAMOS S.A",
+      99,
+      2172,
+      62853,
+      489431.6,
+      18.3
+     ],
+     [
+      "TUNICHE FRUIT",
+      87,
+      2286,
+      61761,
+      489022.80000000005,
+      18.3
+     ],
+     [
+      "FUNDO SANTA BERTA",
+      63,
+      1779,
+      42696,
+      356385.2,
+      13.3
+     ],
+     [
+      "LA BODEGA",
+      34,
+      797,
+      24441,
+      173846.63999999998,
+      6.5
+     ]
+    ]
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Especie = 'CEREZAS'",
+    "esperado": {
+     "kilos": 2674441,
+     "bins": 12556,
+     "planillas": 503,
+     "envases": 331077,
+     "grupos": 13,
+     "primeros": [
+      [
+       "AGRICOLA PERSICA",
+       741316
+      ]
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "qué huerto entregó más cerezas",
+     "entrada": "No hay respuesta anterior.\nPregunta: qué huerto entregó más cerezas",
+     "plan": {
+      "intencion": "ranking",
+      "agrupar_por": "huerto",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "especie": "CEREZAS"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n018",
+   "turnos": [
+    "transportistas de ayer"
+   ],
+   "tipo": "ranking",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 2.8,
+   "app": {
+    "titulo": "Kilos por transportista",
+    "filtros": [
+     "16-12-2026"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "230.742 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "1.021"
+     },
+     {
+      "label": "Planillas",
+      "value": "35"
+     },
+     {
+      "label": "Transportistas",
+      "value": "19"
+     }
+    ],
+    "columnas": [
+     "Transportista",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "HERNAN PIZARRO",
+      3,
+      120,
+      2880,
+      25824,
+      11.2
+     ],
+     [
+      "DIEGO LARA",
+      4,
+      105,
+      2520,
+      21612,
+      9.4
+     ],
+     [
+      "RAUL CUBILLOS",
+      3,
+      84,
+      2016,
+      19572,
+      8.5
+     ],
+     [
+      "PATRICIO MIRANDA",
+      2,
+      72,
+      1728,
+      18021,
+      7.8
+     ],
+     [
+      "HERNAN TRUJILLO",
+      1,
+      66,
+      1584,
+      16666,
+      7.2
+     ]
+    ]
+   },
+   "sql": {
+    "where": "LEFT(FechaRecepcion, 10) = '2026-12-16'",
+    "esperado": {
+     "kilos": 230742,
+     "bins": 1021,
+     "planillas": 35,
+     "envases": 24504,
+     "grupos": 19,
+     "primeros": [
+      [
+       "HERNAN PIZARRO",
+       25824
+      ],
+      [
+       "DIEGO LARA",
+       21612
+      ],
+      [
+       "RAUL CUBILLOS",
+       19572
+      ],
+      [
+       "PATRICIO MIRANDA",
+       18021
+      ],
+      [
+       "HERNAN TRUJILLO",
+       16666
+      ]
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "transportistas de ayer",
+     "entrada": "No hay respuesta anterior.\nPregunta: transportistas de ayer",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "transportista",
+      "desde": "2026-12-16",
+      "hasta": "2026-12-16",
+      "usa_filtros_anteriores": false
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n019",
+   "turnos": [
+    "kilos por semana de cerezas"
+   ],
+   "tipo": "ranking",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 2.8,
+   "app": {
+    "titulo": "Kilos por semana",
+    "filtros": [
+     "Especie: CEREZAS",
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "2.674.441 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "12.556"
+     },
+     {
+      "label": "Planillas",
+      "value": "503"
+     },
+     {
+      "label": "Semanas",
+      "value": "8"
+     }
+    ],
+    "columnas": [
+     "Semana",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "Semana 43 (2026)",
+      5,
+      69,
+      1656,
+      14011,
+      0.5
+     ],
+     [
+      "Semana 44 (2026)",
+      34,
+      1000,
+      24000,
+      205067.4,
+      7.7
+     ],
+     [
+      "Semana 45 (2026)",
+      16,
+      231,
+      5544,
+      46556.4,
+      1.7
+     ],
+     [
+      "Semana 46 (2026)",
+      98,
+      2429,
+      62652,
+      512703.60000000003,
+      19.2
+     ],
+     [
+      "Semana 47 (2026)",
+      121,
+      3464,
+      87063,
+      724292.4400000002,
+      27.1
+     ]
+    ]
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Especie = 'CEREZAS'",
+    "esperado": {
+     "kilos": 2674441,
+     "bins": 12556,
+     "planillas": 503,
+     "envases": 331077,
+     "grupos": 8
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos por semana de cerezas",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos por semana de cerezas",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "semana",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "especie": "CEREZAS"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n020",
+   "turnos": [
+    "kilos diarios de la semana pasada"
+   ],
+   "tipo": "ranking",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 3.2,
+   "app": {
+    "titulo": "Kilos por día",
+    "filtros": [
+     "07-12-2026 al 13-12-2026"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "519.088 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "2.458"
+     },
+     {
+      "label": "Planillas",
+      "value": "97"
+     },
+     {
+      "label": "Días",
+      "value": "5"
+     }
+    ],
+    "columnas": [
+     "Fecha",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "07-12-2026",
+      23,
+      461,
+      11064,
+      100120,
+      19.3
+     ],
+     [
+      "08-12-2026",
+      9,
+      304,
+      7296,
+      68528.6,
+      13.2
+     ],
+     [
+      "09-12-2026",
+      22,
+      504,
+      13449,
+      110227.8,
+      21.2
+     ],
+     [
+      "10-12-2026",
+      20,
+      541,
+      14964,
+      115515,
+      22.3
+     ],
+     [
+      "11-12-2026",
+      23,
+      648,
+      15552,
+      124697,
+      24.0
+     ]
+    ]
+   },
+   "sql": {
+    "where": "LEFT(FechaRecepcion, 10) BETWEEN '2026-12-07' AND '2026-12-13'",
+    "esperado": {
+     "kilos": 519088,
+     "bins": 2458,
+     "planillas": 97,
+     "envases": 62325,
+     "grupos": 5
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos diarios de la semana pasada",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos diarios de la semana pasada",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "dia",
+      "desde": "2026-12-07",
+      "hasta": "2026-12-13",
+      "usa_filtros_anteriores": false,
+      "columnas": [
+       "Kilos"
+      ]
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n021",
+   "turnos": [
+    "las 5 variedades que menos kilos tienen"
+   ],
+   "tipo": "ranking",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 2.5,
+   "app": {
+    "titulo": "Kilos por variedad",
+    "filtros": [
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "4.183.070 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "19.634"
+     },
+     {
+      "label": "Planillas",
+      "value": "781"
+     },
+     {
+      "label": "Variedades",
+      "value": "46"
+     }
+    ],
+    "columnas": [
+     "Variedad",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "HL 13590",
+      1,
+      1,
+      24,
+      18,
+      0.0
+     ],
+     [
+      "HL 10072",
+      1,
+      1,
+      24,
+      111,
+      0.0
+     ],
+     [
+      "HL 13577",
+      2,
+      2,
+      48,
+      280,
+      0.0
+     ],
+     [
+      "LAPINS.",
+      1,
+      2,
+      48,
+      435,
+      0.0
+     ],
+     [
+      "SANTINA.",
+      1,
+      6,
+      144,
+      1339,
+      0.0
+     ]
+    ]
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027'",
+    "esperado": {
+     "kilos": 4183070,
+     "bins": 19634,
+     "planillas": 781,
+     "envases": 510882,
+     "grupos": 46,
+     "primeros": [
+      [
+       "HL 13590",
+       18
+      ],
+      [
+       "HL 10072",
+       111
+      ],
+      [
+       "HL 13577",
+       280
+      ],
+      [
+       "LAPINS.",
+       435
+      ],
+      [
+       "SANTINA.",
+       1339
+      ]
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "las 5 variedades que menos kilos tienen",
+     "entrada": "No hay respuesta anterior.\nPregunta: las 5 variedades que menos kilos tienen",
+     "plan": {
+      "intencion": "ranking",
+      "agrupar_por": "variedad",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "top": 5
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n022",
+   "turnos": [
+    "productores con más planillas"
+   ],
+   "tipo": "ranking",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 2.5,
+   "app": {
+    "titulo": "Kilos por productor",
+    "filtros": [
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "4.183.070 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "19.634"
+     },
+     {
+      "label": "Planillas",
+      "value": "781"
+     },
+     {
+      "label": "Productores",
+      "value": "5"
+     }
+    ],
+    "columnas": [
+     "Productor",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "AGRICOLA PERSICA SPA",
+      232,
+      6067,
+      160689,
+      1238396.8,
+      29.6
+     ],
+     [
+      "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
+      178,
+      3812,
+      102807,
+      853788.56,
+      20.4
+     ],
+     [
+      "SOCIEDAD AGRICOLA LIBERTAD SPA",
+      143,
+      3491,
+      90153,
+      770057.64,
+      18.4
+     ],
+     [
+      "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+      120,
+      3189,
+      76536,
+      654768.6000000001,
+      15.7
+     ],
+     [
+      "AGRICOLA TUNITEC LIMITADA",
+      109,
+      3075,
+      80697,
+      666058.8000000002,
+      15.9
+     ]
+    ]
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027'",
+    "esperado": {
+     "kilos": 4183070,
+     "bins": 19634,
+     "planillas": 781,
+     "envases": 510882,
+     "grupos": 5,
+     "primeros": [
+      [
+       "AGRICOLA PERSICA SPA",
+       232
+      ],
+      [
+       "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
+       178
+      ],
+      [
+       "SOCIEDAD AGRICOLA LIBERTAD SPA",
+       143
+      ],
+      [
+       "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+       120
+      ],
+      [
+       "AGRICOLA TUNITEC LIMITADA",
+       109
+      ]
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "productores con más planillas",
+     "entrada": "No hay respuesta anterior.\nPregunta: productores con más planillas",
+     "plan": {
+      "intencion": "ranking",
+      "agrupar_por": "grupo_productor",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n023",
+   "turnos": [
+    "productores con menos de 640 toneladas"
+   ],
+   "tipo": "ranking",
+   "estado": "mal",
+   "problemas": [
+    "'AGRICOLA PERSICA SPA' no está en el SQL",
+    "'AGRICOLA RINCONADA DE LOS ALAMOS S.A.' no está en el SQL",
+    "'SOCIEDAD AGRICOLA LIBERTAD SPA' no está en el SQL",
+    "'AGRICOLA TUNITEC LIMITADA' no está en el SQL",
+    "'SOCIEDAD AGRICOLA SANTA ROSA SPA' no está en el SQL",
+    "cumplen la condición: app 5 vs SQL 0 ([])"
+   ],
+   "avisos": [],
+   "segundos": 3.6,
+   "app": {
+    "titulo": "Kilos por productor",
+    "filtros": [
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "4.183.070 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "19.634"
+     },
+     {
+      "label": "Planillas",
+      "value": "781"
+     },
+     {
+      "label": "Productores",
+      "value": "5"
+     }
+    ],
+    "columnas": [
+     "Productor",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "AGRICOLA PERSICA SPA",
+      232,
+      6067,
+      160689,
+      1238396.8,
+      29.6
+     ],
+     [
+      "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
+      178,
+      3812,
+      102807,
+      853788.5599999999,
+      20.4
+     ],
+     [
+      "SOCIEDAD AGRICOLA LIBERTAD SPA",
+      143,
+      3491,
+      90153,
+      770057.64,
+      18.4
+     ],
+     [
+      "AGRICOLA TUNITEC LIMITADA",
+      109,
+      3075,
+      80697,
+      666058.7999999999,
+      15.9
+     ],
+     [
+      "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+      120,
+      3189,
+      76536,
+      654768.6000000001,
+      15.7
+     ]
+    ]
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027'",
+    "esperado": {
+     "grupos": 0,
+     "primeros": []
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "productores con menos de 640 toneladas",
+     "entrada": "No hay respuesta anterior.\nPregunta: productores con menos de 640 toneladas",
+     "plan": {
+      "intencion": "ranking",
+      "agrupar_por": "productor",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "top": 0,
+      "columnas": [
+       "Kilos"
+      ],
+      "quitar": [],
+      "ordenar_por": "Kilos",
+      "sentido": "asc"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n024",
+   "turnos": [
+    "variedades de cerezas con más de 100 toneladas"
+   ],
+   "tipo": "ranking",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 2.9,
+   "app": {
+    "titulo": "Kilos por variedad",
+    "filtros": [
+     "Especie: CEREZAS",
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Cumplen la condición",
+      "value": "5 de 20"
+     },
+     {
+      "label": "Kilos de esas filas",
+      "value": "2.519.422 kg"
+     },
+     {
+      "label": "Parte del total",
+      "value": "94,2%"
+     }
+    ],
+    "columnas": [
+     "Variedad",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "SANTINA",
+      208,
+      6773,
+      162552,
+      1416690.8,
+      53.0
+     ],
+     [
+      "LAPINS",
+      99,
+      2174,
+      52176,
+      474598.39999999997,
+      17.7
+     ],
+     [
+      "EARLY BING",
+      67,
+      1504,
+      36096,
+      311727.39999999997,
+      11.7
+     ],
+     [
+      "RAINIER",
+      56,
+      901,
+      51357,
+      212182.39999999997,
+      7.9
+     ],
+     [
+      "REGINA",
+      23,
+      478,
+      11472,
+      104223,
+      3.9
+     ]
+    ]
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Especie = 'CEREZAS'",
+    "esperado": {
+     "grupos": 5,
+     "primeros": [
+      [
+       "SANTINA",
+       1416691
+      ],
+      [
+       "LAPINS",
+       474598
+      ],
+      [
+       "EARLY BING",
+       311727
+      ],
+      [
+       "RAINIER",
+       212182
+      ],
+      [
+       "REGINA",
+       104223
+      ]
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "variedades de cerezas con más de 100 toneladas",
+     "entrada": "No hay respuesta anterior.\nPregunta: variedades de cerezas con más de 100 toneladas",
+     "plan": {
+      "intencion": "ranking",
+      "agrupar_por": "variedad",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "especie": "CEREZAS",
+      "top": 0
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n025",
+   "turnos": [
+    "kilos de duraznos y damascos"
+   ],
+   "tipo": "resumen",
+   "estado": "mal",
+   "problemas": [
+    "kilos: app 49,425 vs SQL 309,470",
+    "bins: app 210 vs SQL 1,428",
+    "planillas: app 13 vs SQL 66"
+   ],
+   "avisos": [],
+   "segundos": 2.6,
+   "app": {
+    "titulo": "Resumen de recepción",
+    "filtros": [
+     "Especie: DURAZNOS o DAMASCOS",
+     "Temporada actual: 2026-2027",
+     "Grupo de variedad: DAMASCO"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "49.425 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "210"
+     },
+     {
+      "label": "Planillas",
+      "value": "13"
+     },
+     {
+      "label": "Envases",
+      "value": "10.188"
+     }
+    ],
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Especie IN ('DURAZNOS', 'DAMASCOS')",
+    "esperado": {
+     "kilos": 309470,
+     "bins": 1428,
+     "planillas": 66,
+     "envases": 39420
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos de duraznos y damascos",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos de duraznos y damascos",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "especie": "DURAZNOS; DAMASCOS"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n026",
+   "turnos": [
+    "kilos por especie sin contar cerezas"
+   ],
+   "tipo": "ranking",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 3.3,
+   "app": {
+    "titulo": "Kilos por especie",
+    "filtros": [
+     "Especie: todo menos CEREZAS",
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "1.508.629 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "7.078"
+     },
+     {
+      "label": "Planillas",
+      "value": "278"
+     },
+     {
+      "label": "Especies",
+      "value": "4"
+     }
+    ],
+    "columnas": [
+     "Especie",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "NECTARINES",
+      111,
+      2764,
+      66336,
+      625381,
+      41.5
+     ],
+     [
+      "CIRUELAS",
+      101,
+      2886,
+      74049,
+      573778,
+      38.0
+     ],
+     [
+      "DURAZNOS",
+      53,
+      1218,
+      29232,
+      260045,
+      17.2
+     ],
+     [
+      "DAMASCOS",
+      13,
+      210,
+      10188,
+      49425,
+      3.3
+     ]
+    ]
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Especie <> 'CEREZAS'",
+    "esperado": {
+     "kilos": 1508629,
+     "bins": 7078,
+     "planillas": 278,
+     "envases": 179805,
+     "grupos": 4,
+     "primeros": [
+      [
+       "NECTARINES",
+       625381
+      ],
+      [
+       "CIRUELAS",
+       573778
+      ],
+      [
+       "DURAZNOS",
+       260045
+      ],
+      [
+       "DAMASCOS",
+       49425
+      ]
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos por especie sin contar cerezas",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos por especie sin contar cerezas",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "especie",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "columnas": [
+       "Kilos"
+      ],
+      "quitar": [],
+      "ordenar_por": "",
+      "sentido": ""
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n027",
+   "turnos": [
+    "kilos de todos los productores menos tunitec"
+   ],
+   "tipo": "resumen",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 2.6,
+   "app": {
+    "titulo": "Kilos por productor",
+    "filtros": [
+     "Productor: todo menos AGRICOLA TUNITEC LIMITADA",
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "3.517.012 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "16.559"
+     },
+     {
+      "label": "Planillas",
+      "value": "672"
+     },
+     {
+      "label": "Productores",
+      "value": "4"
+     }
+    ],
+    "columnas": [
+     "Productor",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "AGRICOLA PERSICA SPA",
+      232,
+      6067,
+      160689,
+      1238396.8,
+      35.2
+     ],
+     [
+      "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
+      178,
+      3812,
+      102807,
+      853788.56,
+      24.3
+     ],
+     [
+      "SOCIEDAD AGRICOLA LIBERTAD SPA",
+      143,
+      3491,
+      90153,
+      770057.64,
+      21.9
+     ],
+     [
+      "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+      120,
+      3189,
+      76536,
+      654768.6000000001,
+      18.6
+     ]
+    ]
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Productor <> 'AGRICOLA TUNITEC LIMITADA'",
+    "esperado": {
+     "kilos": 3517012,
+     "bins": 16559,
+     "planillas": 672,
+     "envases": 430185
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos de todos los productores menos tunitec",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos de todos los productores menos tunitec",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "productor",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "quitar": [
+       "tunitec"
+      ]
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n028",
+   "turnos": [
+    "compara persica con santa rosa"
+   ],
+   "tipo": "comparar",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 9.9,
+   "app": {
+    "titulo": "AGRICOLA PERSICA SPA vs SOCIEDAD AGRICOLA SANTA ROSA SPA",
+    "filtros": [
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "AGRICOLA PERSICA SPA",
+      "value": "1.238.397 kg"
+     },
+     {
+      "label": "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+      "value": "654.769 kg"
+     },
+     {
+      "label": "Diferencia",
+      "value": "+583.628 kg (+89,1%)"
+     }
+    ],
+    "columnas": [
+     "Métrica",
+     "AGRICOLA PERSICA SPA",
+     "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+     "Diferencia",
+     "Var. %"
+    ],
+    "filas": [
+     [
+      "Kilos",
+      1238396.8000000003,
+      654768.6,
+      583628.2000000003,
+      89.1
+     ],
+     [
+      "Bins",
+      6067,
+      3189,
+      2878,
+      90.2
+     ],
+     [
+      "Planillas",
+      232,
+      120,
+      112,
+      93.3
+     ],
+     [
+      "Envases",
+      160689,
+      76536,
+      84153,
+      110.0
+     ],
+     [
+      "Kg por bin",
+      204,
+      205,
+      -1,
+      -0.5
+     ]
+    ]
+   },
+   "sql": {
+    "where": "1=1",
+    "esperado": {
+     "a": {
+      "kilos": 1238397,
+      "bins": 6067,
+      "planillas": 232,
+      "envases": 160689
+     },
+     "b": {
+      "kilos": 654769,
+      "bins": 3189,
+      "planillas": 120,
+      "envases": 76536
+     }
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "compara persica con santa rosa",
+     "entrada": "No hay respuesta anterior.\nPregunta: compara persica con santa rosa",
+     "plan": {
+      "intencion": "comparar",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "productor": "AGRICOLA PERSICA SPA",
+      "temporada": "2026-2027",
+      "comparar_a": {
+       "desde": "",
+       "hasta": "",
+       "facility": "",
+       "grupo_productor": "",
+       "productor": "AGRICOLA PERSICA SPA",
+       "huerto": "",
+       "especie": "",
+       "variedad": "",
+       "temporada": "2026-2027"
+      },
+      "comparar_b": {
+       "desde": "",
+       "hasta": "",
+       "facility": "",
+       "grupo_productor": "",
+       "productor": "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+       "huerto": "",
+       "especie": "",
+       "variedad": "",
+       "temporada": "2026-2027"
+      }
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n029",
+   "turnos": [
+    "diferencia entre lapins y regina"
+   ],
+   "tipo": "comparar",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 9.7,
+   "app": {
+    "titulo": "LAPINS vs REGINA",
+    "filtros": [
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "LAPINS",
+      "value": "474.598 kg"
+     },
+     {
+      "label": "REGINA",
+      "value": "104.223 kg"
+     },
+     {
+      "label": "Diferencia",
+      "value": "+370.375 kg (+355,4%)"
+     }
+    ],
+    "columnas": [
+     "Métrica",
+     "LAPINS",
+     "REGINA",
+     "Diferencia",
+     "Var. %"
+    ],
+    "filas": [
+     [
+      "Kilos",
+      474598.4,
+      104223,
+      370375.4,
+      355.4
+     ],
+     [
+      "Bins",
+      2174,
+      478,
+      1696,
+      354.8
+     ],
+     [
+      "Planillas",
+      99,
+      23,
+      76,
+      330.4
+     ],
+     [
+      "Envases",
+      52176,
+      11472,
+      40704,
+      354.8
+     ],
+     [
+      "Kg por bin",
+      218,
+      218,
+      0,
+      0.0
+     ]
+    ]
+   },
+   "sql": {
+    "where": "1=1",
+    "esperado": {
+     "a": {
+      "kilos": 474598,
+      "bins": 2174,
+      "planillas": 99,
+      "envases": 52176
+     },
+     "b": {
+      "kilos": 104223,
+      "bins": 478,
+      "planillas": 23,
+      "envases": 11472
+     }
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "diferencia entre lapins y regina",
+     "entrada": "No hay respuesta anterior.\nPregunta: diferencia entre lapins y regina",
+     "plan": {
+      "intencion": "comparar",
+      "agrupar_por": "variedad",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "temporada": "2026-2027",
+      "columnas": [
+       "Kilos",
+       "Bins"
+      ],
+      "quitar": [],
+      "comparar_a": {
+       "desde": "",
+       "hasta": "",
+       "facility": "",
+       "grupo_productor": "",
+       "productor": "",
+       "huerto": "",
+       "especie": "",
+       "variedad": "LAPINS",
+       "temporada": "2026-2027"
+      },
+      "comparar_b": {
+       "desde": "",
+       "hasta": "",
+       "facility": "",
+       "grupo_productor": "",
+       "productor": "",
+       "huerto": "",
+       "especie": "",
+       "variedad": "REGINA",
+       "temporada": "2026-2027"
+      }
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n030",
+   "turnos": [
+    "kilos por variedad de cerezas",
+    "¿y en tuniche?"
+   ],
+   "tipo": "ranking",
+   "estado": "mal",
+   "problemas": [
+    "sin tabla con Kilos (columnas: [])"
+   ],
+   "avisos": [],
+   "segundos": 5.9,
+   "app": {
+    "titulo": "Resumen de recepción",
+    "filtros": [
+     "Planta: CENTRAL FRUTICOLA TUNICHE",
+     "Especie: CEREZAS",
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "704.509 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "3.241"
+     },
+     {
+      "label": "Planillas",
+      "value": "145"
+     },
+     {
+      "label": "Envases",
+      "value": "94.119"
+     }
+    ],
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Especie = 'CEREZAS' AND Facilitie = 'CENTRAL FRUTICOLA TUNICHE'",
+    "esperado": {
+     "kilos": 704509,
+     "bins": 3241,
+     "planillas": 145,
+     "envases": 94119
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos por variedad de cerezas",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos por variedad de cerezas",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "variedad",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "especie": "CEREZAS"
+     },
+     "motor": "ia"
+    },
+    {
+     "pregunta": "¿y en tuniche?",
+     "entrada": "Pregunta anterior: kilos por variedad de cerezas\nRespuesta anterior: Kilos por variedad. 20 variedades recibieron 2.674.441 kg. Lidera SANTINA con 1.416.691 kg (53,0%).\nColumnas de la tabla anterior: Variedad, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nFiltros anteriores del chat: {\"Especie\": \"CEREZAS\"}\nPregunta: ¿y en tuniche?",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": true,
+      "facility": "CENTRAL FRUTICOLA TUNICHE",
+      "especie": "CEREZAS"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n031",
+   "turnos": [
+    "kilos de nectarines",
+    "¿y por planta?"
+   ],
+   "tipo": "ranking",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [
+    "respondió el motor 'reglas'"
+   ],
+   "segundos": 2.7,
+   "app": {
+    "titulo": "Kilos por planta",
+    "filtros": [
+     "Especie: NECTARINES",
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "625.381 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "2.764"
+     },
+     {
+      "label": "Planillas",
+      "value": "111"
+     },
+     {
+      "label": "Plantas",
+      "value": "1"
+     }
+    ],
+    "columnas": [
+     "Planta",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "CENTRAL FRUTICOLA TUNICHE",
+      111,
+      2764,
+      66336,
+      625381,
+      100.0
+     ]
+    ]
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Especie = 'NECTARINES'",
+    "esperado": {
+     "kilos": 625381,
+     "bins": 2764,
+     "planillas": 111,
+     "envases": 66336,
+     "grupos": 1,
+     "primeros": [
+      [
+       "CENTRAL FRUTICOLA TUNICHE",
+       625381
+      ]
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos de nectarines",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos de nectarines",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "especie": "NECTARINES"
+     },
+     "motor": "ia"
+    },
+    {
+     "pregunta": "¿y por planta?",
+     "entrada": null,
+     "plan": null,
+     "motor": "reglas"
+    }
+   ]
+  },
+  {
+   "id": "n032",
+   "turnos": [
+    "kilos por transportista",
+    "¿y de ciruelas?"
+   ],
+   "tipo": "ranking",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 4.9,
+   "app": {
+    "titulo": "Kilos por transportista",
+    "filtros": [
+     "Especie: CIRUELAS",
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "573.778 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "2.886"
+     },
+     {
+      "label": "Planillas",
+      "value": "101"
+     },
+     {
+      "label": "Transportistas",
+      "value": "20"
+     }
+    ],
+    "columnas": [
+     "Transportista",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "JUAN GONZALEZ",
+      9,
+      272,
+      6924,
+      62489,
+      10.9
+     ],
+     [
+      "RAUL CUBILLOS",
+      7,
+      252,
+      6972,
+      50190,
+      8.7
+     ],
+     [
+      "SEBASTIAN SOTO PINTO",
+      10,
+      300,
+      7200,
+      48863,
+      8.5
+     ],
+     [
+      "MANUEL ABARCA",
+      5,
+      207,
+      4968,
+      47002,
+      8.2
+     ],
+     [
+      "DANIEL RIQUELME",
+      12,
+      251,
+      7377,
+      43500,
+      7.6
+     ]
+    ]
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Especie = 'CIRUELAS'",
+    "esperado": {
+     "kilos": 573778,
+     "bins": 2886,
+     "planillas": 101,
+     "envases": 74049,
+     "grupos": 20,
+     "primeros": [
+      [
+       "JUAN GONZALEZ",
+       62489
+      ],
+      [
+       "RAUL CUBILLOS",
+       50190
+      ],
+      [
+       "SEBASTIAN SOTO PINTO",
+       48863
+      ],
+      [
+       "MANUEL ABARCA",
+       47002
+      ],
+      [
+       "DANIEL RIQUELME",
+       43500
+      ]
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos por transportista",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos por transportista",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "transportista",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false
+     },
+     "motor": "ia"
+    },
+    {
+     "pregunta": "¿y de ciruelas?",
+     "entrada": "Pregunta anterior: kilos por transportista\nRespuesta anterior: Kilos por transportista. 52 transportistas recibieron 4.183.070 kg. Lidera RAUL CUBILLOS con 349.606 kg (8,4%).\nColumnas de la tabla anterior: Transportista, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: ¿y de ciruelas?",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "transportista",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": true,
+      "especie": "CIRUELAS"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n033",
+   "turnos": [
+    "kilos de cerezas en noviembre",
+    "¿y en diciembre?"
+   ],
+   "tipo": "resumen",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 6.5,
+   "app": {
+    "titulo": "Resumen de recepción",
+    "filtros": [
+     "01-12-2026 al 17-12-2026",
+     "Especie: CEREZAS"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "492.277 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "2.218"
+     },
+     {
+      "label": "Planillas",
+      "value": "104"
+     },
+     {
+      "label": "Envases",
+      "value": "56.268"
+     }
+    ],
+    "columnas": null,
+    "filas": []
+   },
+   "sql": {
+    "where": "LEFT(FechaRecepcion, 7) = '2026-12' AND Especie = 'CEREZAS'",
+    "esperado": {
+     "kilos": 492277,
+     "bins": 2218,
+     "planillas": 104,
+     "envases": 56268
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos de cerezas en noviembre",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos de cerezas en noviembre",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "2026-11-01",
+      "hasta": "2026-11-30",
+      "usa_filtros_anteriores": false,
+      "especie": "CEREZAS"
+     },
+     "motor": "ia"
+    },
+    {
+     "pregunta": "¿y en diciembre?",
+     "entrada": "Pregunta anterior: kilos de cerezas en noviembre\nRespuesta anterior: Resumen de recepción. Se recibieron 1.963.086 kg de fruta.\nLa respuesta anterior no tiene tabla.\nFiltros anteriores del chat: {\"desde\": \"2026-11-01\", \"hasta\": \"2026-11-30\", \"Especie\": \"CEREZAS\"}\nPregunta: ¿y en diciembre?",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "ninguno",
+      "desde": "2026-12-01",
+      "hasta": "2026-12-17",
+      "usa_filtros_anteriores": true,
+      "especie": "CEREZAS"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n034",
+   "turnos": [
+    "kilos por productor",
+    "solo de puquillay"
+   ],
+   "tipo": "ranking",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 5.2,
+   "app": {
+    "titulo": "Kilos por productor",
+    "filtros": [
+     "Planta: CENTRAL FRUTICOLA PUQUILLAY",
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "2.302.800 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "11.124"
+     },
+     {
+      "label": "Planillas",
+      "value": "434"
+     },
+     {
+      "label": "Productores",
+      "value": "5"
+     }
+    ],
+    "columnas": [
+     "Productor",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "AGRICOLA PERSICA SPA",
+      163,
+      4170,
+      115161,
+      826186,
+      35.9
+     ],
+     [
+      "AGRICOLA TUNITEC LIMITADA",
+      67,
+      1988,
+      53553,
+      427968,
+      18.6
+     ],
+     [
+      "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+      79,
+      2085,
+      50040,
+      420723,
+      18.3
+     ],
+     [
+      "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
+      74,
+      1631,
+      39144,
+      363923,
+      15.8
+     ],
+     [
+      "SOCIEDAD AGRICOLA LIBERTAD SPA",
+      51,
+      1250,
+      32409,
+      264000,
+      11.5
+     ]
+    ]
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027' AND Facilitie = 'CENTRAL FRUTICOLA PUQUILLAY'",
+    "esperado": {
+     "kilos": 2302800,
+     "bins": 11124,
+     "planillas": 434,
+     "envases": 290307,
+     "grupos": 5,
+     "primeros": [
+      [
+       "AGRICOLA PERSICA SPA",
+       826186
+      ],
+      [
+       "AGRICOLA TUNITEC LIMITADA",
+       427968
+      ],
+      [
+       "SOCIEDAD AGRICOLA SANTA ROSA SPA",
+       420723
+      ],
+      [
+       "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
+       363923
+      ],
+      [
+       "SOCIEDAD AGRICOLA LIBERTAD SPA",
+       264000
+      ]
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "kilos por productor",
+     "entrada": "No hay respuesta anterior.\nPregunta: kilos por productor",
+     "plan": {
+      "intencion": "ranking",
+      "agrupar_por": "productor",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false
+     },
+     "motor": "ia"
+    },
+    {
+     "pregunta": "solo de puquillay",
+     "entrada": "Pregunta anterior: kilos por productor\nRespuesta anterior: Kilos por productor. 5 productores recibieron 4.183.070 kg. Lidera AGRICOLA PERSICA SPA con 1.238.397 kg (29,6%).\nColumnas de la tabla anterior: Productor, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: solo de puquillay",
+     "plan": {
+      "intencion": "resumen",
+      "agrupar_por": "productor",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": true,
+      "facility": "CENTRAL FRUTICOLA PUQUILLAY"
+     },
+     "motor": "ia"
+    }
+   ]
+  },
+  {
+   "id": "n035",
+   "turnos": [
+    "qué planta recibió más fruta"
+   ],
+   "tipo": "ranking",
+   "estado": "ok",
+   "problemas": [],
+   "avisos": [],
+   "segundos": 2.5,
+   "app": {
+    "titulo": "Kilos por planta",
+    "filtros": [
+     "Temporada actual: 2026-2027"
+    ],
+    "stats": [
+     {
+      "label": "Kilos",
+      "value": "4.183.070 kg"
+     },
+     {
+      "label": "Bins",
+      "value": "19.634"
+     },
+     {
+      "label": "Planillas",
+      "value": "781"
+     },
+     {
+      "label": "Plantas",
+      "value": "3"
+     }
+    ],
+    "columnas": [
+     "Planta",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
+    "filas": [
+     [
+      "CENTRAL FRUTICOLA PUQUILLAY",
+      434,
+      11124,
+      290307,
+      2302800,
+      55.1
+     ]
+    ]
+   },
+   "sql": {
+    "where": "NombreTemporada = '2026-2027'",
+    "esperado": {
+     "kilos": 4183070,
+     "bins": 19634,
+     "planillas": 781,
+     "envases": 510882,
+     "grupos": 3,
+     "primeros": [
+      [
+       "CENTRAL FRUTICOLA PUQUILLAY",
+       2302800
+      ]
+     ]
+    }
+   },
+   "planes": [
+    {
+     "pregunta": "qué planta recibió más fruta",
+     "entrada": "No hay respuesta anterior.\nPregunta: qué planta recibió más fruta",
+     "plan": {
+      "intencion": "ranking",
+      "agrupar_por": "facility",
+      "desde": "",
+      "hasta": "",
+      "usa_filtros_anteriores": false,
+      "top": 1
+     },
+     "motor": "ia"
+    }
+   ]
+  }
+ ]
+}
