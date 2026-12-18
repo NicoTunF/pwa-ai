@@ -59,9 +59,17 @@ ESQUEMA = {
         "quitar": {"type": "array", "items": {"type": "string"}},
         "ordenar_por": {"type": "string"},
         "sentido": {"type": "string", "enum": ["", "asc", "desc"]},
+        # Varios pedidos en un mismo mensaje: cada uno como una pregunta completa (ver VARIAS CONSULTAS)
+        "consultas": {"type": "array", "items": {"type": "string"}},
     },
     # Solo lo indispensable es obligatorio: escribir los campos vacíos tomaba 3 de los 5 segundos del paso 1
     "required": ["intencion", "agrupar_por", "desde", "hasta", "usa_filtros_anteriores"],
+}
+
+ESQUEMA_CONSULTAS = {
+    "type": "object",
+    "properties": {"consultas": {"type": "array", "items": {"type": "string"}}},
+    "required": ["consultas"],
 }
 
 ESQUEMA_LADOS = {
@@ -184,6 +192,17 @@ FILTROS ANTERIORES
 El mensaje puede traer los "Filtros anteriores del chat". Decide usa_filtros_anteriores:
 - true: la pregunta CONTINÚA la anterior. Es corta o incompleta y solo se entiende junto con lo anterior: "¿y por variedad?", "ahora solo cerezas", "¿y en diciembre?", "¿y cuántos bins?", "solo las de Tuniche". En ese caso entrega SOLO lo nuevo que pide; no repitas los filtros anteriores.
 - false: la pregunta es NUEVA y se entiende sola, con su propio tema ("¿qué productor entregó más esta temporada?", "kilos de ciruelas en enero", "compara cerezas con ciruelas"), o pide quitar los filtros ("sin filtros", "en general", "todo el registro"). También false si no hay filtros anteriores.
+
+VARIAS CONSULTAS EN UN MENSAJE
+Si el mensaje pide VARIAS cosas que se responden por separado (desgloses distintos, períodos distintos o temas distintos), escribe en "consultas" cada una como una pregunta completa e independiente, en el orden en que las pidió, repitiendo en cada una lo que comparten (fruta, productor, planta, período). Escribe cada consulta con palabras, como la diría el usuario («ayer», «la semana pasada», «en noviembre», «Tuniche»), nunca con fechas AAAA-MM-DD. Ejemplos:
+- «genera un reporte de las cerezas: kilos por variedad, por productor y por planta» → "consultas": ["kilos de cerezas por variedad", "kilos de cerezas por productor", "kilos de cerezas por planta"]
+- «para Tuniche necesito los kilos de ayer, los de la semana pasada y los de este mes» → "consultas": ["kilos de ayer en Tuniche", "kilos de la semana pasada en Tuniche", "kilos de este mes en Tuniche"]
+- «dame un reporte por semana de nuestras cerezas y otro por planta» (de Persica) → "consultas": ["kilos de cerezas de Persica por semana", "kilos de cerezas de Persica por planta"]
+- «quiero un reporte de la semana pasada: total recibido, por planta y por especie» → "consultas": ["total recibido la semana pasada", "kilos de la semana pasada por planta", "kilos de la semana pasada por especie"]
+- «el top 3 de transportistas de la semana pasada y la variedad con más kilos de este mes» → "consultas": ["top 3 transportistas de la semana pasada", "variedad con más kilos de este mes"]
+- Si dice «lo mismo», «igual» o «el mismo reporte» y el mensaje anterior pidió varias consultas, repite esas consultas con lo nuevo que pide (otro período, otra fruta, otra planta).
+Cada consulta lleva SOLO lo que dice el mensaje (y, si el mensaje continúa la pregunta anterior con «y lo mismo», «de esas», «también», lo de la anterior): no agregues una fruta, planta o productor de preguntas anteriores si el mensaje no lo pide.
+Una sola consulta NO se separa: «kilos, bins y planillas de cerezas» es una sola (son columnas de la misma tabla); «kilos de cerezas y ciruelas» es una sola (dos valores de un mismo filtro); «compara cerezas con ciruelas» es una sola (comparar); «kilos por variedad y por productor juntos» no existe: son dos. Si es una sola, omite "consultas". Si hay varias, llena igual intencion y los demás campos con la PRIMERA de ellas.
 
 CONVERSACIÓN ANTERIOR
 El mensaje puede traer "Antes en este chat": preguntas más antiguas, cada una con sus filtros. Úsalas solo si el usuario se refiere a una de ellas ("vuelve a la primera consulta", "lo de las cerezas de antes"). En ese caso es una pregunta NUEVA: usa_filtros_anteriores false, y repite en el JSON los filtros y el agrupar_por de esa pregunta.
@@ -407,6 +426,11 @@ def interpretar(mensaje: str, contexto: dict, cats: dict, rango: dict) -> dict |
         lineas.append("No hay respuesta anterior.")
     if previos:
         lineas.append(f"Filtros anteriores del chat: {json.dumps(previos, ensure_ascii=False)}")
+    pedido = (contexto or {}).get("_pedido") or {}
+    if pedido.get("consultas"):
+        # Para «lo mismo de esta semana»: lo que se pidió en el mensaje anterior, ya separado
+        lineas.append(f"El mensaje anterior («{pedido.get('mensaje', '')}») pidió varias consultas: "
+                      + json.dumps(pedido["consultas"], ensure_ascii=False))
     if (contexto or {}).get("_compare"):
         lineas.append("La respuesta anterior fue una comparación.")
     pendiente = (contexto or {}).get("_pendiente") or {}
@@ -633,6 +657,61 @@ PEDIR_ACLARACION = (
     "español de Chile, para que lo aclare. Si la duda es entre opciones concretas, nómbralas tal como aparecen "
     "en los VALORES VÁLIDOS. No respondas nada más, no expliques y no des cifras."
 )
+
+
+PEDIR_CHARLA = (
+    "PASO 2. El usuario no pide datos: escribió una frase de cortesía o de charla. Respóndele como en cualquier "
+    "chat, en español de Chile, cálido y breve: UNA sola frase, sin listas, sin markdown y sin cifras. Responde "
+    "solo a lo que dijo: si agradece, di que de nada; si se despide, despídete; si confirma (ok, listo), "
+    "acompáñalo; si pregunta cómo estás, di que bien y pregúntale brevemente cómo está él. No hagas otras "
+    "preguntas personales. Si corresponde, ofrécele seguir ayudando con la fruta."
+)
+
+PEDIR_POSICION = (
+    "PASO 2. El usuario pregunta por una fila de la tabla de la respuesta anterior según su posición (por "
+    "ejemplo «¿y el último?» o «¿cuál fue el segundo?»). Esta es la fila pedida, con su lugar en la tabla que "
+    "el usuario está viendo:\n{datos}\n\n"
+    "Respóndele en UNA sola frase, en español de Chile: qué lugar ocupa, quién es (el valor de la primera "
+    "columna, escrito igual) y su cifra principal con su unidad. No nombres otras filas ni digas quién lidera."
+)
+
+
+def posicion(plan: dict, datos: dict) -> str | None:
+    """Respuesta a «¿y el último?», «¿cuál fue el segundo?»: solo la fila pedida."""
+    return _escribir(plan, PEDIR_POSICION, datos)
+
+
+def charlar(plan: dict) -> str | None:
+    """Respuesta a una frase de cortesía o charla («gracias», «chao», «¿cómo estás?»)."""
+    return _escribir(plan, PEDIR_CHARLA, {})
+
+
+PEDIR_SEPARAR = (
+    "Revisa la pregunta de nuevo: ¿pide VARIAS cosas que se responden por separado (desgloses distintos, períodos "
+    "distintos o temas distintos)? Si es así, devuelve en \"consultas\" cada una como una pregunta completa e "
+    "independiente, en el orden en que las pidió y repitiendo en cada una lo que comparten (fruta, productor, planta, "
+    "período), con palabras como las diría el usuario («ayer», «la semana pasada»), nunca con fechas AAAA-MM-DD. Cuenta TODO lo que pide: «total recibido, por planta y por especie» son tres; «un reporte por semana y "
+    "otro por planta» son dos. Si dice «lo mismo» o «igual» y el mensaje anterior pidió varias consultas, repite esas "
+    "mismas consultas con lo nuevo que pide. Si es UNA sola consulta (por ejemplo «kilos, bins y planillas de "
+    "cerezas», «kilos de cerezas y ciruelas» o «compara cerezas con ciruelas»), devuelve \"consultas\": []."
+)
+
+
+def separar(plan: dict) -> list | None:
+    """Segunda mirada a un mensaje con señales de varios pedidos: ¿cuáles son? (continúa la conversación del paso 1)."""
+    mensajes = plan.get("_mensajes")
+    if not mensajes or not activo():
+        return None
+    inicio = time.monotonic()
+    try:
+        res = _llamar([*mensajes, {"role": "user", "content": PEDIR_SEPARAR}], ESQUEMA_CONSULTAS,
+                      plan.get("_ctx") or 8192)
+    except Exception as err:
+        log.warning("La IA no pudo separar el pedido (%s)", err)
+        return None
+    anotar("tiempos", {"separar": int((time.monotonic() - inicio) * 1000)})
+    anotar("separar", res.get("consultas"))
+    return res.get("consultas")
 
 
 def ayudar(plan: dict, saluda: bool) -> str | None:

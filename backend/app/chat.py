@@ -365,9 +365,13 @@ def find_entities(t: str, cats: dict) -> dict:
             if words & tokens:
                 partial.setdefault(col, set()).add(value)
     if "Facilitie" in partial and "Productor" in partial:
-        # Mismo nombre en ambos ("persica"): a secas es el productor; la planta solo si se dice planta,
-        # packing, central o frigorífico ("planta persica" → PACKING PERSICA)
-        if re.search(r"\b(planta|packing|central|facility|frigorifico)", t):
+        # Mismo nombre en ambos ("persica"): a secas es el productor; la planta solo si «planta», «packing»,
+        # «central» o «frigorífico» va pegado al nombre ("planta persica", "la planta de persica" → PACKING
+        # PERSICA). "las cerezas de persica por planta" es el productor, desglosado por planta.
+        compartidas = {w for v in partial["Facilitie"] for w in re.findall(r"[a-z0-9]+", norm(v))} & \
+                      {w for v in partial["Productor"] for w in re.findall(r"[a-z0-9]+", norm(v))} & tokens
+        if any(re.search(rf"\b(planta|packing|central|facility|frigorifico)\s+(?:de\s+(?:la\s+)?)?{re.escape(w)}\b", t)
+               for w in compartidas):
             partial.pop("Productor")
         else:
             partial.pop("Facilitie")
@@ -560,24 +564,25 @@ def _suggestions(group: str | None, filters: dict) -> list[dict]:
     return [*out, *_otros_periodos(f"por {GROUP_NAMES[group][0]}" if group else "resumen")]
 
 
-def _help(title: str, lead: str, context: dict) -> dict:
-    return _reply({
-        "title": title,
-        "lead": lead,
-        "points": [
-            "Recepción: totales de kilos, bins y planillas, filtrando por fechas, planta, especie, variedad o productor.",
-            "Rankings: por planta, productor, especie, variedad, transportista o día.",
-            "El detalle de una planilla, por número o la última guardada.",
-            "Proceso: kilos procesados, exportación, comercial, desecho, merma y cajas, con los mismos filtros "
-            "y desgloses (solo procesos cerrados).",
-            "Packing: cajas embaladas y pallets, por calibre, categoría o formato.",
-            "Existencia: la fruta que hay hoy en las plantas, y el avance entre lo recibido y lo procesado.",
-            "Envases: despachados, devueltos y saldo por productor.",
-            "Si no indicas fechas ni temporada, las cifras son de la temporada actual; pide «todas las temporadas» "
-            "para ver el registro completo.",
-        ],
-        "suggestions": [{"label": e, "question": e} for e in EXAMPLES],
-    }, context)
+def _charla(titulo: str, texto: str, context: dict) -> dict:
+    """Conversación (saludo, ayuda, algo fuera de tema): se responde como en cualquier chat, solo con texto.
+    Las tarjetas, cifras, tablas y gráficos quedan para cuando se piden datos. El título no se muestra:
+    queda en el historial para que Administración distinga un saludo de una pregunta sin respuesta."""
+    return {"text": texto, "titulo": titulo, "context": context}
+
+
+SALUDO = ("¡Hola! ¿En qué te ayudo? Puedo responderte sobre {temas}. Por ejemplo, pregúntame "
+          "«kilos de cerezas esta semana» o «productores con más kilos».")
+SOBRE_EL_CHAT = ("Tengo datos de {temas}. Por ejemplo, puedo darte:\n"
+                 "- Kilos, bins y planillas recibidos, por fechas, planta, especie, variedad o productor.\n"
+                 "- Rankings por planta, productor, especie, variedad, transportista o día, y gráficos si los pides.\n"
+                 "- El detalle de una planilla o de un lote: guía SII, CSG, patente, hora de llegada.\n"
+                 "- Proceso, packing, existencia en planta y saldo de envases.\n\n"
+                 "Si no indicas fechas, las cifras son de la temporada actual.")
+FUERA_DE_TEMA = ("Eso no lo puedo responder: solo tengo datos de {temas}. Si necesitas otra cosa, puedes "
+                 "dejarle un feedback a Tuniche desde el menú.")
+NO_ENTENDI = ("No te entendí bien. ¿Me lo dices de otra forma? Por ejemplo: «kilos de cerezas esta semana» o "
+              "«detalle de la planilla 716».")
 
 
 def _planilla_answer(key, lead: str, context: dict, extra: list[str] | None = None) -> dict:
@@ -627,17 +632,17 @@ def _planilla_answer(key, lead: str, context: dict, extra: list[str] | None = No
     }, context, table)
 
 
-def answer(message: str, context: dict | None) -> dict:
+def answer(message: str, context: dict | None, origen: str = "") -> dict:
     """Responde un mensaje. Si trae varias consultas ("kilos de cerezas y además el top 5 de
     productores"), responde cada una en orden: la última es la respuesta y las anteriores van en `antes`."""
     partes = _partir(message, context or {})
     if len(partes) <= 1:
-        return _con_grafico(message, _answer_una(message, context))
+        return _con_grafico(message, _answer_una(message, context, origen))
     antes: list = []
     ctx = context
     out: dict = {}
     for i, parte in enumerate(partes):
-        out = _answer_una(parte, ctx)
+        out = _answer_una(parte, ctx, origen)
         ctx = out.get("context") or {}
         if i == len(partes) - 1 or ctx.get("_pendiente"):
             break  # una contrapregunta corta la cadena: lo que sigue depende de su respuesta
@@ -742,8 +747,95 @@ def _partir(message: str, context: dict) -> list[str]:
     return trozos
 
 
-def _answer_una(message: str, context: dict | None) -> dict:
+MAX_CONSULTAS = 5
+
+
+def _consultas_del_plan(plan: dict, mensaje: str) -> list[str]:
+    """Las consultas que la IA separó de un pedido múltiple, validadas: sin vacías ni repetidas, máximo 5."""
+    crudas = plan.get("consultas")
+    if not isinstance(crudas, list):
+        return []
+    vistas, out = set(), []
+    for c in crudas:
+        c = str(c or "").strip()
+        clave = norm(c)
+        if not clave or len(c) > 200 or clave in vistas or clave == norm(mensaje):
+            continue
+        vistas.add(clave)
+        out.append(c)
+    if len(out) > MAX_CONSULTAS:
+        log.info("Pedido múltiple con %s consultas: se responden las primeras %s", len(out), MAX_CONSULTAS)
+        ia.anotar("consultas_ia_recortadas", out[MAX_CONSULTAS:])
+        out = out[:MAX_CONSULTAS]
+    if len(out) < 2:
+        return []   # una sola consulta no es un pedido múltiple
+    ia.anotar("consultas_ia", out)
+    return out
+
+
+# Señales de que un mensaje pide varias cosas: ahí, si la IA no lo separó en su plan, se le pide una segunda
+# mirada enfocada (la decisión sigue siendo suya)
+VARIAS_RE = re.compile(r"\by (otro|otra|otros|otras)\b|\b(reporte|informe)\b|\btotal\b[^.]*\bpor\b")
+
+
+GRUPO_NOMBRADO_RE = re.compile(r"\b(productor|variedad|planta|especie|transportista|huerto|predio|lote|calibre|cuartel)"
+                               r"(?:es|s)?\b")
+
+
+def _parece_varias(t: str, context: dict) -> bool:
+    if VARIAS_RE.search(t) or len(re.findall(r"\bpor\s+(?!ciento|favor|ultimo|ultima|ejemplo|eso|lo menos|fin)\w+", t)) >= 2:
+        return True
+    # Nombra dos o más tipos de desglose («el top 3 de transportistas… y la variedad con más kilos»)
+    if len({m.group(1) for m in GRUPO_NOMBRADO_RE.finditer(t)}) >= 2:
+        return True
+    return bool((context.get("_pedido") or {}).get("consultas")) and bool(re.search(r"\b(igual|tambien|mismo)\b", t))
+
+
+# Cómo nombró el período el usuario: si una consulta separada lo perdió, se le agrega tal cual
+PERIODO_DICHO_RE = re.compile(
+    r"\b(la semana pasada|esta semana|anteayer|ayer|hoy|este mes|el mes pasado|esta temporada|la temporada pasada"
+    r"|(?:en|de) (?:" + "|".join(MONTHS) + r")(?: de 20\d{2})?"
+    r"|del \d{1,2} al \d{1,2}(?: de (?:" + "|".join(MONTHS) + r"))?"
+    r"|desde [^,.;:]{3,40}? hasta [^,.;:]{3,40})\b")
+
+
+def _con_periodo(consulta: str, t: str) -> str:
+    """«kilos por planta» de un «reporte de la semana pasada» → «kilos por planta la semana pasada»."""
+    dicho = PERIODO_DICHO_RE.search(t)
+    if not dicho or _habla_de_fechas(norm(consulta)) or re.search(r"\btemporada\b", norm(consulta)):
+        return consulta
+    ia.anotar("consulta_con_periodo", {"consulta": consulta, "periodo": dicho.group(0)})
+    return f"{consulta.rstrip(' .?')} {dicho.group(0)}"
+
+
+def _varias_consultas(consultas: list[str], contexto: dict, origen: str, mensaje: str,
+                      permitidos: dict | None = None) -> dict:
+    """Responde cada consulta de un pedido múltiple como una respuesta aparte (la última es la respuesta y
+    las anteriores van en `antes`, igual que cuando el mensaje trae «y además»). Cada una parte del contexto
+    del chat, no de la anterior: así un filtro de una no se cuela en la otra."""
+    antes, out = [], {}
+    _estado.dividiendo = True
+    _estado.permitidos = permitidos
+    try:
+        for i, consulta in enumerate(consultas):
+            out = _con_grafico(consulta, _answer_una(consulta, dict(contexto), origen))
+            if i < len(consultas) - 1:
+                previa = {k: v for k, v in out.items() if k != "context"}
+                antes.append(previa)
+                ia.emitir("parte", respuesta=previa)
+    finally:
+        _estado.dividiendo = False
+        _estado.permitidos = None
+    out["antes"] = antes
+    ctx = out.get("context")
+    if isinstance(ctx, dict):
+        ctx["_pedido"] = {"mensaje": mensaje, "consultas": consultas}   # para «lo mismo de esta semana»
+    return out
+
+
+def _answer_una(message: str, context: dict | None, origen: str = "") -> dict:
     """Entiende la pregunta (con la IA local si está activa; si no, por reglas) y responde con datos."""
+    contexto_original = dict(context or {})   # cada consulta de un pedido múltiple parte de aquí
     t = _corregir_meses(norm(message))
     context = {k: v for k, v in (context or {}).items() if v}
     cats_modelo = rf.catalogs()
@@ -751,9 +843,11 @@ def _answer_una(message: str, context: dict | None) -> dict:
     data_max = date.fromisoformat(r["max"])
 
     # Agradecimientos y despedidas: respuesta corta, sin consultar nada
-    if CORTESIA_RE.fullmatch(t.strip(" ?¿!¡.,")):
-        return {"text": "De nada. Cuando quieras seguimos.",
-                "context": context, "motor": "reglas"}
+    # Charla corta ("gracias", "chao", "¿cómo estás?"): la escribe la IA (más abajo, con su plan); la frase
+    # de reglas es el respaldo cuando la IA no está disponible o escribe algo que no sirve
+    charla = _charla_corta(t)
+    if charla and not ia.activo():
+        return {**_charla("Conversación", charla, context), "motor": "reglas"}
 
     # La temporada que el chat puso por defecto en la respuesta anterior no es un filtro del usuario:
     # se saca antes de leer la pregunta y, si esta tampoco trae período, se vuelve a poner al consultar
@@ -764,7 +858,9 @@ def _answer_una(message: str, context: dict | None) -> dict:
     # Si el chat había hecho una contrapregunta, este mensaje es su respuesta: se junta con la
     # pregunta original para leer de ahí nombres, fechas, lote y semana
     pendiente = context.get("_pendiente") or {}
-    es_atajo = ATAJO_RE.fullmatch(t.strip(" ?¿!.")) and not pendiente
+    # Solo un clic en un botón de sugerencia va directo por reglas; lo que la persona escribe lo interpreta la IA
+    # aunque diga lo mismo que un botón («¿y por productor?» escrito a mano)
+    es_atajo = ATAJO_RE.fullmatch(t.strip(" ?¿!.")) and not pendiente and origen == "sugerida"
     if pendiente.get("pregunta"):
         t = norm(f"{pendiente['pregunta']} {message}")
     # Todo el registro solo si se pide. Sigue en las preguntas que continúan la anterior ("¿y por variedad?");
@@ -799,6 +895,10 @@ def _answer_una(message: str, context: dict | None) -> dict:
         return _marcar({**_reply(no_hay, {k: v for k, v in context.items() if k != "_pendiente"}), "motor": "reglas"})
     # Un dato puntual ("¿cuál es la guía SII del lote 3947?"): se responde solo ese dato, en una frase. Antes
     # el modelo no tenía cómo y pedía aclaración en bucle, o daba un resumen de kilos y decía que no estaba.
+    # "¿y el último?" sin IA disponible: se responde desde la tabla (con IA, la responde ella; ver _answer_plan)
+    posicion = None if pendiente or ia.activo() else _posicion_en_tabla(t, context)
+    if posicion:
+        return _marcar({"text": posicion["texto"], "context": context, "motor": "reglas"})
     if not dom:
         puntual = _metrica_puntual(t, context, cats, data_max)
         context.pop("_medida", None)  # el "¿y por bin?" vale solo justo después de una medida
@@ -818,6 +918,31 @@ def _answer_una(message: str, context: dict | None) -> dict:
     plan = ia.interpretar(message, context, cats_modelo, r) if ia.activo() and not es_atajo else None
     context.pop("_pendiente", None)
     ia.emitir("estado", paso="consultando")
+    if plan and charla:
+        texto = ia.charlar(plan) if ia.redaccion_activa() else None
+        if texto and (OTRO_ALFABETO_RE.search(texto) or re.search(r"\d", texto) or len(texto) > 300):
+            log.warning("Charla descartada: %s", texto.replace("\n", " ")[:200])
+            ia.anotar("redaccion_descartada", texto[:400])
+            texto = None
+        if not texto:
+            ia.anotar("respaldo_reglas", "charla")
+        return _marcar({**_charla("Conversación", texto or charla, context), "motor": "ia"})
+    if charla:  # la IA no respondió: frase de reglas
+        return _marcar({**_charla("Conversación", charla, context), "motor": "reglas"})
+    # Pedido múltiple («reporte de cerezas por variedad, por productor y por planta»): la IA lo separó en
+    # consultas completas; cada una se responde aparte, con su propia interpretación
+    consultas = _consultas_del_plan(plan, message) if plan and not getattr(_estado, "dividiendo", False) else []
+    pedido_nuevo = bool(plan) and plan.get("usa_filtros_anteriores") is False
+    if plan and not consultas and not getattr(_estado, "dividiendo", False) and _parece_varias(t, context) \
+            and plan.get("intencion") not in ("comparar", "ayuda", "otro", "aclarar", "planilla", "ultima_planilla"):
+        consultas = _consultas_del_plan({"consultas": ia.separar(plan)}, message)
+    if len(consultas) > 1:
+        consultas = [_con_periodo(c, t) for c in consultas]
+        base = {k: v for k, v in contexto_original.items() if k.startswith("_")} if pedido_nuevo else contexto_original
+        permitidos = None
+        if pedido_nuevo:
+            permitidos = {**find_entities(t, cats), **_plan_filters(plan, cats)}
+        return _varias_consultas(consultas, base, origen, message, permitidos)
     if plan:
         # Tras una contrapregunta no se vuelve a preguntar: se consulta con lo que haya
         if pendiente and plan.get("intencion") == "aclarar":
@@ -1533,6 +1658,67 @@ def _ajustar(context: dict, ajuste: dict) -> dict:
     return out
 
 
+ACLARACION_FIJA = ("¿Me das un poco más de detalle de lo que necesitas? Por ejemplo: «kilos de cerezas esta "
+                   "semana», «detalle de la planilla 716» o «compara Tuniche con Puquillay».")
+
+ORDINALES = {"primero": 1, "primera": 1, "primer": 1, "segundo": 2, "segunda": 2, "tercero": 3, "tercera": 3,
+             "tercer": 3, "cuarto": 4, "cuarta": 4, "quinto": 5, "quinta": 5, "sexto": 6, "sexta": 6,
+             "septimo": 7, "septima": 7, "octavo": 8, "octava": 8, "noveno": 9, "novena": 9, "decimo": 10, "decima": 10}
+ORDINAL_TXT = {1: "primero", 2: "segundo", 3: "tercero", 4: "cuarto", 5: "quinto", 6: "sexto", 7: "séptimo",
+               8: "octavo", 9: "noveno", 10: "décimo"}
+# "¿y el último?", "¿y el segundo cuánto tiene?", "¿quién es el tercero?", "el puesto 4", "y el penúltimo productor"
+POSICION_RE = re.compile(
+    r"(?:y |e )?(?:cual|quien|que)?\s*(?:es|son|fue|seria|esta)?\s*(?:el|la)\s+"
+    r"(?:(?P<ord>" + "|".join(sorted(ORDINALES, key=len, reverse=True)) + r"|ultim[oa]|penultim[oa])"
+    r"|(?:puesto|lugar|numero|posicion)\s*(?:n(?:ro|umero)?\.?\s*)?(?P<num>\d{1,3}))"
+    r"(?:\s+(?P<grupo>[a-z]+))??"
+    r"(?:\s+(?:lugar|puesto|de la (?:tabla|lista)|del (?:ranking|top)))?"
+    r"(?:\s*,?\s*(?:y\s+)?(?:cuant\w+|con cuant\w+)(?:\s+(?:tiene|trae|entrego|lleva|recibio|suma|son|es|kilos|kg))*)?"
+)
+
+
+def _posicion_en_tabla(t: str, context: dict) -> dict | None:
+    """La fila de la tabla anterior que la pregunta pide por su posición ("¿y el último?", "el puesto 4"),
+    contada sobre lo que el usuario ve: con "top 5", "el último" es el quinto. La IA la responde con esa fila
+    marcada en sus datos; las reglas revisan que la haya nombrado (y su frase es el respaldo)."""
+    tabla = context.get("_tabla")
+    if not tabla or tabla.get("tiempo") or context.get("_pendiente"):
+        return None
+    m = POSICION_RE.fullmatch(t.strip(" ?¿!.,;"))
+    if not m:
+        return None
+    vista = _aplicar_vista(tabla)
+    columnas, filas = vista["columns"], vista["rows"]
+    if m["grupo"] and not norm(columnas[0]).startswith(m["grupo"][:5]):
+        return None  # "el segundo mes" sobre una tabla de productores: no es esta tabla
+    if m["ord"] and m["ord"].startswith(("ultim", "penultim")):
+        k = len(filas) - (1 if m["ord"].startswith("penultim") else 0)
+        ultimo = True
+    else:
+        k = ORDINALES[m["ord"]] if m["ord"] else int(m["num"])
+        ultimo = False
+        if k > len(filas):  # pide una posición que no se está mostrando: se busca en la tabla completa
+            vista = _aplicar_vista(tabla, todas=True)
+            columnas, filas = vista["columns"], vista["rows"]
+    if not 1 <= k <= len(filas):
+        return None
+    fila = filas[k - 1]
+    medidas = vista.get("measures") or []
+    orden = (tabla.get("vista") or {}).get("orden")
+    col = orden if orden in medidas else ("Kilos" if "Kilos" in medidas else (medidas[0] if medidas else None))
+    cifra = ""
+    if col and col in columnas and fila[columnas.index(col)] is not None:
+        valor = fila[columnas.index(col)]
+        cifra = f", con {fmt_int(valor)} kg" if col == "Kilos" else f", con {fmt_int(valor)} {col.lower()}"
+    lugar = f"{ORDINAL_TXT.get(k, f'puesto {k}')}" if not ultimo else (
+        f"{'penúltimo' if m['ord'].startswith('penultim') else 'último'} de la tabla ({k}.º lugar)")
+    # A la IA, las cifras como las ve el usuario: redondeadas (con 321.271,8 escribía «321.271» y se descartaba)
+    redondeada = {c: (round(v) if isinstance(v, float) and abs(v) >= 100 else round(v, 1) if isinstance(v, float) else v)
+                  for c, v in zip(columnas, fila)}
+    return {"posicion": k, "lugar": lugar, "nombre": fila[0], "fila": redondeada,
+            "texto": f"El {lugar} es {fila[0]}{cifra}."}
+
+
 def _datos_conversar(context: dict, t: str) -> dict:
     """Datos para conversar sobre la última respuesta: las primeras filas de la tabla, tal como la ve
     el usuario, más las que la pregunta nombra por su posición ("el puesto 20") o por su nombre."""
@@ -1549,11 +1735,19 @@ def _datos_conversar(context: dict, t: str) -> dict:
     vista = _aplicar_vista(tabla, todas=True)
     rows = vista["rows"]
     n = len(rows)
-    elegidas = set(range(min(FILAS_A_LA_IA, n)))
+    limite = (tabla.get("vista") or {}).get("limite")
+    visibles = min(n, limite) if limite else n
+    # La IA ve lo que ve el usuario: con "top 5" son esas 5 filas, no 12 del ranking completo
+    elegidas = set(range(min(FILAS_A_LA_IA, visibles)))
     for m in re.finditer(r"\d+", t):
         if FILAS_A_LA_IA < int(m[0]) <= n:
             elegidas.add(int(m[0]) - 1)
-    if re.search(r"\b(ultim[oa]s?|al final|menos|menor(es)?|peor(es)?)\b", t):
+    # "el último" es el último de lo que el usuario ve: con "top 5" es el quinto, no el último de todo el
+    # ranking (la IA nombraba a ese y la respuesta se descartaba); "los de menos" pueden ser de toda la tabla
+    if re.search(r"\b(ultim[oa]s?|penultim[oa]s?|al final)\b", t):
+        elegidas.update(range(max(0, visibles - 3), visibles))
+    if re.search(r"\b(menos|menor(es)?|peor(es)?)\b", t):
+        elegidas.update(range(max(0, visibles - 3), visibles))
         elegidas.update(range(max(0, n - 3), n))
     for i in range(FILAS_A_LA_IA, n):
         if len(elegidas) >= 30:
@@ -1678,6 +1872,32 @@ CORTESIA_RE = re.compile(
     r"|ok(ay)?|vale|perfecto|listo|genial|buenisimo|excelente|chao|adios|hasta luego|nos vemos"
 )
 
+# "¿cómo estás?", "hola, ¿qué tal?": charla, no una consulta
+ESTADO_RE = re.compile(r"((hola|buenas|buenos dias|buenas tardes|buenas noches)\s*,?\s*)?"
+                       r"(como estas|como esta|que tal|como te va|como andas|todo bien)(\s+tu)?")
+DESPEDIDA_RE = re.compile(r"\b(chao|adios|hasta luego|hasta pronto|hasta manana|nos vemos)\b")
+
+
+# Frases hechas solo con estas palabras son cortesía ("ok, chao", "listo, muchas gracias", "dale, perfecto")
+CORTESIA_PALABRAS = {"ok", "okay", "oka", "vale", "dale", "perfecto", "listo", "genial", "buenisimo", "excelente",
+                     "super", "bueno", "ya", "muchas", "mil", "muchisimas", "gracias", "por", "todo", "la", "ayuda",
+                     "info", "chao", "adios", "hasta", "luego", "pronto", "manana", "nos", "vemos"}
+
+
+def _charla_corta(t: str) -> str | None:
+    """Respuesta de cortesía para frases que no piden datos, como en cualquier chat."""
+    frase = re.sub(r"\s+", " ", re.sub(r"[,;:!¡?¿.]", " ", t)).strip()
+    if ESTADO_RE.fullmatch(frase):
+        return "¡Bien, gracias! ¿En qué te ayudo con la fruta?"
+    if not (CORTESIA_RE.fullmatch(frase) or (frase and set(frase.split()) <= CORTESIA_PALABRAS)):
+        return None
+    if DESPEDIDA_RE.search(frase):
+        return "¡Hasta luego! Cuando quieras seguimos."
+    if "gracias" in frase:
+        return "De nada. Cuando quieras seguimos."
+    return "¡Perfecto! Si necesitas algo más, aquí estoy."
+
+
 ATAJO_RE = re.compile(
     r"(y\s+)?(por|desglos\w*\s+por)\s+\w+|sin filtros, resumen|(la\s+)?comparacion(\s+general)?"
     r"|(por [\w ]+|resumen|panorama), (temporada \d{4}-\d{4}|todas las temporadas)"
@@ -1721,7 +1941,7 @@ def _answer_reglas(t: str, context: dict, cats: dict, data_max: date) -> dict:
     # Saludo / ayuda
     if re.search(r"^(hola|buenas|buenos dias|buenas tardes|hey)\b|\bayuda\b|\bque puedes\b|\bque sabes\b|\bcomo funciona", t) \
             and not dates and not entities:
-        return _help("¡Hola! ¿En qué te ayudo?", f"Respondo preguntas sobre {TEMAS}. Puedo darte:", context)
+        return _charla("¡Hola! ¿En qué te ayudo?", SALUDO.format(temas=TEMAS), context)
 
     # Comparación, o desglose de la comparación anterior ("por variedad")
     # Solo mensajes cortos tipo "por variedad" o "y por día" siguen la comparación
@@ -1746,7 +1966,7 @@ def _answer_reglas(t: str, context: dict, cats: dict, data_max: date) -> dict:
                               r"|inventario|pallets?|calibres?|categorias?|saldos?|embalad\w+)\b", t)
 
     if not group and not wants_summary and not dates and not entities:
-        return _help("No estoy seguro de qué buscas", "Prueba preguntando de otra forma. Esto es lo que puedo responder:", context)
+        return _charla("No estoy seguro de qué buscas", NO_ENTENDI, context)
 
     limit = 50
     top = re.search(r"\btop ?(\d+)\b|\b(\d+) (?:primer\w*|mayor\w*|principal\w*)\b", t)
@@ -2293,7 +2513,8 @@ FRUTAS = ("manzana", "pera", "kiwi", "uva", "arandano", "frambuesa", "frutilla",
 FUTURO_RE = re.compile(r"(?<!la )(?<!esta )(?<!una )(?<!por )\b(pasado manana|manana)\b"
                        r"|\b(la )?(proxima|siguiente) semana\b|\bsemana que viene\b|\b(el )?(proximo|siguiente) mes\b"
                        r"|\bmes que viene\b")
-TEMPORADA_ESCRITA_RE = re.compile(r"\b(20\d{2})\s*[-/]\s*(20\d{2}|\d{2})\b")
+# (una fecha completa, «2026-12-17», no es la temporada «2026-12»)
+TEMPORADA_ESCRITA_RE = re.compile(r"\b(20\d{2})\s*[-/]\s*(20\d{2}|\d{2})\b(?!\s*[-/]\s*\d)")
 # "productor juan pérez", "planta de rancagua": la palabra que dice qué es, y el nombre que le sigue
 NOMBRADO_RE = re.compile(r"\b(productor|planta|huerto|predio|fundo|transportista|variedad)\s+(?!es\b|s\b)(.+)")
 NO_ES_NOMBRE = {"en", "de", "del", "y", "o", "u", "por", "para", "esta", "este", "estos", "estas", "que", "con", "mas",
@@ -3197,6 +3418,15 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
     # Pregunta nueva (o "sin filtros"): no arrastra los filtros de la anterior
     reset = plan.get("usa_filtros_anteriores") is False
     own = _plan_filters(plan, cats)
+    # «Soy de Persica»: la IA a veces anota la planta PACKING PERSICA. Si el texto no dice «planta»/«packing»
+    # pegado al nombre, es el productor (la misma lectura que hacen las reglas con los nombres compartidos)
+    if own.get("Facilitie") and not own.get("Productor"):
+        leido = find_entities(t, cats)
+        if leido.get("Productor") and not leido.get("Facilitie") and \
+                set(re.findall(r"[a-z0-9]{5,}", norm(str(own["Facilitie"])))) & set(re.findall(r"[a-z0-9]{5,}", norm(leido["Productor"]))):
+            ia.anotar("filtro_corregido", {"modelo": {"Facilitie": own["Facilitie"]}, "reglas": {"Productor": leido["Productor"]}})
+            own.pop("Facilitie")
+            own["Productor"] = leido["Productor"]
     group = PLAN_GROUPS.get(plan.get("agrupar_por"))
     # Lote y semana escritos con número se leen directo del texto: es más fiable que el modelo
     m = re.search(r"\blote\s+([a-z]{0,2}\d{3,})\b", t)
@@ -3365,6 +3595,13 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
     # Lo que se lee del texto con reglas manda sobre lo que anotó el modelo
     tabla = context.get("_tabla")
     escrito = _leer_ajuste(t, tabla) if tabla else {}
+    # «hazme un gráfico de torta» sobre la tabla anterior, sin otro filtro ni desglose: es la misma tabla en
+    # gráfico (la IA a veces lo tomaba por un resumen nuevo y respondía sin tabla ni gráfico)
+    nuevos = {k: v for k, v in own.items() if k != "NombreTemporada"}
+    if (tabla and GRAFICO_RE.search(t) and not group and not nuevos and not _hay_ajuste(escrito)
+            and intent in ("resumen", "conversar", "ajustar", "aclarar")):
+        ia.anotar("intencion_corregida", {"modelo": intent, "reglas": "gráfico de la tabla anterior"})
+        return _ajustar(context, {})
     if intent == "ajustar":
         ajuste = _unir_ajustes(escrito, _ajuste_plan(plan, tabla)) if tabla else {}
         if _hay_ajuste(ajuste):
@@ -3401,30 +3638,43 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
 
     # Saludos, "¿qué puedes hacer?" y preguntas fuera de alcance: los redacta la IA a partir de la
     # lista fija de capacidades; si no puede, queda el texto de plantilla
+    # "¿y el último?", "¿cuál fue el segundo?": es conversar sobre la tabla anterior (la IA a veces lo tomaba
+    # por otra consulta o por una aclaración)
+    fila_pedida = _posicion_en_tabla(t, context)
+    if fila_pedida and intent != "conversar":
+        ia.anotar("intencion_corregida", {"modelo": intent, "reglas": "conversar"})
+        intent = "conversar"
+
     if intent in ("ayuda", "otro"):
         saluda = bool(re.search(r"^(hola|buenas|buenos dias|hey)\b", t))
         if intent == "otro":
-            base = _help("Eso no lo puedo responder", f"Solo respondo preguntas sobre {TEMAS}. Por ejemplo:", context)
-            base["answer"]["suggestions"] = [{"label": "Enviar feedback a Tuniche", "question": "Quiero dejar feedback"},
-                                             *base["answer"]["suggestions"]]
+            base = _charla("Eso no lo puedo responder", FUERA_DE_TEMA.format(temas=TEMAS), context)
         elif saluda:
-            base = _help("¡Hola! ¿En qué te ayudo?", f"Respondo preguntas sobre {TEMAS}. Puedo darte:", context)
+            base = _charla("¡Hola! ¿En qué te ayudo?", SALUDO.format(temas=TEMAS), context)
         else:
-            base = _help("Sobre este chat", f"Tengo datos de {TEMAS}. Puedo darte:", context)
+            base = _charla("Sobre este chat", SOBRE_EL_CHAT.format(temas=TEMAS), context)
         if ia.redaccion_activa():
-            ia.emitir("datos", respuesta={"answer": {k: v for k, v in base["answer"].items()
-                                                     if k in ("title", "suggestions")}})
             texto = ia.rechazar(plan) if intent == "otro" else ia.ayudar(plan, saluda)
-            if texto and cifras_ok(texto, {"capacidades": ia.CAPACIDADES, "ejemplos": EXAMPLES}):
-                a = base["answer"]
-                a["lead"] = texto
-                a.pop("points", None)  # el texto ya lo explica; quedan los botones de ejemplo
-                base["text"] = _to_text(a)
+            if texto and cifras_ok(texto, {"capacidades": ia.CAPACIDADES, "ejemplos": EXAMPLES}) \
+                    and not OTRO_ALFABETO_RE.search(texto):
+                base["text"] = texto
         return base
 
     # Contrapregunta: a la pregunta le falta algo. Se guarda como pendiente para completarla con la respuesta
     if intent == "aclarar":
         texto = ia.aclarar(plan)
+        # El modelo a veces cambia de idioma a mitad de frase y agrega notas suyas ("dame el detalle" salió
+        # con una frase en chino): esa pregunta no se muestra, se pide el detalle con una frase fija
+        if texto and OTRO_ALFABETO_RE.search(texto):
+            log.warning("Aclaración descartada (otro alfabeto); se le pide de nuevo: %s", texto.replace("\n", " ")[:200])
+            ia.anotar("redaccion_descartada", texto[:400])
+            texto = ia.aclarar(plan)
+            if texto and OTRO_ALFABETO_RE.search(texto):
+                ia.anotar("redaccion_descartada", texto[:400])
+                texto = None
+            if not texto:
+                ia.anotar("respaldo_reglas", "aclaracion")
+                texto = ACLARACION_FIJA
         if not texto or not pregunta:
             return None
         return {"text": texto, "context": {**context, "_pendiente": {"pregunta": pregunta, "aclaracion": texto}}}
@@ -3433,17 +3683,35 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
     if intent == "conversar":
         ultimo = context.get("_ultimo")
         if not ultimo:
-            return _help("¡Hola! ¿En qué te ayudo?", f"Respondo preguntas sobre {TEMAS}. Puedo darte:", context)
+            # Sin respuesta anterior es un saludo: lo escribe la IA, con la frase fija de respaldo
+            saluda = bool(re.search(r"^(hola|buenas|buenos dias|hey)\b", t))
+            texto = ia.ayudar(plan, saluda) if ia.redaccion_activa() else None
+            if not (texto and cifras_ok(texto, {"capacidades": ia.CAPACIDADES, "ejemplos": EXAMPLES})
+                    and not OTRO_ALFABETO_RE.search(texto)):
+                texto = SALUDO.format(temas=TEMAS)
+            return _charla("¡Hola! ¿En qué te ayudo?", texto, context)
         datos = _datos_conversar(context, t)
-        texto = ia.conversar(plan, datos)
-        if not texto:
+        if fila_pedida:
+            datos = {"fila_pedida": {"lugar": fila_pedida["lugar"], "fila": fila_pedida["fila"]}}
+            texto = ia.posicion(plan, datos)
+        else:
+            texto = ia.conversar(plan, datos)
+        if not texto and not fila_pedida:
             return None
-        if not cifras_ok(texto, datos) or _afirma_de_mas(texto, datos, t):
+        if texto and (not cifras_ok(texto, datos) or _afirma_de_mas(texto, datos, t)):
             log.warning("Conversación descartada (cifras o afirmaciones que no están en los datos): %s",
                         texto.replace("\n", " "))
             ia.anotar("redaccion_descartada", texto[:400])
-            texto = ("No puedo responder eso con seguridad usando solo los datos de la respuesta anterior. "
-                     "Pídemelo como una consulta nueva, por ejemplo con otro desglose, otra fecha u otro filtro.")
+            texto = None if fila_pedida else (
+                "No puedo responder eso con seguridad usando solo los datos de la respuesta anterior. "
+                "Pídemelo como una consulta nueva, por ejemplo con otro desglose, otra fecha u otro filtro.")
+        # Por posición: la IA tiene que nombrar la fila pedida; si no, se corrige con la frase de la tabla
+        otras = [str(f[0]) for f in ((context.get("_tabla") or {}).get("rows") or [])
+                 if fila_pedida and str(f[0]) != str(fila_pedida["nombre"])]
+        if fila_pedida and (not texto or norm(str(fila_pedida["nombre"])) not in norm(texto)
+                            or any(re.search(rf"\b{re.escape(norm(o))}\b", norm(texto)) for o in otras)):
+            ia.anotar("ia_corregida", {"modelo": (texto or "")[:300], "reglas": fila_pedida["texto"]})
+            texto = fila_pedida["texto"]
         return {"text": texto, "context": context}
 
     # Comparación, o desglose de la comparación anterior ("¿y eso por variedad?")
@@ -3477,6 +3745,17 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
             t = re.sub(r"\bpor \w+", " ", t)
         return _compare(t, context, reset, cats, data_max, split=split, group=group)
 
+    # Consulta separada de un pedido nuevo: solo filtra por lo que nombró el mensaje («kilos de ciruelas por planta»
+    # en un «reporte de la semana pasada» traía la fruta de la pregunta anterior)
+    permitidos = getattr(_estado, "permitidos", None)
+    if permitidos is not None:
+        for col in [c for c in own if c in rf.CATALOG_COLUMNS and c != "NombreTemporada"]:
+            valores = own[col] if isinstance(own[col], list) else [own[col]]
+            dados = permitidos.get(col)
+            dados = dados if isinstance(dados, list) else [dados] if dados else []
+            if any(v not in dados for v in valores):
+                ia.anotar("filtro_no_pedido", {col: own[col]})
+                own.pop(col)
     filters = {} if reset else {k: v for k, v in context.items() if not k.startswith("_")}
     if "desde" in own or "hasta" in own:
         filters.pop("desde", None)

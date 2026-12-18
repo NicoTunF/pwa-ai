@@ -112,5 +112,116 @@ f = con_plan("kilos de persica por especie sin contar cerezas",
 check("control: «de persica … sin contar cerezas» mantiene el productor",
       (f.get("Productor"), f.get("!Especie")), ("AGRICOLA PERSICA SPA", ["CEREZAS"]))
 
+# ---------- u065: aclaración con otro alfabeto ----------
+
+aclarar = ia.aclarar
+ia.aclarar = lambda plan: ("¿Cuál es el detalle que te gustaría ver? ¿es de una planilla o quieres un resumen de"
+                           "某种特定类型的水果的详细信息？")
+activo, interpretar = ia.activo, ia.interpretar
+ia.activo, ia.interpretar = (lambda: True), (lambda *a, **k: {"intencion": "aclarar"})
+try:
+    r = chat.answer("dame el detalle", {})
+finally:
+    ia.aclarar, ia.activo, ia.interpretar = aclarar, activo, interpretar
+check("aclaración en otro alfabeto: se cambia por la pregunta fija",
+      (r.get("text") == chat.ACLARACION_FIJA, bool((r.get("context") or {}).get("_pendiente"))), (True, True))
+
+# ---------- u078: posición en la tabla anterior, sin IA ----------
+
+
+def conversar(*turnos):
+    context, out = {}, {}
+    for t in turnos:
+        evaluar.llamadas.clear()
+        out = chat.answer(t, context)
+        context = out.get("context") or {}
+    return out
+
+
+base = conversar("top 5 transportistas")
+filas = (base.get("table") or {}).get("rows") or []
+columnas = (base.get("table") or {}).get("columns") or []
+k = columnas.index("Kilos") if "Kilos" in columnas else None
+check("control: «top 5 transportistas» muestra 5 filas", len(filas), 5)
+
+
+def fila_txt(i):
+    return f"{filas[i][0]}, con {chat.fmt_int(filas[i][k])} kg"
+
+
+r = conversar("top 5 transportistas", "¿y el último?")
+check("«¿y el último?» con top 5: el quinto, sin IA",
+      (r.get("text"), r.get("motor")), (f"El último de la tabla (5.º lugar) es {fila_txt(4)}.", "reglas"))
+r = conversar("top 5 transportistas", "¿y el segundo cuánto tiene?")
+check("«¿y el segundo cuánto tiene?»", r.get("text"), f"El segundo es {fila_txt(1)}.")
+r = conversar("top 5 transportistas", "y el penúltimo")
+check("«y el penúltimo»", r.get("text"), f"El penúltimo de la tabla (4.º lugar) es {fila_txt(3)}.")
+r = conversar("top 5 transportistas", "¿quién es el tercero?")
+check("«¿quién es el tercero?»", r.get("text"), f"El tercero es {fila_txt(2)}.")
+r = conversar("top 5 transportistas", "el puesto 4")
+check("«el puesto 4»", r.get("text"), f"El cuarto es {fila_txt(3)}.")
+r = conversar("top 5 transportistas", "¿y el segundo transportista?")
+check("«¿y el segundo transportista?» (nombra la columna)", r.get("text"), f"El segundo es {fila_txt(1)}.")
+# controles: no es una posición en esta tabla
+r = conversar("top 5 transportistas", "¿y el último mes?")
+check("control: «¿y el último mes?» no es una fila de esta tabla",
+      (r.get("text") or "").startswith("El último de la tabla"), False)
+r = conversar("¿y el último?")
+check("control: sin tabla anterior no responde por posición",
+      (r.get("text") or "").startswith("El último de la tabla"), False)
+r = conversar("top 5 transportistas", "¿y por especie?")
+check("control: «¿y por especie?» sigue siendo un desglose", bool((r.get("table") or {}).get("rows")), True)
+
+# ---------- IA primero: con la IA activa, ella responde; las reglas corrigen y respaldan ----------
+
+
+def con_ia(pregunta, context, plan, **falsos):
+    """Responde con la IA "activa": interpretar devuelve `plan` y las funciones de redacción dadas en `falsos`."""
+    guardados = {k: getattr(ia, k) for k in ["activo", "interpretar", "redaccion_activa", *falsos]}
+    ia.activo, ia.redaccion_activa = (lambda: True), (lambda: True)
+    ia.interpretar = lambda *a, **k: dict(plan)
+    for k, f in falsos.items():
+        setattr(ia, k, f)
+    try:
+        evaluar.llamadas.clear()
+        return chat.answer(pregunta, dict(context))
+    finally:
+        for k, f in guardados.items():
+            setattr(ia, k, f)
+
+
+ctx_top5 = conversar("top 5 transportistas").get("context") or {}
+recibidos = {}
+
+
+def conversar_bien(plan, datos):
+    recibidos["fila"] = (datos.get("fila_pedida") or {}).get("fila")
+    return f"El quinto transportista es {filas[4][0]}."
+
+
+r = con_ia("¿y el último?", ctx_top5, {"intencion": "aclarar"}, posicion=conversar_bien)
+check("IA: «¿y el último?» lo responde la IA (la intención se corrige a conversar)",
+      (r.get("motor"), r.get("text")), ("ia", f"El quinto transportista es {filas[4][0]}."))
+check("IA: recibe la fila pedida (la quinta, no la última de todo el ranking)",
+      list((recibidos.get("fila") or {}).values())[:1], [filas[4][0]])
+r = con_ia("¿y el último?", ctx_top5, {"intencion": "conversar"},
+           posicion=lambda plan, datos: f"El último es {filas[0][0]}.")
+check("IA: si nombra otra fila, la regla la corrige", r.get("text"), f"El último de la tabla (5.º lugar) es {fila_txt(4)}.")
+r = con_ia("¿y el último?", ctx_top5, {"intencion": "conversar"},
+           posicion=lambda plan, datos: f"El quinto es {filas[4][0]}; lidera {filas[0][0]}.")
+check("IA: si además nombra otra fila (quién lidera), también se corrige", r.get("text"), f"El último de la tabla (5.º lugar) es {fila_txt(4)}.")
+check("IA: sin consultar de nuevo la base", evaluar.llamadas, [])
+
+r = con_ia("gracias", {}, {"intencion": "otro"}, charlar=lambda plan: "¡De nada! Cuando quieras seguimos con la fruta.")
+check("IA: la charla la escribe la IA", (r.get("motor"), r.get("text"), bool(r.get("answer"))),
+      ("ia", "¡De nada! Cuando quieras seguimos con la fruta.", False))
+r = con_ia("gracias", {}, {"intencion": "otro"}, charlar=lambda plan: "不客气！")
+check("IA: charla en otro alfabeto → frase de respaldo", r.get("text"), "De nada. Cuando quieras seguimos.")
+
+intentos = iter(["¿Qué detalle quieres? 某种特定的", "¿De qué planilla o lote quieres el detalle?"])
+r = con_ia("dame el detalle", {}, {"intencion": "aclarar"}, aclarar=lambda plan: next(intentos))
+check("IA: aclaración en otro alfabeto → se le pide de nuevo a la IA",
+      (r.get("text"), r.get("motor")), ("¿De qué planilla o lote quieres el detalle?", "ia"))
+
 print("\nTodo correcto" if not fallas else f"\n{fallas} fallas")
 sys.exit(1 if fallas else 0)

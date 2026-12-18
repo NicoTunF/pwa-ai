@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import type { Chat, ChatMessage } from '~/composables/useChats'
-import type { Cifra } from '~/components/HomeStats.vue'
 import type { Topic } from '~/components/HomeTopics.vue'
 
 
@@ -71,16 +70,7 @@ const firstName = computed(() => {
   return nombre ? nombre.charAt(0).toLocaleUpperCase('es') + nombre.slice(1).toLocaleLowerCase('es') : ''
 })
 
-// Cifras de la portada (recibido hoy, temporada, existencia, avance). Si no llegan, la portada va sin ellas
 const { public: { apiBase } } = useRuntimeConfig()
-const inicio = ref<{ cifras: Cifra[], actualizado: string }>({ cifras: [], actualizado: '' })
-async function cargarInicio() {
-  try {
-    inicio.value = await $fetch<{ cifras: Cifra[], actualizado: string }>('/api/inicio', { baseURL: apiBase })
-  } catch {
-    // sin cifras: se conserva lo que hubiera
-  }
-}
 
 // Saludo según la hora del día
 const greeting = computed(() => {
@@ -159,7 +149,6 @@ watch(session, async (s) => {
     return
   }
   solicitudes.vigilar()
-  cargarInicio()
   cargarSugerencias()
   // Al ingresar, recargar o volver a abrir la app se parte en la pantalla principal
   await load(s.rut)
@@ -232,13 +221,11 @@ watch(activeId, () => (awayFromBottom.value = false))
 
 function startNewChat() {
   newChat()
-  cargarInicio()
   nextTick(() => input.value?.focus())
 }
 
 function goToHome() {
   goHome()
-  cargarInicio()
   nextTick(() => input.value?.focus())
 }
 
@@ -280,6 +267,13 @@ const redoable = computed(() => canRedo(chat.value))
 
 function isLastBot(msg: ChatMessage) {
   return msg.role === 'bot' && chat.value?.messages.at(-1)?.id === msg.id
+}
+
+// La última pregunta del usuario, ya respondida: bajo ella van «Editar pregunta» y «Regenerar»
+function isLastQuestion(msg: ChatMessage) {
+  const mensajes = chat.value?.messages ?? []
+  const respuesta = mensajes.at(-1)
+  return msg.role === 'user' && mensajes.at(-2)?.id === msg.id && respuesta?.role === 'bot' && !respuesta.loading
 }
 
 // Deja una observación sobre una respuesta: el formulario parte con la pregunta y lo que se respondió
@@ -600,19 +594,8 @@ watch(() => chat.value?.compareForm, (form) => {
                   <button v-if="msg.rating === -1" type="button" class="why" @click="observar(msg)">Cuéntanos qué falló</button>
                 </div>
                 <!-- Bajo la última respuesta: corregir la pregunta o pedir la respuesta de nuevo -->
-                <div v-if="isLastBot(msg) && redoable && !chat.editing" class="msg-actions">
-                  <button type="button" title="Corregir la última pregunta" @click="startEdit">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
-                    </svg>
-                    Editar pregunta
-                  </button>
-                  <button type="button" title="Pedir la respuesta de nuevo" @click="redo">
-                    <svg data-girar viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                      <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5" />
-                    </svg>
-                    Regenerar
-                  </button>
+                <!-- Bajo la respuesta: avisar si algo no calza (corregir o repetir la pregunta va bajo la pregunta) -->
+                <div v-if="isLastBot(msg) && !msg.loading && !chat.editing" class="msg-actions">
                   <button type="button" title="Avisar a Tuniche que algo de esta respuesta no calza" @click="observar(msg)">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                       <path d="M4 5h16a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1h-7l-5 4v-4H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
@@ -621,6 +604,21 @@ watch(() => chat.value?.compareForm, (form) => {
                   </button>
                 </div>
               </template>
+            </div>
+            <!-- Bajo tu última pregunta: corregirla o pedir la respuesta de nuevo -->
+            <div v-if="isLastQuestion(msg) && redoable && !chat.editing" class="msg-actions user-actions">
+              <button type="button" title="Corregir la última pregunta" @click="startEdit">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z" />
+                </svg>
+                Editar pregunta
+              </button>
+              <button type="button" title="Pedir la respuesta de nuevo" @click="redo">
+                <svg data-girar viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M3 12a9 9 0 0 1 15.5-6.2L21 8M21 3v5h-5M21 12a9 9 0 0 1-15.5 6.2L3 16M3 21v-5h5" />
+                </svg>
+                Regenerar
+              </button>
             </div>
           </div>
         </TransitionGroup>
@@ -649,10 +647,8 @@ watch(() => chat.value?.compareForm, (form) => {
             <img :class="{ visible: theme === 'light' }" src="/logo-light.png" alt="">
           </div>
           <p class="greeting">{{ greeting }}<template v-if="firstName">, {{ firstName }}</template></p>
-          <h1 class="hello">{{ inicio.cifras.length ? 'Así va la fruta hoy' : '¿Qué quieres saber de la fruta?' }}</h1>
+          <h1 class="hello">¿Qué quieres saber de la fruta?</h1>
         </div>
-
-        <HomeStats v-if="!hasMessages && inicio.cifras.length" :cifras="inicio.cifras" :disabled="busy" @ask="askFromHome" />
 
         <DateRangeForm
           v-if="chat.dateForm"
@@ -728,14 +724,13 @@ watch(() => chat.value?.compareForm, (form) => {
         <!-- Portada: temas con preguntas listas, y debajo cómo retomar lo último -->
         <template v-if="!hasMessages">
           <HomeTopics :topics="topics" :narrow="isNarrow" :disabled="busy" @ask="askFromHome" @tool="useTool" />
-          <div v-if="lastChat || (inicio.cifras.length && inicio.actualizado)" class="home-foot">
+          <div v-if="lastChat" class="home-foot">
             <button v-if="lastChat" type="button" class="resume" :title="'Volver a: ' + lastChat.title" @click="selectChat(lastChat.id)">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3 2" />
               </svg>
               <span>Continuar: {{ lastChat.title }}</span>
             </button>
-            <span v-if="inicio.cifras.length && inicio.actualizado" class="updated">Cifras del {{ inicio.actualizado }}</span>
           </div>
         </template>
       </div>
@@ -1118,7 +1113,14 @@ html, body {
 }
 
 .msg.user {
+  flex-direction: column;
+  align-items: flex-end;
+}
+
+/* Acciones de la pregunta: pegadas bajo tu burbuja, a la derecha y discretas */
+.msg-actions.user-actions {
   justify-content: flex-end;
+  margin-top: 4px;
 }
 
 .bubble {

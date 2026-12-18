@@ -3007,7 +3007,8 @@
    "resumen": {
     "Especie": "CEREZAS"
    }
-  }
+  },
+  "origen": "sugerida"
  },
  {
   "id": "per13",
@@ -3040,6 +3041,7 @@
      "NombreTemporada": "2025-2026"
     }
    }
-  }
+  },
+  "origen": "sugerida"
  }
 ]

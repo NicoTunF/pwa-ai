@@ -450,7 +450,7 @@ def chat(body: ChatRequest, usuario: dict = Depends(auth.exigir_sesion)):
     inicio = time.monotonic()
     ia.trazar()
     try:
-        respuesta = chat_engine.answer(body.message, body.context)
+        respuesta = chat_engine.answer(body.message, body.context, body.origen if body.origen in ORIGENES else "")
     except Exception as err:
         historial.registrar(usuario, body.message, {"motor": "error", "answer": {"title": str(err)}},
                             int((time.monotonic() - inicio) * 1000), detalle=_detalle(body, None))
@@ -502,7 +502,7 @@ def chat_stream(body: ChatRequest, usuario: dict = Depends(auth.exigir_sesion)):
         ia.escuchar(emitir)
         ia.trazar()
         try:
-            respuesta = chat_engine.answer(body.message, body.context)
+            respuesta = chat_engine.answer(body.message, body.context, body.origen if body.origen in ORIGENES else "")
             historial.registrar(usuario, body.message, respuesta, int((time.monotonic() - inicio) * 1000),
                                 ms_datos=cifras[0] if cifras else None, detalle=_detalle(body, respuesta))
             eventos.put({"tipo": "fin", "respuesta": respuesta})

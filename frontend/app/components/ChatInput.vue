@@ -203,21 +203,36 @@ function toggleVoice() {
   const base = draft.value.trim() ? `${draft.value.trim()} ` : ''
   recognition = new SR()
   recognition.lang = 'es-CL'
+  // Resultados parciales: cada palabra entra a la caja apenas se reconoce, no recién al terminar
   recognition.interimResults = true
-  recognition.continuous = false
+  // En escritorio la escucha queda abierta (modo continuo) y se corta sola tras un silencio; así el texto
+  // va llegando de a poco. En celulares el modo continuo repite frases (Android), así que allí sigue el
+  // modo de una frase, que también entrega parciales.
+  const movil = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+  recognition.continuous = !movil
   // Si termina sin haber captado nada, se avisa dentro del input
   let heard = false
   let failed = false
+  // Silencio: con algo ya dictado, 1,5 s sin palabras nuevas termina el dictado; sin nada, a los 8 s
+  let silencio: ReturnType<typeof setTimeout> | undefined
+  const esperarSilencio = (ms: number) => {
+    clearTimeout(silencio)
+    if (recognition?.continuous) silencio = setTimeout(() => recognition?.stop(), ms)
+  }
   recognition.onstart = () => {
     listening.value = true
     voiceMsg.value = null
     missed.value = false
+    esperarSilencio(8000)
   }
   recognition.onresult = (e: any) => {
+    // Lo ya confirmado más lo que se está oyendo en este momento (parcial)
     let text = ''
     for (let i = 0; i < e.results.length; i++) text += e.results[i][0].transcript
+    text = text.replace(/\s+/g, ' ').trimStart()
     if (text.trim()) heard = true
     draft.value = base + text
+    esperarSilencio(heard ? 1500 : 8000)
     // Mientras llegan palabras, las olas se agitan un poco más
     speaking.value = true
     clearTimeout(speakingTimer)
@@ -230,6 +245,7 @@ function toggleVoice() {
     showVoiceMsg(VOICE_ERRORS[e.error] ?? 'No se pudo usar el micrófono.')
   }
   recognition.onend = () => {
+    clearTimeout(silencio)
     listening.value = false
     if (!heard && !failed) {
       // Con el input vacío el aviso va en su lugar; si ya había texto, en el aviso flotante

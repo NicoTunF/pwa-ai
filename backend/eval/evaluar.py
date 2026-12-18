@@ -363,7 +363,7 @@ def correr(caso: dict) -> dict:
         escritos.clear()
         planes.clear()
         inicio = time.monotonic()
-        out = chat.answer(turno, context)
+        out = chat.answer(turno, context, caso.get("origen", ""))
         ms = int((time.monotonic() - inicio) * 1000)
         context = out.get("context") or {}
     plan = planes[-1] if planes and planes[-1] else {}

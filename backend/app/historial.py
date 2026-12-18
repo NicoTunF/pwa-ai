@@ -271,7 +271,8 @@ def registrar(usuario: dict, pregunta: str, respuesta: dict, ms: int, ms_datos: 
     ms_datos es lo que demoraron en aparecer las cifras; si no se indica, es la demora completa.
     detalle trae lo que permite revisar la pregunta después (ver DETALLE)."""
     try:
-        titulo = (respuesta.get("answer") or {}).get("title") or "(texto)"
+        # Las respuestas de conversación son solo texto, pero traen su título para Administración
+        titulo = (respuesta.get("answer") or {}).get("title") or respuesta.get("titulo") or "(texto)"
         detalle = detalle or {}
         rut = _rut(usuario)
         ref = str(detalle.get("ref") or "")
@@ -333,7 +334,7 @@ def marcar_detenida(usuario: dict, ref: str) -> None:
 MAX_SUGERENCIAS = 5
 # Respuestas que indican que la pregunta no sirvió: no se vuelve a sugerir
 _NO_SUGERIR = ("Eso no lo puedo responder", "No estoy seguro de qué buscas", "Sin resultados", "(texto)",
-               "Pregunta no permitida", "Sobre este chat", "¡Hola! ¿En qué te ayudo?")
+               "Pregunta no permitida", "Sobre este chat", "¡Hola! ¿En qué te ayudo?", "Conversación")
 # Preguntas que solo se entienden dentro de su conversación ("¿y por variedad?", "ordénala por kilos")
 _DE_SEGUIMIENTO = re.compile(r"^\W*(y|e|pero|ahora|tambien|también|solo|sólo|ordena\w*|quita\w*|agrega\w*|"
                              r"deja\w*|vuelve\w*|sin filtros|tabla completa|por \w+)\b", re.IGNORECASE)

@@ -62,8 +62,16 @@ print(f"        cifras a los {t_datos}s, primer texto a los {t_texto}s, fin a lo
 print(f"        texto: {escrito[:200]}")
 check("la respuesta no lleva claves internas", not [k for k in r if k.startswith("_")])
 
+# ---------- una fila por su posición: la responde la IA (en vivo), nombrando la fila correcta ----------
+eventos, rp, _ = preguntar("¿cuál fue el segundo?", r["context"])
+tipos = [e["tipo"] for _, e in eventos]
+segunda = str(r["table"]["rows"][1][0])
+check("posición: la IA la escribe en vivo, sin volver a consultar, y nombra la segunda fila",
+      "datos" not in tipos and "texto" in tipos and rp.get("motor") == "ia" and segunda.lower() in rp["text"].lower(),
+      (tipos[:6], rp.get("motor"), segunda, rp["text"][:120]))
+
 # ---------- conversar sobre la respuesta ----------
-eventos, r2, _ = preguntar("¿cuál fue el segundo?", r["context"])
+eventos, r2, _ = preguntar("¿y eso es mucho comparado con el resto?", r["context"])
 tipos = [e["tipo"] for _, e in eventos]
 check("conversar: escribe en vivo sin volver a consultar", "texto" in tipos and "datos" not in tipos, tipos[:6])
 check("conversar: el texto final coincide", r2["text"] == "".join(e["delta"] for _, e in eventos if e["tipo"] == "texto").strip()
@@ -77,8 +85,9 @@ check("ajuste: tabla ajustada", r3["table"]["columns"] == ["Variedad", "Kilos", 
 # ---------- ayuda ----------
 eventos, r4, _ = preguntar("¿qué puedes hacer?", {})
 tipos = [e["tipo"] for _, e in eventos]
-check("ayuda: título y sugerencias antes del texto", "datos" in tipos and "texto" in tipos
-      and tipos.index("datos") < tipos.index("texto"), tipos[:6])
+# Como en cualquier chat: la ayuda es solo texto (sin tarjeta, lista ni botones), escrito en vivo
+check("ayuda: solo texto, escrito en vivo", "datos" not in tipos and "texto" in tipos and not r4.get("answer")
+      and bool(r4.get("text")), (tipos[:6], bool(r4.get("answer"))))
 
 # ---------- formato libre ----------
 eventos, r5, _ = preguntar("explícame en detalle, con una lista, cómo se reparten los kilos por especie", {})
