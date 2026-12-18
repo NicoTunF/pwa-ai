@@ -29,7 +29,10 @@ TIPOS = {
     "otro": "Otro",
 }
 MAX_TEXTO = 2000
-MAX_ABIERTAS = 20        # por usuario: evita que una sola cuenta llene la bandeja
+# Sin tope de solicitudes por usuario: cada uno deja todo el feedback que quiera. Las listas muestran siempre
+# todo lo pendiente (abiertas y respondidas) y, de las cerradas, las más recientes
+CERRADAS_USUARIO = 200
+CERRADAS_BANDEJA = 500
 ABIERTA, RESPONDIDA, CERRADA = "abierta", "respondida", "cerrada"
 
 _listo = False
@@ -112,9 +115,6 @@ def crear(usuario: dict, tipo: str, texto: str, referencia: dict | None = None) 
                          ensure_ascii=False)
     with historial._lock:
         db = _db()
-        abiertas = db.execute("SELECT COUNT(*) FROM solicitudes WHERE rut = ? AND estado <> ?", (rut, CERRADA)).fetchone()[0]
-        if abiertas >= MAX_ABIERTAS:
-            raise ValueError("Tienes mucho feedback sin cerrar. Espera la respuesta de los anteriores.")
         ahora = _ahora()
         cur = db.execute(
             "INSERT INTO solicitudes (creada, actualizada, rut, nombre, tipo, referencia) VALUES (?, ?, ?, ?, ?, ?)",
@@ -203,20 +203,27 @@ _CAMPOS = "n, creada, actualizada, rut, nombre, tipo, estado, referencia, vista_
 
 
 def del_usuario(usuario: dict) -> list[dict]:
+    """Las solicitudes del usuario: todas las que siguen sin cerrar y sus cerradas más recientes."""
+    rut = historial._rut(usuario)
     with historial._lock:
         db = _db()
-        filas = db.execute(f"SELECT {_CAMPOS} FROM solicitudes WHERE rut = ? ORDER BY actualizada DESC LIMIT 200",
-                           (historial._rut(usuario),)).fetchall()
+        filas = db.execute(
+            f"SELECT {_CAMPOS} FROM solicitudes WHERE rut = ? AND (estado <> ? OR n IN "
+            "(SELECT n FROM solicitudes WHERE rut = ? AND estado = ? ORDER BY actualizada DESC LIMIT ?)) "
+            "ORDER BY actualizada DESC", (rut, CERRADA, rut, CERRADA, CERRADAS_USUARIO)).fetchall()
         return _armar(db, filas)
 
 
 def bandeja() -> list[dict]:
-    """Todas las solicitudes, para los responsables: primero las que esperan respuesta."""
+    """Todas las solicitudes, para los responsables: primero las que esperan respuesta. Lo pendiente sale
+    completo; de las cerradas, las más recientes."""
     with historial._lock:
         db = _db()
         filas = db.execute(
-            f"SELECT {_CAMPOS} FROM solicitudes ORDER BY CASE estado WHEN 'abierta' THEN 0 WHEN 'respondida' THEN 1 ELSE 2 END, "
-            "actualizada DESC LIMIT 500").fetchall()
+            f"SELECT {_CAMPOS} FROM solicitudes WHERE estado <> ? OR n IN "
+            "(SELECT n FROM solicitudes WHERE estado = ? ORDER BY actualizada DESC LIMIT ?) "
+            "ORDER BY CASE estado WHEN 'abierta' THEN 0 WHEN 'respondida' THEN 1 ELSE 2 END, actualizada DESC",
+            (CERRADA, CERRADA, CERRADAS_BANDEJA)).fetchall()
         return _armar(db, filas)
 
 

@@ -140,10 +140,24 @@ propia = [s for s in resp.get("/api/solicitudes").json()["solicitudes"] if s["n"
 check("en la propia escribe como usuario", [m["lado"] for m in propia["mensajes"]], ["usuario", "usuario"])
 check("el dueño puede cerrar la suya", resp.post(f"/api/solicitudes/{n2}/cerrar").status_code, 200)
 
-# tope de solicitudes abiertas por usuario
-for i in range(solicitudes.MAX_ABIERTAS):
+# ---------- sin tope de feedback por usuario ----------
+for i in range(30):
     beto.post("/api/solicitudes", json={"texto": f"solicitud número {i}"})
-check("tope de abiertas", beto.post("/api/solicitudes", json={"texto": "una más de la cuenta"}).status_code, 422)
+check("sin tope: después de 30 sin cerrar, acepta una más", beto.post("/api/solicitudes", json={"texto": "una más de la cuenta"}).status_code, 200)
+check("y las ve todas", len(beto.get("/api/solicitudes").json()["solicitudes"]), 31)
+
+# lo pendiente nunca queda fuera de las listas, aunque haya muchas cerradas
+guardado = solicitudes.CERRADAS_USUARIO, solicitudes.CERRADAS_BANDEJA
+solicitudes.CERRADAS_USUARIO = solicitudes.CERRADAS_BANDEJA = 5
+for s in beto.get("/api/solicitudes").json()["solicitudes"][:20]:
+    beto.post(f"/api/solicitudes/{s['n']}/cerrar")
+lista = beto.get("/api/solicitudes").json()["solicitudes"]
+check("usuario: todas sus pendientes y sus 5 cerradas más recientes",
+      (sum(s["estado"] != "cerrada" for s in lista), sum(s["estado"] == "cerrada" for s in lista)), (11, 5))
+b = resp.get("/api/solicitudes/bandeja").json()["solicitudes"]
+check("bandeja: todas las pendientes primero y las 5 cerradas más recientes",
+      ([s["estado"] for s in b[:11]].count("abierta"), sum(s["estado"] == "cerrada" for s in b), len(b)), (11, 5, 16))
+solicitudes.CERRADAS_USUARIO, solicitudes.CERRADAS_BANDEJA = guardado
 
 # ---------- el chat ofrece el formulario ----------
 for frase, texto, tipo in (("Quiero dejar una solicitud", "", "solicitud"),

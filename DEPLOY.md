@@ -242,7 +242,7 @@ Sin responsables definidos las solicitudes se registran igual y el formulario lo
 
 La app revisa una vez por minuto si hay novedades. Opcionalmente, si el bot de Telegram está conectado, `SOLICITUDES_TELEGRAM_CHAT` (un chat de `TELEGRAM_ALLOWED_CHAT_IDS`) recibe un aviso por cada solicitud nueva, sin el texto.
 
-Todo vive en `~/pwa-ai/datos/historial.db`, tablas `solicitudes` y `solicitud_mensajes` (`backend/app/solicitudes.py`); las rutas son `/api/solicitudes…` en `main.py`. Un usuario solo ve y escribe en las suyas, y puede tener hasta 20 sin cerrar. Las pruebas son `python eval/test_solicitudes.py`.
+Todo vive en `~/pwa-ai/datos/historial.db`, tablas `solicitudes` y `solicitud_mensajes` (`backend/app/solicitudes.py`); las rutas son `/api/solicitudes…` en `main.py`. Un usuario solo ve y escribe en las suyas, y puede dejar todo el feedback que quiera: no hay tope de solicitudes sin cerrar. Las listas muestran siempre todo lo pendiente (abiertas y respondidas) y, de las cerradas, las 200 más recientes del usuario o las 500 más recientes de la bandeja. Las pruebas son `python eval/test_solicitudes.py`.
 
 ## Administración
 
