@@ -113,7 +113,15 @@ def _fechas_de_referencia(hoy: date) -> str:
         ("el mes pasado", mes_ant_ini, mes_ant_fin),
         ("este año", hoy.replace(month=1, day=1), hoy),
     ]
+    # "el lunes", "el viernes pasado": el más reciente (hasta hoy) y el de la semana anterior a ese
+    for i, dia in enumerate(DIAS_SEMANA):
+        reciente = hoy - timedelta(days=(hoy.weekday() - i) % 7)
+        filas.append((f"el {dia}", reciente, reciente))
+        filas.append((f"el {dia} pasado (semana anterior)", reciente - timedelta(days=7), reciente - timedelta(days=7)))
     return "\n".join(f"- {n}: desde {a.isoformat()} hasta {b.isoformat()}" for n, a, b in filas)
+
+
+DIAS_SEMANA = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo"]
 
 
 def _meses_con_datos(rango: dict) -> str:

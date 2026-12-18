@@ -3005,7 +3005,18 @@ DUDA_RE = re.compile(r"\b(de donde (sale|sacas|salio|viene)|(ese|esa|eso|esos|es
                      r"(numero|cifra|dato|total|resultado|valor)|estas segur\w+|no me (calza|cuadra)|como lo calcul\w+)\b")
 # Palabras con las que una pregunta nombra una fecha o un período
 FECHA_RE = re.compile(r"\d{1,2}[-/.]\d{1,2}|\b20\d{2}\b|\b(hoy|ayer|anteayer|semanas?|mes|meses|ano|anos|dias?|quincena|fechas?|trimestre|semestre"
-                      r"|ultim\w+|pasad\w+|recient\w+|actual|" + "|".join(MONTHS) + r")\b")
+                      r"|ultim\w+|pasad\w+|recient\w+|actual|lunes|martes|miercoles|jueves|viernes|sabado|domingo|finde|"
+                      + "|".join(MONTHS) + r")\b")
+# Cada fecha que nombra el texto: "el 01-10-2026", "el 15", "noviembre", "el lunes", "ayer"...
+_FECHA_SUELTA_RE = re.compile(r"(?:\b(?:el|al|del)\s+)?\d{1,2}[-/.]\d{1,2}(?:[-/.]\d{2,4})?"
+                              r"|\b(?:el|al|del)\s+\d{1,2}\b(?![-/.]\d)"
+                              r"|\b(?:" + "|".join(MONTHS) + r"|lunes|martes|miercoles|jueves|viernes|sabado|domingo"
+                              r"|hoy|ayer|anteayer)\b")
+
+
+def _una_sola_fecha(t: str) -> bool:
+    """¿El texto nombra una sola fecha? («desde el 01-10-2026» sí; «desde el 1 hasta el 15 de noviembre» no)."""
+    return len(_FECHA_SUELTA_RE.findall(t)) <= 1
 VOLVER_A_RE = re.compile(r"\b(vuelve a|volver a|volvamos a|repite|repiteme)\b.*\b(consulta|pregunta|lo de|la de|el de)\b"
                          r"|\b(primera|segunda|tercera) (consulta|pregunta)\b")
 VOLVER_RE = re.compile(r"\b(vuelve|volver|volvamos|repite|repiteme|otra vez|de nuevo|de antes|como antes"
@@ -3331,7 +3342,8 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
                 own["hasta"] = dates[1]
     # 3) el usuario dejó el rango abierto ("desde el 01-10-2026", "a partir de noviembre", "hasta el 15-11")
     #    y el modelo lo cerró por su cuenta (agregaba el fin de mes): manda la lectura por reglas
-    if "Semana" not in own and own.get("desde") and own.get("hasta") and abierto:
+    #    (solo si el texto nombra UNA fecha: con dos o más, el rango lo armó la IA a partir de lo dicho)
+    if "Semana" not in own and own.get("desde") and own.get("hasta") and abierto and _una_sola_fecha(t):
         dates = parse_dates(t, data_max)
         if dates and (dates[0] is None) != (dates[1] is None):
             log.info("Rango abierto respetado: %s..%s → %s..%s", own["desde"], own["hasta"], dates[0], dates[1])

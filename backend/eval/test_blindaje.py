@@ -72,6 +72,23 @@ f = con_plan("kilos en octubre",
              {"intencion": "resumen", "desde": "2026-10-01", "hasta": "2026-10-31"})
 check("control: «en octubre» es el mes completo", fechas(f), {"desde": "2026-10-01", "hasta": "2026-10-31"})
 
+# ---------- DAT-01 y DAT-02: con varias fechas, o con días de la semana, manda el plan de la IA ----------
+
+f = con_plan("kilos desde el 1 hasta el 15 de noviembre",
+             {"intencion": "resumen", "desde": "2026-11-01", "hasta": "2026-11-15"})
+check("DAT-01: «desde el 1 hasta el 15 de noviembre» conserva el rango de la IA", fechas(f),
+      {"desde": "2026-11-01", "hasta": "2026-11-15"})
+f = con_plan("kilos desde noviembre hasta el 10 de diciembre",
+             {"intencion": "resumen", "desde": "2026-11-01", "hasta": "2026-12-10"})
+check("DAT-01: «desde noviembre hasta el 10 de diciembre» conserva el rango de la IA", fechas(f),
+      {"desde": "2026-11-01", "hasta": "2026-12-10"})
+f = con_plan("kilos del lunes", {"intencion": "resumen", "desde": "2026-12-14", "hasta": "2026-12-14"})
+check("DAT-02: «kilos del lunes» conserva la fecha de la IA", fechas(f), {"desde": "2026-12-14", "hasta": "2026-12-14"})
+f = con_plan("cuánta fruta llegó el miércoles", {"intencion": "resumen", "desde": "2026-12-16", "hasta": "2026-12-16"})
+check("DAT-02: «el miércoles» conserva la fecha de la IA", fechas(f), {"desde": "2026-12-16", "hasta": "2026-12-16"})
+check("DAT-02: la IA recibe la fecha de cada día de la semana",
+      all(f"- el {d}:" in ia._fechas_de_referencia(__import__("datetime").date(2026, 12, 18)) for d in ia.DIAS_SEMANA), True)
+
 # ---------- c04: lo excluido no queda como filtro en otro campo ----------
 
 f = con_plan("kilos por especie sin contar tuniche",
