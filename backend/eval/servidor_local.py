@@ -28,9 +28,12 @@ inicio.is_db_configured = lambda: True
 # Dos usuarios de prueba para ver las solicitudes de ida y vuelta: por defecto entra el productor; con la
 # cookie `prueba=responsable` (en la consola del navegador: document.cookie = "prueba=responsable") entra
 # quien las atiende
+# Con `prueba=admin` entra un administrador común, para ver lo que el super administrador puede hacer y él no
 os.environ.setdefault("SOLICITUDES_RESPONSABLES", "11111111-1")
-os.environ.setdefault("ADMIN_RUTS", "11111111-1")  # la misma persona de prueba administra
-USUARIOS = {"responsable": {"rut": "11111111-1", "name": "Rosa Responsable"}}
+os.environ.setdefault("ADMIN_RUTS", "11111111-1,33333333-3")
+os.environ.setdefault("SUPER_ADMIN_RUT", "11111111-1")  # la misma persona de prueba es el super administrador
+USUARIOS = {"responsable": {"rut": "11111111-1", "name": "Rosa Responsable"},
+            "admin": {"rut": "33333333-3", "name": "Otro Administrador"}}
 
 
 def _usuario_de_prueba(request: Request) -> dict:

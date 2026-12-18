@@ -209,13 +209,19 @@ def auth_login(body: LoginRequest, request: Request, response: Response):
     admin.anotar_acceso(usuario["rut"], usuario.get("name", ""), "ok")
     admin.anotar_actividad(usuario, ingreso=True)
     auth.poner_cookie(response, request, usuario)
-    return {**usuario, "responsable": solicitudes.es_responsable(usuario), "admin": admin.es_admin(usuario)}
+    return _roles(usuario)
+
+
+def _roles(usuario: dict) -> dict:
+    # "responsable": atiende las solicitudes; "admin": ve el panel de administración; "superadmin": además asigna y
+    # quita administradores, y nadie más le puede cambiar nada
+    return {**usuario, "responsable": solicitudes.es_responsable(usuario), "admin": admin.es_admin(usuario),
+            "superadmin": admin.es_super_admin(usuario)}
 
 
 @app.get("/api/auth/me")
 def auth_me(usuario: dict = Depends(auth.exigir_sesion)):
-    # "responsable": atiende las solicitudes; "admin": ve el panel de administración
-    return {**usuario, "responsable": solicitudes.es_responsable(usuario), "admin": admin.es_admin(usuario)}
+    return _roles(usuario)
 
 
 @app.post("/api/auth/latido", dependencies=[Depends(auth.exigir_sesion)])
@@ -628,6 +634,8 @@ def admin_falta_falsa(n: int, body: Falso, usuario: dict = Depends(_exigir_admin
         admin.marcar_falso(usuario, n, body.falso)
     except LookupError as err:
         raise HTTPException(status_code=404, detail=str(err))
+    except PermissionError as err:
+        raise HTTPException(status_code=403, detail=str(err))
     return {"ok": True}
 
 
@@ -659,12 +667,17 @@ def admin_responsable_guardar(body: Responsable, usuario: dict = Depends(_exigir
         admin.guardar_responsable(usuario, body.rut, body.nombre)
     except ValueError as err:
         raise HTTPException(status_code=422, detail=str(err))
+    except PermissionError as err:
+        raise HTTPException(status_code=403, detail=str(err))
     return {"ok": True}
 
 
 @app.delete("/api/admin/responsables/{rut}")
 def admin_responsable_quitar(rut: str, usuario: dict = Depends(_exigir_admin)):
-    admin.quitar_responsable(usuario, rut)
+    try:
+        admin.quitar_responsable(usuario, rut)
+    except PermissionError as err:
+        raise HTTPException(status_code=403, detail=str(err))
     return {"ok": True}
 
 
@@ -675,7 +688,47 @@ def admin_bloqueos(_admin: dict = Depends(_exigir_admin)):
 
 @app.post("/api/admin/bloqueos/{rut}/desbloquear")
 def admin_desbloquear(rut: str, usuario: dict = Depends(_exigir_admin)):
-    admin.desbloquear(usuario, rut)
+    try:
+        admin.desbloquear(usuario, rut)
+    except PermissionError as err:
+        raise HTTPException(status_code=403, detail=str(err))
+    return {"ok": True}
+
+
+class Administrador(BaseModel):
+    rut: str
+    nombre: str = ""
+
+
+@app.get("/api/admin/administradores")
+def admin_administradores(usuario: dict = Depends(_exigir_admin)):
+    """Quiénes son administradores. `puedo_cambiar`: si quien mira es el super administrador, el único que
+    asigna y quita."""
+    return {"administradores": admin.administradores(), "puedo_cambiar": admin.es_super_admin(usuario),
+            "hay_super": bool(admin.super_admin_rut())}
+
+
+@app.post("/api/admin/administradores")
+def admin_admin_asignar(body: Administrador, usuario: dict = Depends(_exigir_admin)):
+    """Le da permisos de administrador a un usuario (solo el super administrador)."""
+    try:
+        admin.asignar_admin(usuario, body.rut, body.nombre)
+    except PermissionError as err:
+        raise HTTPException(status_code=403, detail=str(err))
+    except ValueError as err:
+        raise HTTPException(status_code=422, detail=str(err))
+    return {"ok": True}
+
+
+@app.delete("/api/admin/administradores/{rut}")
+def admin_admin_quitar(rut: str, usuario: dict = Depends(_exigir_admin)):
+    """Le quita los permisos de administrador a un usuario (solo el super administrador; a él no se le quitan)."""
+    try:
+        admin.quitar_admin(usuario, rut)
+    except PermissionError as err:
+        raise HTTPException(status_code=403, detail=str(err))
+    except LookupError as err:
+        raise HTTPException(status_code=404, detail=str(err))
     return {"ok": True}
 
 

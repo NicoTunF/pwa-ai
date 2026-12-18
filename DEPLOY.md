@@ -218,7 +218,7 @@ La respuesta en vivo se prueba con el modelo real (necesita el túnel):
 python eval/test_en_vivo.py
 ```
 
-Para revisar la interfaz en el PC sin tocar producción, `eval/servidor_local.py` levanta el backend en el puerto 4000 con la base simulada, sin login y con el modelo real por el túnel. Necesita un Python con `fastapi` y `uvicorn`. El frontend se compila con `docker build ./frontend` y se pone detrás de un Caddy que mande `/api/*` a `host.docker.internal:4000`.
+Para revisar la interfaz en el PC sin tocar producción, `eval/servidor_local.py` levanta el backend en el puerto 4000 con la base simulada, sin login y con el modelo real por el túnel. Por defecto entra un productor; con la cookie `prueba=responsable` entra el super administrador de prueba y con `prueba=admin`, un administrador común. Necesita un Python con `fastapi` y `uvicorn`. El frontend se compila con `docker build ./frontend` y se pone detrás de un Caddy que mande `/api/*` a `host.docker.internal:4000`.
 
 Un cambio no se despliega si aparece una regresión en los casos de la etapa 0. Al agregar una función, sumar sus casos a `casos.json`. `eval/catalogo.json` es una copia del catálogo real (productores, variedades, transportistas); hay que volver a bajarla si cambian.
 
@@ -248,7 +248,15 @@ Todo vive en `~/pwa-ai/datos/historial.db`, tablas `solicitudes` y `solicitud_me
 
 Quién puede entrar a la app no se decide aquí: lo define sistuniche, que solo deja ingresar a quienes tienen el rol en ese sistema. Por eso la app no lleva una lista de usuarios autorizados.
 
-Los administradores de la app se definen por RUT, separados por coma, en `~/pwa-ai/.env`:
+Hay un solo **super administrador**, definido por RUT en `~/pwa-ai/.env` (`SUPER_ADMIN_RUT`). Es el único que da y quita permisos de administrador, y ningún otro administrador le puede hacer cambios: no lo desbloquea, no marca sus preguntas como no maliciosas y no lo suma ni lo quita como responsable (el backend responde 403). Él sí puede hacerlo todo, también sobre sí mismo. No se cambia desde la app:
+
+```bash
+ssh serveria "echo 'SUPER_ADMIN_RUT=11111111-1' >> ~/pwa-ai/.env && cd ~/pwa-ai && docker compose -f docker-compose.prod.yml up -d backend"
+```
+
+Los demás administradores están en la tabla `administradores` y los maneja el super administrador desde **Administración → Usuarios**: "Hacer admin" o "Quitar admin" en la fila de cada usuario (los administradores aparecen marcando "Incluir a los administradores"), y abajo la lista de administradores, con un formulario para dar el permiso por RUT a quien todavía no ha entrado a la app. Al asignar se comprueba el dígito verificador. Los administradores comunes ven la misma lista, sin los botones. Cada permiso dado o quitado queda en el registro de acciones, y el Excel completo trae la hoja "Administradores" y el rol en la hoja "Usuarios".
+
+`ADMIN_RUTS` (RUT separados por coma, en `~/pwa-ai/.env`) ya no es la lista de administradores: cada RUT que trae entra a la tabla una sola vez, al arrancar el backend (`ajustes.admin_ruts_sembrados` guarda cuáles). Así, a quien el super administrador le quita el permiso no vuelve al reiniciar, aunque siga en `ADMIN_RUTS`; y un RUT nuevo que se agregue ahí sigue sirviendo para sumar un administrador desde el servidor. Para quitar uno hay que hacerlo desde el panel, no borrándolo de `ADMIN_RUTS`.
 
 ```bash
 ssh serveria "echo 'ADMIN_RUTS=11111111-1' >> ~/pwa-ai/.env && cd ~/pwa-ai && docker compose -f docker-compose.prod.yml up -d backend"
@@ -264,9 +272,9 @@ Un administrador ve "Administración" en la barra lateral, con cinco pestañas (
 - **Responsables.** Quiénes atienden las solicitudes de los usuarios. Los administradores ya las atienden; aquí se suman otras personas por RUT, sin tocar el servidor. (`SOLICITUDES_RESPONSABLES` sigue valiendo, pero ya no hace falta.)
 - **Bloqueos.** Los usuarios bloqueados y el botón para desbloquearlos.
 - **Ingresos.** Cada ingreso a la app y cada intento fallido quedan en la tabla `accesos` (fecha, RUT, nombre y resultado: `ok`, `fallido` por credenciales malas o `frenado` por demasiados intentos; nunca la contraseña). Uso muestra cuántas personas entraron y cuántas entraron y no preguntaron, y el Excel completo trae la hoja "Accesos". Se borran con la retención.
-- **Usuarios activos.** La pestaña "Usuarios" del panel muestra quién está en línea (actividad en los últimos 5 minutos), quién estuvo activo hoy, quién tiene la sesión todavía vigente y quién no ha vuelto. El dato sale de la tabla `actividad`: una fila por usuario con su último ingreso y su última actividad, que se actualiza en cada petición con sesión (como mucho una vez por minuto) y con un aviso que manda el navegador cada minuto mientras la app está a la vista (`POST /api/auth/latido`). Al cerrar sesión el usuario deja de figurar en línea de inmediato. No se guarda el detalle minuto a minuto, solo la última vez. La primera vez la tabla parte con lo que ya había en `consultas` y `accesos`. La retención borra a quien no ha vuelto en ese plazo, y el Excel completo trae la hoja "Usuarios". No se puede cerrar la sesión de otro usuario desde el panel: la cookie es firmada y no se revoca.
+- **Usuarios activos.** La pestaña "Usuarios" del panel (donde también se dan y quitan los permisos de administrador, ver arriba) muestra quién está en línea (actividad en los últimos 5 minutos), quién estuvo activo hoy, quién tiene la sesión todavía vigente y quién no ha vuelto. El dato sale de la tabla `actividad`: una fila por usuario con su último ingreso y su última actividad, que se actualiza en cada petición con sesión (como mucho una vez por minuto) y con un aviso que manda el navegador cada minuto mientras la app está a la vista (`POST /api/auth/latido`). Al cerrar sesión el usuario deja de figurar en línea de inmediato. No se guarda el detalle minuto a minuto, solo la última vez. La primera vez la tabla parte con lo que ya había en `consultas` y `accesos`. La retención borra a quien no ha vuelto en ese plazo, y el Excel completo trae la hoja "Usuarios". No se puede cerrar la sesión de otro usuario desde el panel: la cookie es firmada y no se revoca.
 - **Preguntas maliciosas que no lo eran.** En Uso, cada pregunta detectada tiene "No era maliciosa": la marca (`faltas.falso`), deja de contar para el bloqueo y queda en el Excel como ejemplo para afinar qué se detecta (`MALICIOSAS` en `admin.py`). No levanta un bloqueo que ya esté puesto: eso se hace en Bloqueos.
-- **Registro.** Lo que hizo cada administrador desde el panel: responsables agregados o quitados, desbloqueos, descargas (registro de uso, Excel completo y dataset), revisiones de casos y preguntas marcadas como no maliciosas (tabla `auditoria`). No se edita ni se borra desde la app, y la retención no lo toca.
+- **Registro.** Lo que hizo cada administrador desde el panel: permisos de administrador dados o quitados, responsables agregados o quitados, desbloqueos, descargas (registro de uso, Excel completo y dataset), revisiones de casos y preguntas marcadas como no maliciosas (tabla `auditoria`). No se edita ni se borra desde la app, y la retención no lo toca.
 
 Al agregar un responsable se comprueba el dígito verificador del RUT.
 

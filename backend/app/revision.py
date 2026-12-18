@@ -214,7 +214,7 @@ def casos(dias: int = 14, filtro: str = "pendientes", con_admins: bool = False) 
     filtro: "pendientes" (dudosas sin revisar), "muestra" (las elegidas al azar que faltan por revisar), "todas",
     "mal" (marcadas como mal entendidas) o "revisadas"."""
     dias = admin._dias(dias)
-    admins = set() if con_admins else admin._lista_env("ADMIN_RUTS")
+    admins = set() if con_admins else admin.ruts_admin()
     with historial._lock:
         db = _db()
         columnas = [c.strip() for c in _CAMPOS.split(",")]

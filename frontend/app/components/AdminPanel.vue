@@ -1,6 +1,7 @@
 <script setup lang="ts">
 // Panel de administración: uso del chat, quiénes responden solicitudes, bloqueos y registro de acciones.
-// Solo lo ven los RUT listados en ADMIN_RUTS; el backend vuelve a comprobarlo en cada ruta.
+// Solo lo ven los administradores; el backend vuelve a comprobarlo en cada ruta. Los administradores los asigna y
+// los quita únicamente el super administrador (SUPER_ADMIN_RUT en el servidor), y a él nadie más le cambia nada.
 
 const props = defineProps<{ open: boolean }>()
 const emit = defineEmits<{ close: [] }>()
@@ -43,10 +44,13 @@ interface Activo {
   preguntas_hoy: number
   canal: string
   bloqueado: boolean
+  admin: boolean
+  superadmin: boolean
 }
 interface Activos { minutos: number, en_linea: number, hoy: number, semana: number, sin_volver: number, total: number, usuarios: Activo[] }
 interface Accion { fecha: string, rut: string, nombre: string, accion: string, detalle: string }
 interface Responsable { rut: string, nombre: string, agregado: string, por: string }
+interface Administrador { rut: string, nombre: string, super: boolean, agregado: string, por: string }
 interface Bloqueo { rut: string, nombre: string, nivel: number, desde: string, hasta: string | null, vigente: boolean, ultima_pregunta: string, motivo: string }
 
 const { public: { apiBase } } = useRuntimeConfig()
@@ -73,6 +77,15 @@ const maximo = ref(3)
 const cargando = ref(false)
 const error = ref('')
 const nuevo = reactive({ rut: '', nombre: '' })
+// Administradores: todos los ven; solo el super administrador puede asignar y quitar (puedoCambiar)
+const administradores = ref<Administrador[]>([])
+const puedoCambiar = ref(false)
+const haySuper = ref(true)
+const nuevoAdmin = reactive({ rut: '', nombre: '' })
+const superNombre = computed(() => {
+  const s = administradores.value.find(a => a.super)
+  return s ? (s.nombre || s.rut) : ''
+})
 
 function detalle(err: any, porDefecto: string) {
   const d = err?.data?.detail
@@ -88,7 +101,14 @@ async function cargar(silencio = false) {
     } else if (vista.value === 'uso') {
       uso.value = await api<Uso>('/api/admin/uso', { query: { dias: dias.value, admins: conAdmins.value } })
     } else if (vista.value === 'usuarios') {
-      activos.value = await api<Activos>('/api/admin/usuarios', { query: { admins: conAdmins.value } })
+      const [a, adm] = await Promise.all([
+        api<Activos>('/api/admin/usuarios', { query: { admins: conAdmins.value } }),
+        api<{ administradores: Administrador[], puedo_cambiar: boolean, hay_super: boolean }>('/api/admin/administradores')
+      ])
+      activos.value = a
+      administradores.value = adm.administradores
+      puedoCambiar.value = adm.puedo_cambiar
+      haySuper.value = adm.hay_super
     } else if (vista.value === 'responsables') {
       responsables.value = (await api<{ responsables: Responsable[] }>('/api/admin/responsables')).responsables
     } else if (vista.value === 'registro') {
@@ -190,6 +210,51 @@ async function quitar(r: Responsable) {
     await cargar()
   } catch (err: any) {
     error.value = detalle(err, 'No pude quitar al responsable.')
+  }
+}
+
+// Permisos de administrador: solo el super administrador los da y los quita (el backend lo vuelve a comprobar)
+async function hacerAdmin(u: { rut: string, nombre: string }) {
+  const ok = await confirm({
+    title: '¿Dar permisos de administrador?',
+    message: `${u.nombre || u.rut} verá este panel completo: uso, registro de consultas con datos de los productores, ` +
+      'revisión, bloqueos y responsables, y podrá hacer cambios en ellos. No podrá asignar ni quitar administradores.',
+    confirmText: 'Hacer administrador'
+  })
+  if (!ok) return false
+  error.value = ''
+  try {
+    await api('/api/admin/administradores', { method: 'POST', body: { rut: u.rut, nombre: u.nombre } })
+    await cargar(true)
+    return true
+  } catch (err: any) {
+    error.value = detalle(err, 'No pude asignar los permisos de administrador.')
+    return false
+  }
+}
+
+async function quitarAdmin(u: { rut: string, nombre: string }) {
+  const ok = await confirm({
+    title: '¿Quitar los permisos de administrador?',
+    message: `${u.nombre || u.rut} dejará de ver el panel de administración y seguirá usando el chat como cualquier usuario.`,
+    confirmText: 'Quitar permisos',
+    danger: true
+  })
+  if (!ok) return
+  error.value = ''
+  try {
+    await api(`/api/admin/administradores/${encodeURIComponent(u.rut)}`, { method: 'DELETE' })
+    await cargar(true)
+  } catch (err: any) {
+    error.value = detalle(err, 'No pude quitar los permisos de administrador.')
+  }
+}
+
+// Para alguien que todavía no ha entrado a la app (no está en la lista de usuarios)
+async function agregarAdmin() {
+  if (await hacerAdmin({ rut: nuevoAdmin.rut.trim(), nombre: nuevoAdmin.nombre.trim() })) {
+    nuevoAdmin.rut = ''
+    nuevoAdmin.nombre = ''
   }
 }
 
@@ -436,12 +501,17 @@ onBeforeUnmount(() => {
               <p v-if="!activos.usuarios.length" class="hint nota">Todavía no se ha visto a ningún usuario.</p>
               <table v-else class="activos">
                 <thead>
-                  <tr><th>Usuario</th><th>Estado</th><th>Ingresó</th><th>Última actividad</th><th class="num">Preguntas hoy</th></tr>
+                  <tr>
+                    <th>Usuario</th><th>Estado</th><th>Ingresó</th><th>Última actividad</th><th class="num">Preguntas hoy</th>
+                    <th v-if="puedoCambiar" class="num">Administrador</th>
+                  </tr>
                 </thead>
                 <tbody>
                   <tr v-for="u in activos.usuarios" :key="u.rut">
                     <td :title="u.rut">
                       {{ u.nombre || u.rut }}
+                      <span v-if="u.superadmin" class="marca rol">Super admin</span>
+                      <span v-else-if="u.admin" class="marca rol">Admin</span>
                       <span v-if="u.canal === 'telegram'" class="marca">Telegram</span>
                       <span v-if="u.bloqueado" class="marca mal">Bloqueado</span>
                     </td>
@@ -449,10 +519,51 @@ onBeforeUnmount(() => {
                     <td>{{ u.ingreso ? corta(u.ingreso) : '—' }}</td>
                     <td>{{ corta(u.ultima) }}</td>
                     <td class="num">{{ u.preguntas_hoy || '—' }}</td>
+                    <td v-if="puedoCambiar" class="num">
+                      <span v-if="u.superadmin" class="hint-celda">Tú</span>
+                      <span v-else-if="u.canal === 'telegram'" class="hint-celda" title="Los usuarios de Telegram no tienen RUT ni ven el panel">—</span>
+                      <button v-else-if="u.admin" type="button" class="ghost mini" @click="quitarAdmin(u)">Quitar admin</button>
+                      <button v-else type="button" class="ghost mini" @click="hacerAdmin(u)">Hacer admin</button>
+                    </td>
                   </tr>
                 </tbody>
               </table>
             </template>
+
+            <h3>Administradores</h3>
+            <p class="hint">
+              <template v-if="puedoCambiar">
+                Eres el super administrador: solo tú puedes dar y quitar permisos de administrador, y nadie más puede hacerte
+                cambios. Los administradores ven este panel completo y pueden hacer cambios, salvo sobre ti.
+              </template>
+              <template v-else-if="haySuper">
+                Solo el super administrador<template v-if="superNombre"> ({{ superNombre }})</template> puede dar y quitar
+                permisos de administrador. Los administradores pueden hacer cambios en el panel, pero nunca sobre él.
+              </template>
+              <template v-else>
+                No hay super administrador definido en el servidor (SUPER_ADMIN_RUT): por ahora nadie puede dar ni quitar
+                permisos de administrador desde aquí.
+              </template>
+            </p>
+            <form v-if="puedoCambiar" class="alta" @submit.prevent="agregarAdmin">
+              <input v-model="nuevoAdmin.rut" placeholder="RUT (12.345.678-9)" maxlength="14" required>
+              <input v-model="nuevoAdmin.nombre" placeholder="Nombre" maxlength="80">
+              <button type="submit" :disabled="!nuevoAdmin.rut.trim()">Hacer admin</button>
+            </form>
+            <table v-if="administradores.length">
+              <thead><tr><th>Nombre</th><th>RUT</th><th>Rol</th><th>Agregado</th><th v-if="puedoCambiar" /></tr></thead>
+              <tbody>
+                <tr v-for="a in administradores" :key="a.rut">
+                  <td>{{ a.nombre || '—' }}</td>
+                  <td>{{ a.rut }}</td>
+                  <td>{{ a.super ? 'Super administrador' : 'Administrador' }}</td>
+                  <td :title="a.por ? `Por ${a.por}` : ''">{{ a.super ? 'Servidor' : corta(a.agregado) }}</td>
+                  <td v-if="puedoCambiar" class="num">
+                    <button v-if="!a.super" type="button" class="ghost mini" @click="quitarAdmin(a)">Quitar</button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </template>
 
           <!-- Revisión de casos -->
@@ -484,8 +595,8 @@ onBeforeUnmount(() => {
           <!-- Registro de lo que hicieron los administradores -->
           <template v-else-if="vista === 'registro'">
             <p class="hint">
-              Lo que hizo cada administrador desde este panel: responsables de feedback agregados o quitados, desbloqueos y
-              descargas del registro de uso. No se puede editar ni borrar desde la app.
+              Lo que hizo cada administrador desde este panel: permisos de administrador dados o quitados, responsables de
+              feedback agregados o quitados, desbloqueos y descargas del registro de uso. No se puede editar ni borrar desde la app.
             </p>
             <p v-if="!acciones.length && !cargando" class="hint">Todavía no hay acciones registradas.</p>
             <ul v-else class="lista">
@@ -695,6 +806,11 @@ input {
   margin-top: 14px;
 }
 
+.activos th {
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
 .estado {
   display: inline-flex;
   align-items: center;
@@ -727,6 +843,8 @@ input {
 }
 
 .marca {
+  display: inline-block;
+  white-space: nowrap;
   margin-left: 6px;
   padding: 1px 6px;
   border: 1px solid var(--border-strong);
@@ -738,6 +856,22 @@ input {
 .marca.mal {
   border-color: var(--danger);
   color: var(--danger);
+}
+
+.marca.rol {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+button.mini {
+  padding: 3px 8px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.hint-celda {
+  font-size: 12px;
+  color: var(--muted);
 }
 
 .stats strong {

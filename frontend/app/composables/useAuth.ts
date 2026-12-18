@@ -10,6 +10,8 @@ export interface Session {
   responsable?: boolean
   // Ve el panel de administración (uso, responsables y bloqueos)
   admin?: boolean
+  // Además asigna y quita administradores; ningún otro administrador le puede cambiar nada
+  superadmin?: boolean
 }
 
 const session = ref<Session | null>(null)

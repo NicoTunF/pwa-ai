@@ -1,9 +1,17 @@
 """Administración del piloto: quién responde solicitudes, bloqueos y vista de uso.
 
 Quién puede entrar NO se decide aquí: lo define sistuniche, que solo deja ingresar a quienes tienen
-el rol en ese sistema. Los administradores de esta app se definen por RUT en ADMIN_RUTS (en
-~/pwa-ai/.env). Lo demás lo manejan ellos desde la app y queda en el mismo SQLite del historial:
+el rol en ese sistema.
 
+Administradores: hay un solo super administrador, el RUT de SUPER_ADMIN_RUT (en ~/pwa-ai/.env). Es el único
+que asigna y quita administradores desde el panel, y ningún otro administrador le puede cambiar nada (ni
+desbloquearlo, ni tocar sus faltas, ni quitarlo o sumarlo como responsable). No se cambia desde la app.
+Los demás administradores están en la tabla `administradores`. ADMIN_RUTS (en ~/pwa-ai/.env) ya no es la
+lista: cada RUT que trae se agrega a la tabla una sola vez; después manda el panel.
+
+Lo demás lo manejan ellos desde la app y queda en el mismo SQLite del historial:
+
+  administradores  quienes ven el panel de administración (además del super administrador)
   usuarios   quienes responden las solicitudes de los usuarios (rol "responsable")
   faltas     cada pregunta maliciosa detectada: quién, cuándo, qué y por qué
   bloqueos   el bloqueo vigente de cada usuario y su nivel (regla del charter)
@@ -89,9 +97,21 @@ def _db():
                 canal   TEXT NOT NULL DEFAULT '',
                 salio   INTEGER NOT NULL DEFAULT 0
             );
+            CREATE TABLE IF NOT EXISTS administradores (
+                rut      TEXT PRIMARY KEY,
+                escrito  TEXT NOT NULL,
+                nombre   TEXT,
+                agregado TEXT NOT NULL,
+                por      TEXT
+            );
+            CREATE TABLE IF NOT EXISTS ajustes (
+                clave TEXT PRIMARY KEY,
+                valor TEXT NOT NULL
+            );
             """
         )
         _sembrar_actividad(db)
+        _sembrar_admins(db)
         # Al desbloquear, las faltas ya no se borran: quedan como evidencia, marcadas para no contar de nuevo
         if "perdonada" not in {fila[1] for fila in db.execute("PRAGMA table_info(faltas)")}:
             db.execute("ALTER TABLE faltas ADD COLUMN perdonada INTEGER NOT NULL DEFAULT 0")
@@ -247,7 +267,9 @@ def usuarios_activos(con_admins: bool = False, sesion_s: int = 12 * 3600) -> dic
     vigente o inactivo. `sesion_s` es lo que dura una sesión."""
     ahora = time.time()
     hoy = time.strftime("%Y-%m-%d")
-    admins = set() if con_admins else _lista_env("ADMIN_RUTS")
+    todos = ruts_admin()
+    super_rut = super_admin_rut()
+    admins = set() if con_admins else todos
     with historial._lock:
         db = _db()
         filas = db.execute("SELECT rut, escrito, nombre, ingreso, ultima, momento, canal, salio FROM actividad "
@@ -273,7 +295,8 @@ def usuarios_activos(con_admins: bool = False, sesion_s: int = 12 * 3600) -> dic
             estado = "inactivo"
         usuarios.append({"rut": escrito, "nombre": nombre or nombres.get(rut, ""), "estado": estado, "ingreso": ingreso or "",
                          "ultima": ultima, "dias": int((ahora - momento) // 86400), "preguntas_hoy": preguntas.get(rut, 0),
-                         "canal": canal or "", "bloqueado": rut in bloqueados})
+                         "canal": canal or "", "bloqueado": rut in bloqueados,
+                         "admin": rut in todos, "superadmin": bool(super_rut) and rut == super_rut})
     return {
         "minutos": EN_LINEA // 60,
         "con_admins": con_admins,
@@ -288,13 +311,130 @@ def usuarios_activos(con_admins: bool = False, sesion_s: int = 12 * 3600) -> dic
 
 # ---------- roles ----------
 
+def super_admin_rut() -> str:
+    """El RUT del super administrador (SUPER_ADMIN_RUT), sin puntos ni guion; vacío si no hay."""
+    return limpio(os.getenv("SUPER_ADMIN_RUT", ""))
+
+
+def es_super_admin(usuario: dict | None) -> bool:
+    rut = limpio((usuario or {}).get("rut"))
+    return bool(rut) and rut == super_admin_rut()
+
+
+def ruts_admin() -> set:
+    """Los RUT de todos los administradores, el super administrador incluido (con 20 s de memoria: se consulta
+    en cada petición; un cambio desde el panel la borra)."""
+    guardado = _cache.get("admins")
+    if guardado and time.time() - guardado[0] < 20:
+        return guardado[1] | ({super_admin_rut()} - {""})
+    with historial._lock:
+        ruts = {fila[0] for fila in _db().execute("SELECT rut FROM administradores")}
+    _cache["admins"] = (time.time(), ruts)
+    return ruts | ({super_admin_rut()} - {""})
+
+
 def es_admin(usuario: dict | None) -> bool:
     rut = limpio((usuario or {}).get("rut"))
-    return bool(rut) and rut in _lista_env("ADMIN_RUTS")
+    return bool(rut) and rut in ruts_admin()
 
 
 def hay_admins() -> bool:
-    return bool(_lista_env("ADMIN_RUTS"))
+    return bool(ruts_admin())
+
+
+def _sembrar_admins(db) -> None:
+    """Cada RUT de ADMIN_RUTS entra a la tabla de administradores una sola vez. Así, si el super administrador
+    le quita el permiso a alguien desde el panel, no vuelve al reiniciar aunque siga en ADMIN_RUTS; y un RUT
+    nuevo que se agregue ahí sigue funcionando como antes."""
+    fila = db.execute("SELECT valor FROM ajustes WHERE clave = 'admin_ruts_sembrados'").fetchone()
+    try:
+        sembrados = set(json.loads(fila[0])) if fila else set()
+    except ValueError:
+        sembrados = set()
+    nuevos = {limpio(r): r.strip()[:20] for r in os.getenv("ADMIN_RUTS", "").split(",") if limpio(r) and limpio(r) not in sembrados}
+    if not nuevos:
+        return
+    db.executemany("INSERT OR IGNORE INTO administradores (rut, escrito, nombre, agregado, por) VALUES (?, ?, '', ?, 'ADMIN_RUTS')",
+                   [(rut, escrito, _ahora()) for rut, escrito in nuevos.items() if rut != super_admin_rut()])
+    db.execute("INSERT INTO ajustes (clave, valor) VALUES ('admin_ruts_sembrados', ?) "
+               "ON CONFLICT (clave) DO UPDATE SET valor = excluded.valor", (json.dumps(sorted(sembrados | set(nuevos))),))
+    db.commit()
+    _cache.pop("admins", None)
+
+
+# ---------- administradores: los asigna y los quita solo el super administrador ----------
+
+SOLO_SUPER = "Solo el super administrador puede asignar o quitar administradores."
+
+
+def proteger(actor: dict, rut) -> None:
+    """Ningún administrador le cambia nada al super administrador: solo él mismo."""
+    clave = limpio(rut)
+    if clave and clave == super_admin_rut() and not es_super_admin(actor):
+        raise PermissionError("Al super administrador no se le pueden hacer cambios: solo él puede hacerlos.")
+
+
+def administradores() -> list[dict]:
+    """El super administrador (primero) y los demás administradores, con cuándo y quién los agregó."""
+    super_rut = super_admin_rut()
+    with historial._lock:
+        db = _db()
+        filas = db.execute("SELECT rut, escrito, nombre, agregado, por FROM administradores ORDER BY nombre, escrito").fetchall()
+        vistos = {r: (e, n) for r, e, n in db.execute("SELECT rut, escrito, nombre FROM actividad")}
+        nombres = _nombres(db)
+
+    def nombre(rut, guardado=""):
+        return guardado or (vistos.get(rut) or ("", ""))[1] or nombres.get(rut, "")
+
+    lista = []
+    if super_rut:
+        escrito = (vistos.get(super_rut) or (os.getenv("SUPER_ADMIN_RUT", "").strip(), ""))[0]
+        lista.append({"rut": escrito, "nombre": nombre(super_rut), "super": True, "agregado": "", "por": ""})
+    lista += [{"rut": escrito, "nombre": nombre(rut, guardado), "super": False, "agregado": agregado, "por": por or ""}
+              for rut, escrito, guardado, agregado, por in filas if rut != super_rut]
+    return lista
+
+
+def asignar_admin(actor: dict, rut: str, nombre: str = "") -> None:
+    """Le da permisos de administrador a un usuario. Solo lo puede hacer el super administrador."""
+    if not es_super_admin(actor):
+        raise PermissionError(SOLO_SUPER)
+    clave = limpio(rut)
+    if not rut_valido(rut):
+        raise ValueError("El RUT no es válido: revisa los números y el dígito verificador (por ejemplo 12.345.678-5).")
+    if clave == super_admin_rut():
+        raise ValueError("Ese RUT es el del super administrador: ya tiene todos los permisos.")
+    escrito = str(rut).strip()[:20]
+    with historial._lock:
+        db = _db()
+        if db.execute("SELECT 1 FROM administradores WHERE rut = ?", (clave,)).fetchone():
+            return
+        nombre = str(nombre).strip()[:120] or (db.execute("SELECT nombre FROM actividad WHERE rut = ?", (clave,)).fetchone() or [""])[0] \
+            or _nombres(db).get(clave, "")
+        db.execute("INSERT INTO administradores (rut, escrito, nombre, agregado, por) VALUES (?, ?, ?, ?, ?)",
+                   (clave, escrito, nombre, _ahora(), str(actor.get("name", ""))[:120]))
+        db.commit()
+    _cache.clear()
+    auditar(actor, "Asignó permisos de administrador", f"{nombre or 'Sin nombre'} ({escrito})")
+
+
+def quitar_admin(actor: dict, rut: str) -> None:
+    """Le quita los permisos de administrador a un usuario. Solo lo puede hacer el super administrador, y al
+    super administrador no se le quitan (se define en el servidor, no en la app)."""
+    if not es_super_admin(actor):
+        raise PermissionError(SOLO_SUPER)
+    clave = limpio(rut)
+    if clave == super_admin_rut():
+        raise PermissionError("Al super administrador no se le pueden quitar los permisos.")
+    with historial._lock:
+        db = _db()
+        fila = db.execute("SELECT escrito, nombre FROM administradores WHERE rut = ?", (clave,)).fetchone()
+        db.execute("DELETE FROM administradores WHERE rut = ?", (clave,))
+        db.commit()
+    _cache.clear()
+    if not fila:
+        raise LookupError("Ese usuario no es administrador.")
+    auditar(actor, "Quitó permisos de administrador", f"{fila[1] or 'Sin nombre'} ({fila[0]})")
 
 
 def _fila(rut: str):
@@ -337,6 +477,7 @@ def responsables() -> list[dict]:
 
 def guardar_responsable(admin: dict, rut: str, nombre: str = "") -> None:
     clave = limpio(rut)
+    proteger(admin, rut)
     if not rut_valido(rut):
         raise ValueError("El RUT no es válido: revisa los números y el dígito verificador (por ejemplo 12.345.678-5).")
     with historial._lock:
@@ -351,6 +492,7 @@ def guardar_responsable(admin: dict, rut: str, nombre: str = "") -> None:
 
 
 def quitar_responsable(admin: dict, rut: str) -> None:
+    proteger(admin, rut)
     with historial._lock:
         db = _db()
         fila = db.execute("SELECT escrito, nombre FROM usuarios WHERE rut = ?", (limpio(rut),)).fetchone()
@@ -487,6 +629,7 @@ def desbloquear(admin: dict, rut: str) -> None:
     """Quita el bloqueo y el usuario parte de cero. Sus faltas no se borran: quedan como evidencia,
     marcadas para que no vuelvan a contar (las borra la retención, si está definida)."""
     clave = limpio(rut)
+    proteger(admin, rut)
     with historial._lock:
         db = _db()
         fila = db.execute("SELECT nombre, nivel FROM bloqueos WHERE rut = ?", (clave,)).fetchone()
@@ -502,9 +645,10 @@ def marcar_falso(admin: dict, n: int, falso: bool = True) -> None:
     Una falsa deja de contar para el bloqueo; el bloqueo que ya esté puesto se levanta aparte, con «Desbloquear»."""
     with historial._lock:
         db = _db()
-        fila = db.execute("SELECT pregunta FROM faltas WHERE n = ?", (n,)).fetchone()
+        fila = db.execute("SELECT pregunta, rut FROM faltas WHERE n = ?", (n,)).fetchone()
         if not fila:
             raise LookupError("No existe esa pregunta.")
+        proteger(admin, fila[1])
         if falso:
             db.execute("UPDATE faltas SET falso = 1, perdonada = 1 WHERE n = ?", (n,))
         else:
@@ -564,7 +708,7 @@ def uso(dias: int = 14, con_admins: bool = False) -> dict:
     Sin `con_admins` queda fuera lo que hicieron los administradores: sus pruebas no son uso real."""
     dias = _dias(dias)
     desde = _desde(dias)
-    admins = set() if con_admins else _lista_env("ADMIN_RUTS")
+    admins = set() if con_admins else ruts_admin()
     with historial._lock:
         db = _db()
         filas = db.execute("SELECT fecha, rut, pregunta, motor, titulo, ms, nombre, tipo, ms_datos, dominio, tiempos, sobre "
@@ -665,7 +809,7 @@ ACCESOS = {"ok": "Ingresó", "fallido": "Credenciales incorrectas", "frenado": "
 def registro(dias: int = 14, con_admins: bool = False) -> tuple[list, list]:
     """El registro del período, fila por fila, para llevárselo a Excel: (columnas, filas)."""
     dias = _dias(dias)
-    admins = set() if con_admins else _lista_env("ADMIN_RUTS")
+    admins = set() if con_admins else ruts_admin()
     with historial._lock:
         db = _db()
         filas = db.execute("SELECT fecha, rut, nombre, tipo, pregunta, titulo, motor, ms_datos, ms, "
@@ -710,7 +854,7 @@ def libro(dias: int = 30, con_admins: bool = False) -> list[dict]:
     u = uso(dias, con_admins)
     revisados = revision.casos(dias, "pendientes", con_admins)
     cuenta, precision = revisados["cuenta"], revisados["precision"]
-    admins = set() if con_admins else _lista_env("ADMIN_RUTS")
+    admins = set() if con_admins else ruts_admin()
 
     def seg(ms):
         return round(ms / 1000, 1) if isinstance(ms, int) else None
@@ -799,9 +943,11 @@ def libro(dias: int = 30, con_admins: bool = False) -> list[dict]:
         {"nombre": "Por usuario", "titulo": "Uso por usuario", "columnas": ["RUT", "Usuario", "Consultas", "Descargas", "Última"],
          "filas": [[x["rut"], x["nombre"], x["consultas"], x["descargas"], x["ultima"]] for x in u["por_usuario"]]},
         {"nombre": "Usuarios", "titulo": "Usuarios y su última actividad (al momento de emitir)",
-         "columnas": ["RUT", "Usuario", "Estado", "Último ingreso", "Última actividad", "Preguntas hoy", "Canal", "Bloqueado"],
+         "columnas": ["RUT", "Usuario", "Estado", "Último ingreso", "Última actividad", "Preguntas hoy", "Canal", "Bloqueado", "Rol"],
          "filas": [[x["rut"], x["nombre"], ESTADOS[x["estado"]], x["ingreso"], x["ultima"], x["preguntas_hoy"],
-                    CANALES.get(x["canal"], x["canal"]), "Sí" if x["bloqueado"] else ""] for x in usuarios_activos(con_admins)["usuarios"]]},
+                    CANALES.get(x["canal"], x["canal"]), "Sí" if x["bloqueado"] else "",
+                    "Super administrador" if x["superadmin"] else "Administrador" if x["admin"] else ""]
+                   for x in usuarios_activos(con_admins)["usuarios"]]},
         {"nombre": "Revisión", "titulo": "Casos revisados", "columnas": columnas_revision, "filas": filas_revision},
         {"nombre": "Valoraciones", "titulo": "Valoración de las respuestas",
          "columnas": ["Fecha", "RUT", "Usuario", "Valoración", "Pregunta", "Respuesta", "Texto"],
@@ -826,6 +972,9 @@ def libro(dias: int = 30, con_admins: bool = False) -> list[dict]:
          "filas": [[a[0], a[1], a[2] or quien(a[1]), ACCESOS.get(a[3], a[3])] for a in ingresos if not fuera(a[1])]},
         {"nombre": "Responsables", "titulo": "Responsables de feedback", "columnas": ["RUT", "Nombre", "Agregado", "Por"],
          "filas": [[r["rut"], r["nombre"], r["agregado"], r["por"]] for r in responsables()]},
+        {"nombre": "Administradores", "titulo": "Administradores del panel", "columnas": ["RUT", "Nombre", "Rol", "Agregado", "Por"],
+         "filas": [[a["rut"], a["nombre"], "Super administrador" if a["super"] else "Administrador", a["agregado"], a["por"]]
+                   for a in administradores()]},
         {"nombre": "Registro de acciones", "titulo": "Acciones de los administradores",
          "columnas": ["Fecha", "RUT", "Administrador", "Acción", "Detalle"], "filas": [list(a) for a in acciones]},
     ]

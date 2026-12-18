@@ -13,7 +13,11 @@ services:
       - OLLAMA_URL=http://host.docker.internal:11434
       - OLLAMA_MODELO=${OLLAMA_MODELO:-qwen2.5:14b}
       - IA_REDACCION=${IA_REDACCION:-si}
-      # Administradores de la app (ven el panel: uso, responsables de solicitudes y bloqueos): sus RUT separados por coma, en ~/pwa-ai/.env
+      # Super administrador: el único que asigna y quita administradores desde el panel, y a quien nadie más le cambia nada.
+      # Su RUT, en ~/pwa-ai/.env. No se cambia desde la app
+      - SUPER_ADMIN_RUT=${SUPER_ADMIN_RUT:-}
+      # Administradores iniciales (ven el panel): sus RUT separados por coma, en ~/pwa-ai/.env. Cada RUT entra una sola vez
+      # a la lista; después los maneja el super administrador desde Administración → Usuarios
       - ADMIN_RUTS=${ADMIN_RUTS:-}
       # Preguntas maliciosas que se admiten antes de bloquear, y días que se conserva el registro (0 = siempre)
       - MALICIOSAS_MAX=${MALICIOSAS_MAX:-3}
