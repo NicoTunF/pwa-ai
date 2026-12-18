@@ -3125,6 +3125,16 @@ def _varios_y_excluidos(f: dict, t: str, cats: dict) -> None:
             # Lo excluido no puede quedar además como filtro (el modelo suele anotarlo así)
             if f.get(col) in valores or (isinstance(f.get(col), list) and set(f[col]) <= set(valores)):
                 f.pop(col)
+    # Lo nombrado solo en la parte excluida tampoco puede quedar como filtro de otro campo: en «kilos por
+    # especie sin contar tuniche» se excluye la planta, y el modelo a veces anotaba además el predio
+    # TUNICHE FRUIT (la consulta quedaba en un solo predio en vez de todo menos Tuniche)
+    if cola and any(k.startswith("!") for k in f):
+        for col in [k for k in list(f) if k in rf.CATALOG_COLUMNS and k not in UN_VALOR]:
+            valores = f[col] if isinstance(f[col], list) else [f[col]]
+            if all(_mencionado(v, cola) and not _mencionado(v, cabeza) for v in valores):
+                log.info("Filtro quitado por estar en lo excluido: %s = %s", col, f[col])
+                ia.anotar("filtro_excluido_quitado", {col: f[col]})
+                f.pop(col)
 
 
 ANTES_DEL_NOMBRE = {"el", "la", "los", "las", "lo", "de", "del", "a", "al", "un", "una", "planta", "packing", "central",
@@ -3319,6 +3329,16 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
             own["desde"] = dates[0]
             if dates[1] and own.get("hasta", "")[5:7] == dates[1][5:7]:
                 own["hasta"] = dates[1]
+    # 3) el usuario dejó el rango abierto ("desde el 01-10-2026", "a partir de noviembre", "hasta el 15-11")
+    #    y el modelo lo cerró por su cuenta (agregaba el fin de mes): manda la lectura por reglas
+    if "Semana" not in own and own.get("desde") and own.get("hasta") and abierto:
+        dates = parse_dates(t, data_max)
+        if dates and (dates[0] is None) != (dates[1] is None):
+            log.info("Rango abierto respetado: %s..%s → %s..%s", own["desde"], own["hasta"], dates[0], dates[1])
+            ia.anotar("fechas_corregidas", {"modelo": [own["desde"], own["hasta"]], "reglas": list(dates)})
+            own.pop("desde")
+            own.pop("hasta")
+            own.update({k: v for k, v in zip(("desde", "hasta"), dates) if v})
     # Volver a una consulta anterior es siempre una pregunta nueva: no arrastra los filtros de la última
     if VOLVER_A_RE.search(t):
         reset = True

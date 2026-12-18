@@ -23,19 +23,19 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "4.308.131 kg"
+      "value": "4.361.038 kg"
      },
      {
       "label": "Bins",
-      "value": "20.054"
+      "value": "20.390"
      },
      {
       "label": "Planillas",
-      "value": "795"
+      "value": "804"
      },
      {
       "label": "Envases",
-      "value": "520.962"
+      "value": "529.026"
      }
     ],
     "columnas": null,
@@ -44,10 +44,10 @@
    "sql": {
     "where": "NombreTemporada = '2026-2027'",
     "esperado": {
-     "kilos": 4308131,
-     "bins": 20054,
-     "planillas": 795,
-     "envases": 520962
+     "kilos": 4361038,
+     "bins": 20390,
+     "planillas": 804,
+     "envases": 529026
     }
    },
    "planes": [
@@ -75,7 +75,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.5,
+   "segundos": 2.4,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -138,7 +138,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.0,
+   "segundos": 1.9,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -214,15 +214,15 @@
      },
      {
       "label": "Bins",
-      "value": "3.321"
+      "value": "3.363"
      },
      {
       "label": "Planillas",
-      "value": "124"
+      "value": "125"
      },
      {
       "label": "Envases",
-      "value": "79.704"
+      "value": "80.712"
      }
     ],
     "columnas": null,
@@ -232,9 +232,9 @@
     "where": "NombreTemporada = '2026-2027' AND Productor = 'SOCIEDAD AGRICOLA SANTA ROSA SPA'",
     "esperado": {
      "kilos": 684020,
-     "bins": 3321,
-     "planillas": 124,
-     "envases": 79704
+     "bins": 3363,
+     "planillas": 125,
+     "envases": 80712
     }
    },
    "planes": [
@@ -262,7 +262,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 3.1,
+   "segundos": 3.2,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -324,7 +324,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.7,
+   "segundos": 2.5,
    "app": {
     "titulo": "Sin resultados",
     "filtros": [
@@ -372,7 +372,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.9,
+   "segundos": 3.0,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -494,7 +494,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.9,
+   "segundos": 3.5,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -504,19 +504,19 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "168.790 kg"
+      "value": "195.456 kg"
      },
      {
       "label": "Bins",
-      "value": "919"
+      "value": "1.063"
      },
      {
       "label": "Planillas",
-      "value": "34"
+      "value": "37"
      },
      {
       "label": "Envases",
-      "value": "22.056"
+      "value": "25.512"
      }
     ],
     "columnas": null,
@@ -525,10 +525,10 @@
    "sql": {
     "where": "LEFT(FechaRecepcion, 10) BETWEEN '2026-12-14' AND '2026-12-18' AND Productor = 'AGRICOLA PERSICA SPA'",
     "esperado": {
-     "kilos": 168790,
-     "bins": 919,
-     "planillas": 34,
-     "envases": 22056
+     "kilos": 195456,
+     "bins": 1063,
+     "planillas": 37,
+     "envases": 25512
     }
    },
    "planes": [
@@ -541,7 +541,14 @@
       "desde": "2026-12-14",
       "hasta": "2026-12-18",
       "usa_filtros_anteriores": false,
-      "facility": "AGRICOLA PERSICA SPA"
+      "facility": "",
+      "grupo_productor": "",
+      "productor": "AGRICOLA PERSICA SPA",
+      "huerto": "",
+      "csg": "",
+      "especie": "",
+      "variedad": "",
+      "transportista": ""
      },
      "motor": "ia"
     }
@@ -556,7 +563,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.9,
+   "segundos": 3.1,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -625,7 +632,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.6,
+   "segundos": 2.8,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -687,7 +694,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 1.6,
+   "segundos": 3.4,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -748,7 +755,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 1.5,
+   "segundos": 1.9,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -795,7 +802,8 @@
       "agrupar_por": "ninguno",
       "desde": "",
       "hasta": "",
-      "usa_filtros_anteriores": false
+      "usa_filtros_anteriores": false,
+      "especie": "CEREZAS"
      },
      "motor": "ia"
     }
@@ -810,7 +818,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 4.5,
+   "segundos": 2.2,
    "app": {
     "titulo": "Kilos por productor",
     "filtros": [
@@ -820,15 +828,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "669.588 kg"
+      "value": "699.065 kg"
      },
      {
       "label": "Bins",
-      "value": "3.174"
+      "value": "3.324"
      },
      {
       "label": "Planillas",
-      "value": "111"
+      "value": "115"
      },
      {
       "label": "Productores",
@@ -846,19 +854,19 @@
     "filas": [
      [
       "SOCIEDAD AGRICOLA LIBERTAD SPA",
-      35,
-      1028,
-      24672,
-      253501,
-      37.9
+      37,
+      1100,
+      26400,
+      271453,
+      38.8
      ],
      [
       "AGRICOLA PERSICA SPA",
-      52,
-      1346,
-      37089,
-      238417.8,
-      35.6
+      54,
+      1424,
+      38961,
+      249942.8,
+      35.8
      ],
      [
       "AGRICOLA TUNITEC LIMITADA",
@@ -866,7 +874,7 @@
       782,
       18768,
       173821,
-      26.0
+      24.9
      ],
      [
       "SOCIEDAD AGRICOLA SANTA ROSA SPA",
@@ -881,19 +889,19 @@
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND Especie = 'CIRUELAS'",
     "esperado": {
-     "kilos": 669588,
-     "bins": 3174,
-     "planillas": 111,
-     "envases": 80961,
+     "kilos": 699065,
+     "bins": 3324,
+     "planillas": 115,
+     "envases": 84561,
      "grupos": 4,
      "primeros": [
       [
        "SOCIEDAD AGRICOLA LIBERTAD SPA",
-       253501
+       271453
       ],
       [
        "AGRICOLA PERSICA SPA",
-       238418
+       249943
       ],
       [
        "AGRICOLA TUNITEC LIMITADA",
@@ -931,7 +939,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 5.5,
+   "segundos": 3.2,
    "app": {
     "titulo": "Kilos por variedad",
     "filtros": [
@@ -941,19 +949,19 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "654.632 kg"
+      "value": "678.062 kg"
      },
      {
       "label": "Bins",
-      "value": "2.896"
+      "value": "3.082"
      },
      {
       "label": "Planillas",
-      "value": "115"
+      "value": "120"
      },
      {
       "label": "Variedades",
-      "value": "9"
+      "value": "10"
      }
     ],
     "columnas": [
@@ -971,7 +979,15 @@
       1009,
       24216,
       228202,
-      34.9
+      33.7
+     ],
+     [
+      "CAKEBELLA",
+      11,
+      400,
+      9600,
+      83140,
+      12.3
      ],
      [
       "SWEET RED DIAMOND",
@@ -979,14 +995,6 @@
       338,
       8112,
       77235,
-      11.8
-     ],
-     [
-      "NECTARNOVALA",
-      14,
-      339,
-      8136,
-      74603,
       11.4
      ]
     ]
@@ -994,23 +1002,23 @@
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND Especie = 'NECTARINES'",
     "esperado": {
-     "kilos": 654632,
-     "bins": 2896,
-     "planillas": 115,
-     "envases": 69504,
-     "grupos": 9,
+     "kilos": 678062,
+     "bins": 3082,
+     "planillas": 120,
+     "envases": 73968,
+     "grupos": 10,
      "primeros": [
       [
        "BOREAL",
        228202
       ],
       [
-       "SWEET RED DIAMOND",
-       77235
+       "CAKEBELLA",
+       83140
       ],
       [
-       "NECTARNOVALA",
-       74603
+       "SWEET RED DIAMOND",
+       77235
       ]
      ]
     }
@@ -1046,7 +1054,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.7,
+   "segundos": 3.9,
    "app": {
     "titulo": "Kilos por planta",
     "filtros": [
@@ -1055,15 +1063,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "1.633.239 kg"
+      "value": "1.686.146 kg"
      },
      {
       "label": "Bins",
-      "value": "7.512"
+      "value": "7.848"
      },
      {
       "label": "Planillas",
-      "value": "300"
+      "value": "309"
      },
      {
       "label": "Plantas",
@@ -1081,38 +1089,38 @@
     "filas": [
      [
       "CENTRAL FRUTICOLA TUNICHE",
-      145,
-      3629,
-      90132,
-      830968.48,
-      50.9
+      150,
+      3815,
+      94596,
+      854398.48,
+      50.7
      ],
      [
       "CENTRAL FRUTICOLA PUQUILLAY",
-      155,
-      3883,
-      97614,
-      802270.8,
-      49.1
+      159,
+      4033,
+      101214,
+      831747.8,
+      49.3
      ]
     ]
    },
    "sql": {
     "where": "LEFT(FechaRecepcion, 7) = '2026-12'",
     "esperado": {
-     "kilos": 1633239,
-     "bins": 7512,
-     "planillas": 300,
-     "envases": 187746,
+     "kilos": 1686146,
+     "bins": 7848,
+     "planillas": 309,
+     "envases": 195810,
      "grupos": 2,
      "primeros": [
       [
        "CENTRAL FRUTICOLA TUNICHE",
-       830968
+       854398
       ],
       [
        "CENTRAL FRUTICOLA PUQUILLAY",
-       802271
+       831748
       ]
      ]
     }
@@ -1141,7 +1149,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.5,
+   "segundos": 3.3,
    "app": {
     "titulo": "Kilos por huerto",
     "filtros": [
@@ -1204,7 +1212,7 @@
       63,
       1779,
       42696,
-      356385.2,
+      356385.19999999995,
       13.3
      ],
      [
@@ -1258,7 +1266,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.6,
+   "segundos": 3.4,
    "app": {
     "titulo": "Kilos por transportista",
     "filtros": [
@@ -1389,7 +1397,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.5,
+   "segundos": 3.2,
    "app": {
     "titulo": "Kilos por semana",
     "filtros": [
@@ -1500,7 +1508,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.6,
+   "segundos": 3.1,
    "app": {
     "titulo": "Kilos por día",
     "filtros": [
@@ -1609,7 +1617,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.3,
+   "segundos": 2.6,
    "app": {
     "titulo": "Kilos por variedad",
     "filtros": [
@@ -1618,19 +1626,19 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "4.308.131 kg"
+      "value": "4.361.038 kg"
      },
      {
       "label": "Bins",
-      "value": "20.054"
+      "value": "20.390"
      },
      {
       "label": "Planillas",
-      "value": "795"
+      "value": "804"
      },
      {
       "label": "Variedades",
-      "value": "46"
+      "value": "47"
      }
     ],
     "columnas": [
@@ -1642,6 +1650,14 @@
      "% Kilos"
     ],
     "filas": [
+     [
+      "SWEET RED 30",
+      1,
+      21,
+      504,
+      0,
+      0.0
+     ],
      [
       "HL 13590",
       1,
@@ -1673,26 +1689,22 @@
       48,
       435,
       0.0
-     ],
-     [
-      "SANTINA.",
-      1,
-      6,
-      144,
-      1339,
-      0.0
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027'",
     "esperado": {
-     "kilos": 4308131,
-     "bins": 20054,
-     "planillas": 795,
-     "envases": 520962,
-     "grupos": 46,
+     "kilos": 4361038,
+     "bins": 20390,
+     "planillas": 804,
+     "envases": 529026,
+     "grupos": 47,
      "primeros": [
+      [
+       "SWEET RED 30",
+       0
+      ],
       [
        "HL 13590",
        18
@@ -1708,10 +1720,6 @@
       [
        "LAPINS.",
        435
-      ],
-      [
-       "SANTINA.",
-       1339
       ]
      ]
     }
@@ -1750,15 +1758,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "4.308.131 kg"
+      "value": "4.361.038 kg"
      },
      {
       "label": "Bins",
-      "value": "20.054"
+      "value": "20.390"
      },
      {
       "label": "Planillas",
-      "value": "795"
+      "value": "804"
      },
      {
       "label": "Productores",
@@ -1776,35 +1784,35 @@
     "filas": [
      [
       "AGRICOLA PERSICA SPA",
-      236,
-      6199,
-      163857,
-      1273003.6000000003,
-      29.5
+      239,
+      6343,
+      167313,
+      1299669.6000000003,
+      29.8
      ],
      [
       "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
       178,
       3812,
       102807,
-      853788.5599999999,
-      19.8
+      853788.56,
+      19.6
      ],
      [
       "SOCIEDAD AGRICOLA LIBERTAD SPA",
-      146,
-      3564,
-      91905,
-      813861.64,
-      18.9
+      151,
+      3714,
+      95505,
+      840102.64,
+      19.3
      ],
      [
       "SOCIEDAD AGRICOLA SANTA ROSA SPA",
-      124,
-      3321,
-      79704,
+      125,
+      3363,
+      80712,
       684019.6000000001,
-      15.9
+      15.7
      ],
      [
       "AGRICOLA TUNITEC LIMITADA",
@@ -1812,22 +1820,22 @@
       3158,
       82689,
       683457.7999999999,
-      15.9
+      15.7
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027'",
     "esperado": {
-     "kilos": 4308131,
-     "bins": 20054,
-     "planillas": 795,
-     "envases": 520962,
+     "kilos": 4361038,
+     "bins": 20390,
+     "planillas": 804,
+     "envases": 529026,
      "grupos": 5,
      "primeros": [
       [
        "AGRICOLA PERSICA SPA",
-       236
+       239
       ],
       [
        "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
@@ -1835,11 +1843,11 @@
       ],
       [
        "SOCIEDAD AGRICOLA LIBERTAD SPA",
-       146
+       151
       ],
       [
        "SOCIEDAD AGRICOLA SANTA ROSA SPA",
-       124
+       125
       ],
       [
        "AGRICOLA TUNITEC LIMITADA",
@@ -1854,7 +1862,7 @@
      "entrada": "No hay respuesta anterior.\nPregunta: productores con más planillas",
      "plan": {
       "intencion": "ranking",
-      "agrupar_por": "grupo_productor",
+      "agrupar_por": "productor",
       "desde": "",
       "hasta": "",
       "usa_filtros_anteriores": false
@@ -1872,7 +1880,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.2,
+   "segundos": 2.4,
    "app": {
     "titulo": "Kilos por productor",
     "filtros": [
@@ -1881,15 +1889,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "4.308.131 kg"
+      "value": "4.361.038 kg"
      },
      {
       "label": "Bins",
-      "value": "20.054"
+      "value": "20.390"
      },
      {
       "label": "Planillas",
-      "value": "795"
+      "value": "804"
      },
      {
       "label": "Productores",
@@ -1907,43 +1915,43 @@
     "filas": [
      [
       "AGRICOLA PERSICA SPA",
-      236,
-      6199,
-      163857,
-      1273003.6000000003,
-      29.5
+      239,
+      6343,
+      167313,
+      1299669.6000000003,
+      29.8
      ],
      [
       "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
       178,
       3812,
       102807,
-      853788.56,
-      19.8
+      853788.5599999999,
+      19.6
      ],
      [
       "SOCIEDAD AGRICOLA LIBERTAD SPA",
-      146,
-      3564,
-      91905,
-      813861.64,
-      18.9
+      151,
+      3714,
+      95505,
+      840102.64,
+      19.3
      ],
      [
       "SOCIEDAD AGRICOLA SANTA ROSA SPA",
-      124,
-      3321,
-      79704,
+      125,
+      3363,
+      80712,
       684019.6000000001,
-      15.9
+      15.7
      ],
      [
       "AGRICOLA TUNITEC LIMITADA",
       112,
       3158,
       82689,
-      683457.7999999999,
-      15.9
+      683457.8,
+      15.7
      ]
     ]
    },
@@ -1978,7 +1986,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.5,
+   "segundos": 2.3,
    "app": {
     "titulo": "Kilos por variedad",
     "filtros": [
@@ -2088,8 +2096,7 @@
       "desde": "",
       "hasta": "",
       "usa_filtros_anteriores": false,
-      "especie": "CEREZAS",
-      "top": 0
+      "especie": "CEREZAS"
      },
      "motor": "ia"
     }
@@ -2171,7 +2178,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 3.1,
+   "segundos": 2.1,
    "app": {
     "titulo": "Kilos por especie",
     "filtros": [
@@ -2181,15 +2188,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "1.633.690 kg"
+      "value": "1.686.597 kg"
      },
      {
       "label": "Bins",
-      "value": "7.498"
+      "value": "7.834"
      },
      {
       "label": "Planillas",
-      "value": "292"
+      "value": "301"
      },
      {
       "label": "Especies",
@@ -2207,19 +2214,19 @@
     "filas": [
      [
       "CIRUELAS",
-      111,
-      3174,
-      80961,
-      669587.8,
-      41.0
+      115,
+      3324,
+      84561,
+      699064.8,
+      41.4
      ],
      [
       "NECTARINES",
-      115,
-      2896,
-      69504,
-      654632,
-      40.1
+      120,
+      3082,
+      73968,
+      678062,
+      40.2
      ],
      [
       "DURAZNOS",
@@ -2227,7 +2234,7 @@
       1218,
       29232,
       260045,
-      15.9
+      15.4
      ],
      [
       "DAMASCOS",
@@ -2235,26 +2242,26 @@
       210,
       10188,
       49425,
-      3.0
+      2.9
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND Especie <> 'CEREZAS'",
     "esperado": {
-     "kilos": 1633690,
-     "bins": 7498,
-     "planillas": 292,
-     "envases": 189885,
+     "kilos": 1686597,
+     "bins": 7834,
+     "planillas": 301,
+     "envases": 197949,
      "grupos": 4,
      "primeros": [
       [
        "CIRUELAS",
-       669588
+       699065
       ],
       [
        "NECTARINES",
-       654632
+       678062
       ],
       [
        "DURAZNOS",
@@ -2277,13 +2284,9 @@
       "desde": "",
       "hasta": "",
       "usa_filtros_anteriores": false,
-      "especie": "",
-      "top": 0,
-      "columnas": [
-       "Kilos"
-      ],
-      "quitar": [],
-      "ordenar_por": ""
+      "quitar": [
+       "CEREZAS"
+      ]
      },
      "motor": "ia"
     }
@@ -2298,7 +2301,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.9,
+   "segundos": 3.1,
    "app": {
     "titulo": "Kilos por productor",
     "filtros": [
@@ -2308,15 +2311,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "3.624.673 kg"
+      "value": "3.677.580 kg"
      },
      {
       "label": "Bins",
-      "value": "16.896"
+      "value": "17.232"
      },
      {
       "label": "Planillas",
-      "value": "683"
+      "value": "692"
      },
      {
       "label": "Productores",
@@ -2334,45 +2337,45 @@
     "filas": [
      [
       "AGRICOLA PERSICA SPA",
-      236,
-      6199,
-      163857,
-      1273003.6,
-      35.1
+      239,
+      6343,
+      167313,
+      1299669.6000000003,
+      35.3
      ],
      [
       "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
       178,
       3812,
       102807,
-      853788.5599999999,
-      23.6
+      853788.56,
+      23.2
      ],
      [
       "SOCIEDAD AGRICOLA LIBERTAD SPA",
-      146,
-      3564,
-      91905,
-      813861.64,
-      22.5
+      151,
+      3714,
+      95505,
+      840102.64,
+      22.8
      ],
      [
       "SOCIEDAD AGRICOLA SANTA ROSA SPA",
-      124,
-      3321,
-      79704,
+      125,
+      3363,
+      80712,
       684019.6000000001,
-      18.9
+      18.6
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND Productor <> 'AGRICOLA TUNITEC LIMITADA'",
     "esperado": {
-     "kilos": 3624673,
-     "bins": 16896,
-     "planillas": 683,
-     "envases": 438273
+     "kilos": 3677580,
+     "bins": 17232,
+     "planillas": 692,
+     "envases": 446337
     }
    },
    "planes": [
@@ -2403,7 +2406,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 8.1,
+   "segundos": 8.3,
    "app": {
     "titulo": "AGRICOLA PERSICA SPA vs SOCIEDAD AGRICOLA SANTA ROSA SPA",
     "filtros": [
@@ -2412,7 +2415,7 @@
     "stats": [
      {
       "label": "AGRICOLA PERSICA SPA",
-      "value": "1.273.004 kg"
+      "value": "1.299.670 kg"
      },
      {
       "label": "SOCIEDAD AGRICOLA SANTA ROSA SPA",
@@ -2420,7 +2423,7 @@
      },
      {
       "label": "Diferencia",
-      "value": "+588.984 kg (+86,1%)"
+      "value": "+615.650 kg (+90,0%)"
      }
     ],
     "columnas": [
@@ -2433,38 +2436,38 @@
     "filas": [
      [
       "Kilos",
-      1273003.6,
+      1299669.6,
       684019.6,
-      588984.0000000001,
-      86.1
+      615650.0000000001,
+      90.0
      ],
      [
       "Bins",
-      6199,
-      3321,
-      2878,
-      86.7
+      6343,
+      3363,
+      2980,
+      88.6
      ],
      [
       "Planillas",
-      236,
-      124,
-      112,
-      90.3
+      239,
+      125,
+      114,
+      91.2
      ],
      [
       "Envases",
-      163857,
-      79704,
-      84153,
-      105.6
+      167313,
+      80712,
+      86601,
+      107.3
      ],
      [
       "Kg por bin",
       205,
-      206,
-      -1,
-      -0.5
+      203,
+      2,
+      1.0
      ]
     ]
    },
@@ -2472,16 +2475,16 @@
     "where": "1=1",
     "esperado": {
      "a": {
-      "kilos": 1273004,
-      "bins": 6199,
-      "planillas": 236,
-      "envases": 163857
+      "kilos": 1299670,
+      "bins": 6343,
+      "planillas": 239,
+      "envases": 167313
      },
      "b": {
       "kilos": 684020,
-      "bins": 3321,
-      "planillas": 124,
-      "envases": 79704
+      "bins": 3363,
+      "planillas": 125,
+      "envases": 80712
      }
     }
    },
@@ -2669,7 +2672,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 5.0,
+   "segundos": 5.4,
    "app": {
     "titulo": "Kilos por variedad",
     "filtros": [
@@ -2717,7 +2720,7 @@
       40,
       806,
       19344,
-      169449.40000000002,
+      169449.4,
       24.1
      ],
      [
@@ -2733,7 +2736,7 @@
       13,
       444,
       10656,
-      99975.4,
+      99975.40000000001,
       14.2
      ],
      [
@@ -2820,7 +2823,7 @@
    "avisos": [
     "respondió el motor 'reglas'"
    ],
-   "segundos": 1.8,
+   "segundos": 1.9,
    "app": {
     "titulo": "Kilos por planta",
     "filtros": [
@@ -2830,15 +2833,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "654.632 kg"
+      "value": "678.062 kg"
      },
      {
       "label": "Bins",
-      "value": "2.896"
+      "value": "3.082"
      },
      {
       "label": "Planillas",
-      "value": "115"
+      "value": "120"
      },
      {
       "label": "Plantas",
@@ -2856,10 +2859,10 @@
     "filas": [
      [
       "CENTRAL FRUTICOLA TUNICHE",
-      115,
-      2896,
-      69504,
-      654632,
+      120,
+      3082,
+      73968,
+      678062,
       100.0
      ]
     ]
@@ -2867,15 +2870,15 @@
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND Especie = 'NECTARINES'",
     "esperado": {
-     "kilos": 654632,
-     "bins": 2896,
-     "planillas": 115,
-     "envases": 69504,
+     "kilos": 678062,
+     "bins": 3082,
+     "planillas": 120,
+     "envases": 73968,
      "grupos": 1,
      "primeros": [
       [
        "CENTRAL FRUTICOLA TUNICHE",
-       654632
+       678062
       ]
      ]
     }
@@ -2911,7 +2914,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 4.3,
+   "segundos": 4.4,
    "app": {
     "titulo": "Kilos por transportista",
     "filtros": [
@@ -2921,15 +2924,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "669.588 kg"
+      "value": "699.065 kg"
      },
      {
       "label": "Bins",
-      "value": "3.174"
+      "value": "3.324"
      },
      {
       "label": "Planillas",
-      "value": "111"
+      "value": "115"
      },
      {
       "label": "Transportistas",
@@ -2951,7 +2954,15 @@
       282,
       7164,
       64931,
-      9.7
+      9.3
+     ],
+     [
+      "SEBASTIAN SOTO PINTO",
+      12,
+      384,
+      9216,
+      61965,
+      8.9
      ],
      [
       "RAUL CUBILLOS",
@@ -2959,15 +2970,7 @@
       292,
       7932,
       60232,
-      9.0
-     ],
-     [
-      "SEBASTIAN SOTO PINTO",
-      11,
-      342,
-      8208,
-      59095,
-      8.8
+      8.6
      ],
      [
       "HERNAN TRUJILLO",
@@ -2975,25 +2978,25 @@
       279,
       6696,
       58945.8,
-      8.8
+      8.4
      ],
      [
-      "MANUEL ABARCA",
-      5,
-      207,
-      4968,
-      47002,
-      7.0
+      "MANUEL MORALES",
+      12,
+      291,
+      6984,
+      51691,
+      7.4
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND Especie = 'CIRUELAS'",
     "esperado": {
-     "kilos": 669588,
-     "bins": 3174,
-     "planillas": 111,
-     "envases": 80961,
+     "kilos": 699065,
+     "bins": 3324,
+     "planillas": 115,
+     "envases": 84561,
      "grupos": 21,
      "primeros": [
       [
@@ -3001,20 +3004,20 @@
        64931
       ],
       [
-       "RAUL CUBILLOS",
-       60232
+       "SEBASTIAN SOTO PINTO",
+       61965
       ],
       [
-       "SEBASTIAN SOTO PINTO",
-       59095
+       "RAUL CUBILLOS",
+       60232
       ],
       [
        "HERNAN TRUJILLO",
        58946
       ],
       [
-       "MANUEL ABARCA",
-       47002
+       "MANUEL MORALES",
+       51691
       ]
      ]
     }
@@ -3034,7 +3037,7 @@
     },
     {
      "pregunta": "¿y de ciruelas?",
-     "entrada": "Pregunta anterior: kilos por transportista\nRespuesta anterior: Kilos por transportista. 52 transportistas recibieron 4.308.131 kg. Lidera RAUL CUBILLOS con 359.648 kg (8,3%).\nColumnas de la tabla anterior: Transportista, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: ¿y de ciruelas?",
+     "entrada": "Pregunta anterior: kilos por transportista\nRespuesta anterior: Kilos por transportista. 52 transportistas recibieron 4.361.038 kg. Lidera SEBASTIAN SOTO PINTO con 361.136 kg (8,3%).\nColumnas de la tabla anterior: Transportista, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: ¿y de ciruelas?",
      "plan": {
       "intencion": "resumen",
       "agrupar_por": "transportista",
@@ -3061,7 +3064,7 @@
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
-     "01-12-2026 al 31-12-2026",
+     "01-12-2026 al 18-12-2026",
      "Especie: CEREZAS"
     ],
     "stats": [
@@ -3115,9 +3118,8 @@
       "intencion": "resumen",
       "agrupar_por": "ninguno",
       "desde": "2026-12-01",
-      "hasta": "2026-12-31",
-      "usa_filtros_anteriores": true,
-      "especie": "CEREZAS"
+      "hasta": "2026-12-18",
+      "usa_filtros_anteriores": true
      },
      "motor": "ia"
     }
@@ -3143,15 +3145,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "2.384.325 kg"
+      "value": "2.413.802 kg"
      },
      {
       "label": "Bins",
-      "value": "11.389"
+      "value": "11.539"
      },
      {
       "label": "Planillas",
-      "value": "443"
+      "value": "447"
      },
      {
       "label": "Productores",
@@ -3169,10 +3171,10 @@
     "filas": [
      [
       "AGRICOLA PERSICA SPA",
-      167,
-      4302,
-      118329,
-      860792.8,
+      169,
+      4380,
+      120201,
+      872317.8,
       36.1
      ],
      [
@@ -3181,7 +3183,7 @@
       2071,
       55545,
       445367,
-      18.7
+      18.5
      ],
      [
       "SOCIEDAD AGRICOLA SANTA ROSA SPA",
@@ -3189,7 +3191,7 @@
       2085,
       50040,
       420723,
-      17.6
+      17.4
      ],
      [
       "AGRICOLA RINCONADA DE LOS ALAMOS S.A.",
@@ -3197,30 +3199,30 @@
       1631,
       39144,
       363923,
-      15.3
+      15.1
      ],
      [
       "SOCIEDAD AGRICOLA LIBERTAD SPA",
-      53,
-      1300,
-      33609,
-      293519,
-      12.3
+      55,
+      1372,
+      35337,
+      311471,
+      12.9
      ]
     ]
    },
    "sql": {
     "where": "NombreTemporada = '2026-2027' AND Facilitie = 'CENTRAL FRUTICOLA PUQUILLAY'",
     "esperado": {
-     "kilos": 2384325,
-     "bins": 11389,
-     "planillas": 443,
-     "envases": 296667,
+     "kilos": 2413802,
+     "bins": 11539,
+     "planillas": 447,
+     "envases": 300267,
      "grupos": 5,
      "primeros": [
       [
        "AGRICOLA PERSICA SPA",
-       860793
+       872318
       ],
       [
        "AGRICOLA TUNITEC LIMITADA",
@@ -3236,7 +3238,7 @@
       ],
       [
        "SOCIEDAD AGRICOLA LIBERTAD SPA",
-       293519
+       311471
       ]
      ]
     }
@@ -3256,7 +3258,7 @@
     },
     {
      "pregunta": "solo de puquillay",
-     "entrada": "Pregunta anterior: kilos por productor\nRespuesta anterior: Kilos por productor. 5 productores recibieron 4.308.131 kg. Lidera AGRICOLA PERSICA SPA con 1.273.004 kg (29,5%).\nColumnas de la tabla anterior: Productor, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: solo de puquillay",
+     "entrada": "Pregunta anterior: kilos por productor\nRespuesta anterior: Kilos por productor. 5 productores recibieron 4.361.038 kg. Lidera AGRICOLA PERSICA SPA con 1.299.670 kg (29,8%).\nColumnas de la tabla anterior: Productor, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nPregunta: solo de puquillay",
      "plan": {
       "intencion": "resumen",
       "agrupar_por": "productor",
@@ -3278,7 +3280,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.2,
+   "segundos": 2.3,
    "app": {
     "titulo": "Kilos por planta",
     "filtros": [
@@ -3287,15 +3289,15 @@
     "stats": [
      {
       "label": "Kilos",
-      "value": "4.308.131 kg"
+      "value": "4.361.038 kg"
      },
      {
       "label": "Bins",
-      "value": "20.054"
+      "value": "20.390"
      },
      {
       "label": "Planillas",
-      "value": "795"
+      "value": "804"
      },
      {
       "label": "Plantas",
@@ -3313,18 +3315,18 @@
     "filas": [
      [
       "CENTRAL FRUTICOLA PUQUILLAY",
-      443,
-      11389,
-      296667,
-      2384324.8,
+      447,
+      11539,
+      300267,
+      2413801.8,
       55.3
      ],
      [
       "CENTRAL FRUTICOLA TUNICHE",
-      342,
-      8242,
-      214143,
-      1836210.4000000001,
+      347,
+      8428,
+      218607,
+      1859640.4000000001,
       42.6
      ],
      [
@@ -3340,15 +3342,15 @@
    "sql": {
     "where": "NombreTemporada = '2026-2027'",
     "esperado": {
-     "kilos": 4308131,
-     "bins": 20054,
-     "planillas": 795,
-     "envases": 520962,
+     "kilos": 4361038,
+     "bins": 20390,
+     "planillas": 804,
+     "envases": 529026,
      "grupos": 3,
      "primeros": [
       [
        "CENTRAL FRUTICOLA PUQUILLAY",
-       2384325
+       2413802
       ]
      ]
     }
