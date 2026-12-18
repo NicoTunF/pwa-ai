@@ -341,6 +341,19 @@ def find_entities(t: str, cats: dict) -> dict:
                 found["Especie"] = valor
                 break
 
+    # 1c) La especie mal escrita ("serezas", "cerezaz"): el catálogo de especies es corto y sus nombres
+    # se parecen poco entre sí, así que se acepta el parecido. Otra fruta bien escrita ("peras") no cuenta.
+    if "Especie" not in found:
+        especies = {norm(e): e for e in cats.get("Especie") or []}
+        for w in re.findall(r"[a-z]{5,}", work):
+            if w.rstrip("s") in FRUTAS or w.rstrip("es") in FRUTAS:
+                continue
+            cerca = difflib.get_close_matches(w, [e for e in especies if abs(len(e) - len(w)) <= 1], n=1, cutoff=0.8)
+            if cerca:
+                found["Especie"] = especies[cerca[0]]
+                work = re.sub(rf"\b{w}\b", " ", work)
+                break
+
     # 2) Nombres parciales de facilities y productores ("tuniche", "persica")
     tokens = set(re.findall(r"[a-z0-9]+", work))
     partial: dict = {}
@@ -3000,13 +3013,27 @@ VOLVER_RE = re.compile(r"\b(vuelve|volver|volvamos|repite|repiteme|otra vez|de n
 pregunta_nueva_re = re.compile(r"\b(sin filtros?|limpia\w*|todo el registro|todas las fechas|desde cero|en general)\b")
 
 
+GRUPOS_TIEMPO = {"Fecha", "Semana", "Mes"}
+# Palabras de temporada que no son fechas ("esta temporada con la pasada")
+_SOLO_TEMPORADA_RE = re.compile(r"\b(esta|la|de la|esa)?\s*(temporada|campana)\s*(actual|pasada|anterior)?\b"
+                                r"|\b(la|el) (pasad[ao]|anterior)\b")
+
+
+def _habla_de_fechas(t: str) -> bool:
+    """¿La pregunta nombra un período (mes, día, semana, fecha)? La temporada sola no cuenta."""
+    resto = _SOLO_TEMPORADA_RE.sub(" ", t)
+    return bool(FECHA_RE.search(resto) or re.search(r"\b(" + "|".join(MESES_CORTOS) + r")\b", resto))
+
+
 def _mencionado(value, t: str) -> bool:
     """¿El texto nombra este valor? Tolera plurales y faltas ("serezas" ≈ CEREZAS)."""
     tokens = re.findall(r"[a-z0-9]+", t)
     words = [w for w in re.findall(r"[a-z0-9]+", norm(str(value))) if len(w) >= 4 and w not in STOP_TOKENS]
     words = words or re.findall(r"[a-z0-9]+", norm(str(value)))
     for w in words:
-        if w in tokens or w.rstrip("s") in tokens or difflib.get_close_matches(w, tokens, n=1, cutoff=0.8):
+        # Una falta cambia una letra, no el largo de la palabra: "santa" no es "santina"
+        parecidas = [x for x in tokens if abs(len(x) - len(w)) <= 1]
+        if w in tokens or w.rstrip("s") in tokens or difflib.get_close_matches(w, parecidas, n=1, cutoff=0.8):
             return True
     return False
 
@@ -3391,6 +3418,12 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
     stored = context.get("_compare")
     if intent == "comparar" or (stored and intent == "ranking" and group and not own and not reset):
         a, b = _plan_filters(plan.get("comparar_a"), cats), _plan_filters(plan.get("comparar_b"), cats)
+        # Fechas que nadie dijo ("puquillay vs tuniche" salía con noviembre): si la pregunta no habla de
+        # fechas y el chat no venía con un período, los lados comparan sin rango (vale la temporada)
+        if not _habla_de_fechas(t) and not context.get("desde") and not context.get("hasta"):
+            for side in (a, b):
+                side.pop("desde", None)
+                side.pop("hasta", None)
         # Lo dicho fuera de los lados vale para ambos ("cerezas vs ciruelas en diciembre")
         for side in (a, b):
             _anio_del_mes(side, t, data_max)  # "noviembre versus octubre": el año lo pone la tabla de meses
@@ -3402,6 +3435,10 @@ def _answer_plan(plan: dict, t: str, context: dict, cats: dict, data_max: date, 
         split = (a, b) if a and b and a != b else None
         if not split and not (stored and group):
             return None
+        # Comparar dos meses "por mes" (o dos semanas, dos días) tampoco: cada fila quedaba con un lado vacío
+        if (split and group in GRUPOS_TIEMPO and a.get("desde") != b.get("desde")
+                and not re.search(r"\bpor (dia|semana|mes|fecha)", t)):
+            group = None
         # Comparar dos plantas "por planta" no es un desglose: es la misma comparación
         if split and group and (_col_de_grupo(group) in a or _col_de_grupo(group) in b):
             group = None

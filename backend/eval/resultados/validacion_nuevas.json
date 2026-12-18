@@ -14,7 +14,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 4.7,
+   "segundos": 4.0,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -122,6 +122,7 @@
       "desde": "",
       "hasta": "",
       "usa_filtros_anteriores": false,
+      "especie": "",
       "variedad": "EARLY BING"
      },
      "motor": "ia"
@@ -137,7 +138,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.6,
+   "segundos": 2.0,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -199,7 +200,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.7,
+   "segundos": 2.5,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -261,7 +262,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 3.5,
+   "segundos": 3.1,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -323,7 +324,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 3.1,
+   "segundos": 2.7,
    "app": {
     "titulo": "Sin resultados",
     "filtros": [
@@ -355,6 +356,7 @@
       "hasta": "",
       "usa_filtros_anteriores": false,
       "facility": "CENTRAL FRUTICOLA PUQUILLAY",
+      "especie": "",
       "variedad": "BOREAL"
      },
      "motor": "ia"
@@ -414,7 +416,7 @@
      "plan": {
       "intencion": "resumen",
       "agrupar_por": "ninguno",
-      "desde": "",
+      "desde": "2026-12-17",
       "hasta": "2026-12-17",
       "usa_filtros_anteriores": false,
       "especie": "CIRUELAS"
@@ -432,7 +434,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.8,
+   "segundos": 2.5,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -492,7 +494,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 7.2,
+   "segundos": 2.9,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -539,14 +541,7 @@
       "desde": "2026-12-14",
       "hasta": "2026-12-18",
       "usa_filtros_anteriores": false,
-      "facility": "",
-      "grupo_productor": "",
-      "productor": "AGRICOLA PERSICA SPA",
-      "huerto": "",
-      "csg": "",
-      "especie": "",
-      "variedad": "",
-      "transportista": ""
+      "facility": "AGRICOLA PERSICA SPA"
      },
      "motor": "ia"
     }
@@ -561,7 +556,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 8.2,
+   "segundos": 2.9,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -609,16 +604,13 @@
       "desde": "",
       "hasta": "",
       "usa_filtros_anteriores": false,
+      "facility": "",
+      "grupo_productor": "",
+      "productor": "AGRICOLA RINCONADA DE LOS ALAMOS S.A",
+      "huerto": "",
+      "csg": "",
       "especie": "NECTARINES",
-      "temporada": "2026-2027",
-      "planilla": 0,
-      "columnas": [
-       "Kilos",
-       "Bins",
-       "Planillas",
-       "Envases"
-      ],
-      "quitar": []
+      "variedad": ""
      },
      "motor": "ia"
     }
@@ -633,7 +625,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 4.5,
+   "segundos": 2.6,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -695,7 +687,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 9.3,
+   "segundos": 1.6,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -741,11 +733,7 @@
       "agrupar_por": "ninguno",
       "desde": "",
       "hasta": "",
-      "usa_filtros_anteriores": false,
-      "columnas": [
-       "Kilos"
-      ],
-      "quitar": []
+      "usa_filtros_anteriores": false
      },
      "motor": "ia"
     }
@@ -760,7 +748,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 3.6,
+   "segundos": 1.5,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -807,8 +795,7 @@
       "agrupar_por": "ninguno",
       "desde": "",
       "hasta": "",
-      "usa_filtros_anteriores": false,
-      "especie": "CEREZAS"
+      "usa_filtros_anteriores": false
      },
      "motor": "ia"
     }
@@ -823,7 +810,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 12.5,
+   "segundos": 4.5,
    "app": {
     "titulo": "Kilos por productor",
     "filtros": [
@@ -944,7 +931,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 5.4,
+   "segundos": 5.5,
    "app": {
     "titulo": "Kilos por variedad",
     "filtros": [
@@ -1040,8 +1027,7 @@
       "usa_filtros_anteriores": false,
       "top": 3,
       "columnas": [
-       "Kilos",
-       "% Kilos"
+       "Kilos"
       ],
       "quitar": [],
       "ordenar_por": "",
@@ -1060,7 +1046,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 9.0,
+   "segundos": 2.7,
    "app": {
     "titulo": "Kilos por planta",
     "filtros": [
@@ -1140,10 +1126,7 @@
       "agrupar_por": "facility",
       "desde": "2026-12-01",
       "hasta": "2026-12-31",
-      "usa_filtros_anteriores": false,
-      "columnas": [
-       "Kilos"
-      ]
+      "usa_filtros_anteriores": false
      },
      "motor": "ia"
     }
@@ -1158,7 +1141,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.7,
+   "segundos": 2.5,
    "app": {
     "titulo": "Kilos por huerto",
     "filtros": [
@@ -1275,7 +1258,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.8,
+   "segundos": 2.6,
    "app": {
     "titulo": "Kilos por transportista",
     "filtros": [
@@ -1406,7 +1389,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.8,
+   "segundos": 2.5,
    "app": {
     "titulo": "Kilos por semana",
     "filtros": [
@@ -1517,7 +1500,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 3.2,
+   "segundos": 2.6,
    "app": {
     "titulo": "Kilos por día",
     "filtros": [
@@ -1611,10 +1594,7 @@
       "agrupar_por": "dia",
       "desde": "2026-12-07",
       "hasta": "2026-12-13",
-      "usa_filtros_anteriores": false,
-      "columnas": [
-       "Kilos"
-      ]
+      "usa_filtros_anteriores": false
      },
      "motor": "ia"
     }
@@ -1629,7 +1609,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.6,
+   "segundos": 2.3,
    "app": {
     "titulo": "Kilos por variedad",
     "filtros": [
@@ -1761,7 +1741,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.4,
+   "segundos": 2.3,
    "app": {
     "titulo": "Kilos por productor",
     "filtros": [
@@ -1807,7 +1787,7 @@
       178,
       3812,
       102807,
-      853788.56,
+      853788.5599999999,
       19.8
      ],
      [
@@ -1892,7 +1872,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 3.7,
+   "segundos": 2.2,
    "app": {
     "titulo": "Kilos por productor",
     "filtros": [
@@ -1962,7 +1942,7 @@
       112,
       3158,
       82689,
-      683457.8,
+      683457.7999999999,
       15.9
      ]
     ]
@@ -1983,13 +1963,7 @@
       "desde": "",
       "hasta": "",
       "usa_filtros_anteriores": false,
-      "top": 0,
-      "columnas": [
-       "Kilos"
-      ],
-      "quitar": [],
-      "ordenar_por": "Kilos",
-      "sentido": "asc"
+      "top": 0
      },
      "motor": "ia"
     }
@@ -2004,7 +1978,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 3.7,
+   "segundos": 2.5,
    "app": {
     "titulo": "Kilos por variedad",
     "filtros": [
@@ -2114,14 +2088,8 @@
       "desde": "",
       "hasta": "",
       "usa_filtros_anteriores": false,
-      "top": 0,
-      "columnas": [
-       "Kilos",
-       "% Kilos"
-      ],
-      "quitar": [],
-      "ordenar_por": "Kilos",
-      "sentido": "desc"
+      "especie": "CEREZAS",
+      "top": 0
      },
      "motor": "ia"
     }
@@ -2136,7 +2104,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 4.9,
+   "segundos": 2.9,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -2183,7 +2151,12 @@
       "desde": "",
       "hasta": "",
       "usa_filtros_anteriores": false,
-      "especie": "DURAZNOS; DAMASCOS"
+      "especie": "DURAZNOS",
+      "variedad": "NINGUNA",
+      "temporada": "2026-2027",
+      "columnas": [
+       "Kilos"
+      ]
      },
      "motor": "ia"
     }
@@ -2198,7 +2171,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.9,
+   "segundos": 3.1,
    "app": {
     "titulo": "Kilos por especie",
     "filtros": [
@@ -2305,6 +2278,7 @@
       "hasta": "",
       "usa_filtros_anteriores": false,
       "especie": "",
+      "top": 0,
       "columnas": [
        "Kilos"
       ],
@@ -2324,7 +2298,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 3.8,
+   "segundos": 2.9,
    "app": {
     "titulo": "Kilos por productor",
     "filtros": [
@@ -2363,7 +2337,7 @@
       236,
       6199,
       163857,
-      1273003.5999999999,
+      1273003.6,
       35.1
      ],
      [
@@ -2387,7 +2361,7 @@
       124,
       3321,
       79704,
-      684019.6,
+      684019.6000000001,
       18.9
      ]
     ]
@@ -2411,6 +2385,7 @@
       "desde": "",
       "hasta": "",
       "usa_filtros_anteriores": false,
+      "productor": "",
       "quitar": [
        "tunitec"
       ]
@@ -2428,7 +2403,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 12.3,
+   "segundos": 8.1,
    "app": {
     "titulo": "AGRICOLA PERSICA SPA vs SOCIEDAD AGRICOLA SANTA ROSA SPA",
     "filtros": [
@@ -2520,7 +2495,15 @@
       "desde": "",
       "hasta": "",
       "usa_filtros_anteriores": false,
+      "facility": "",
+      "grupo_productor": "",
       "productor": "AGRICOLA PERSICA SPA",
+      "huerto": "",
+      "csg": "",
+      "especie": "",
+      "variedad": "",
+      "transportista": "",
+      "temporada": "",
       "comparar_a": {
        "desde": "",
        "hasta": "",
@@ -2557,7 +2540,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 9.5,
+   "segundos": 6.4,
    "app": {
     "titulo": "LAPINS vs REGINA",
     "filtros": [
@@ -2649,11 +2632,6 @@
       "desde": "",
       "hasta": "",
       "usa_filtros_anteriores": false,
-      "temporada": "2026-2027",
-      "columnas": [
-       "Kilos",
-       "% Kilos"
-      ],
       "comparar_a": {
        "desde": "",
        "hasta": "",
@@ -2663,7 +2641,7 @@
        "huerto": "",
        "especie": "",
        "variedad": "LAPINS",
-       "temporada": "2026-2027"
+       "temporada": ""
       },
       "comparar_b": {
        "desde": "",
@@ -2674,7 +2652,7 @@
        "huerto": "",
        "especie": "",
        "variedad": "REGINA",
-       "temporada": "2026-2027"
+       "temporada": ""
       }
      },
      "motor": "ia"
@@ -2691,7 +2669,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 19.4,
+   "segundos": 5.0,
    "app": {
     "titulo": "Kilos por variedad",
     "filtros": [
@@ -2819,11 +2797,12 @@
      "entrada": "Pregunta anterior: kilos por variedad de cerezas\nRespuesta anterior: Kilos por variedad. 20 variedades recibieron 2.674.441 kg. Lidera SANTINA con 1.416.691 kg (53,0%).\nColumnas de la tabla anterior: Variedad, Planillas, Bins, Envases, Kilos, % Kilos. Se pueden agregar: Kg por bin, Kg por planilla, Kg por envase\nFiltros anteriores del chat: {\"Especie\": \"CEREZAS\"}\nPregunta: ¿y en tuniche?",
      "plan": {
       "intencion": "resumen",
-      "agrupar_por": "variedad",
+      "agrupar_por": "ninguno",
       "desde": "",
       "hasta": "",
       "usa_filtros_anteriores": true,
-      "facility": "CENTRAL FRUTICOLA TUNICHE"
+      "facility": "CENTRAL FRUTICOLA TUNICHE",
+      "especie": "CEREZAS"
      },
      "motor": "ia"
     }
@@ -2841,7 +2820,7 @@
    "avisos": [
     "respondió el motor 'reglas'"
    ],
-   "segundos": 3.0,
+   "segundos": 1.8,
    "app": {
     "titulo": "Kilos por planta",
     "filtros": [
@@ -2910,8 +2889,7 @@
       "agrupar_por": "ninguno",
       "desde": "",
       "hasta": "",
-      "usa_filtros_anteriores": false,
-      "especie": "NECTARINES"
+      "usa_filtros_anteriores": false
      },
      "motor": "ia"
     },
@@ -2933,7 +2911,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 5.5,
+   "segundos": 4.3,
    "app": {
     "titulo": "Kilos por transportista",
     "filtros": [
@@ -3079,7 +3057,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 6.6,
+   "segundos": 5.9,
    "app": {
     "titulo": "Resumen de recepción",
     "filtros": [
@@ -3155,7 +3133,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 5.6,
+   "segundos": 4.8,
    "app": {
     "titulo": "Kilos por productor",
     "filtros": [
@@ -3300,7 +3278,7 @@
    "estado": "ok",
    "problemas": [],
    "avisos": [],
-   "segundos": 2.7,
+   "segundos": 2.2,
    "app": {
     "titulo": "Kilos por planta",
     "filtros": [
@@ -3340,6 +3318,22 @@
       296667,
       2384324.8,
       55.3
+     ],
+     [
+      "CENTRAL FRUTICOLA TUNICHE",
+      342,
+      8242,
+      214143,
+      1836210.4000000001,
+      42.6
+     ],
+     [
+      "GARCES FRUIT CHAMONATE",
+      10,
+      423,
+      10152,
+      87596,
+      2.0
      ]
     ]
    },
@@ -3368,8 +3362,7 @@
       "agrupar_por": "facility",
       "desde": "",
       "hasta": "",
-      "usa_filtros_anteriores": false,
-      "top": 1
+      "usa_filtros_anteriores": false
      },
      "motor": "ia"
     }

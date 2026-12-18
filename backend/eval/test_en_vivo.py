@@ -45,7 +45,10 @@ pasos = [e["paso"] for _, e in eventos if e["tipo"] == "estado"]
 check("avisa los tres pasos en orden", pasos == ["entendiendo", "consultando", "redactando"], pasos)
 check("entrega las cifras antes del texto", "datos" in tipos and tipos.index("datos") < tipos.index("texto"), tipos[:8])
 datos = next(e for _, e in eventos if e["tipo"] == "datos")["respuesta"]
-check("las cifras llegan sin el texto", "lead" not in datos["answer"] and datos["answer"].get("stats"), datos["answer"].keys())
+# Con las cifras llega un resumen provisional (para mostrar algo de inmediato); la redacción lo reemplaza
+check("las cifras llegan con un resumen provisional",
+      bool(datos["answer"].get("stats")) and (not datos["answer"].get("lead") or datos.get("lead_provisional")),
+      datos["answer"].keys())
 check("la tabla llega con las cifras", bool(datos.get("table")))
 trozos = [e["delta"] for _, e in eventos if e["tipo"] == "texto"]
 check("el texto llega en varios trozos", len(trozos) > 5, len(trozos))

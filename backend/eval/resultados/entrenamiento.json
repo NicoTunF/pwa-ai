@@ -1,5 +1,5 @@
 {
- "fecha": "2026-12-18 09:27",
+ "fecha": "2026-12-18 10:01",
  "modelo": "qwen2.5:14b",
  "casos": {
   "b01": {
@@ -74,7 +74,7 @@
      ]
     }
    ],
-   "ms": 1687,
+   "ms": 1672,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -160,7 +160,7 @@
      ]
     }
    ],
-   "ms": 2671,
+   "ms": 2687,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -246,7 +246,7 @@
      ]
     }
    ],
-   "ms": 2687,
+   "ms": 2734,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -450,7 +450,7 @@
      }
     }
    ],
-   "ms": 2030,
+   "ms": 2046,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -927,7 +927,7 @@
      }
     }
    ],
-   "ms": 1937,
+   "ms": 1953,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -1131,7 +1131,7 @@
      }
     }
    ],
-   "ms": 1703,
+   "ms": 1717,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -1214,7 +1214,7 @@
      ]
     }
    ],
-   "ms": 2266,
+   "ms": 2375,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -1297,7 +1297,7 @@
      ]
     }
    ],
-   "ms": 2015,
+   "ms": 2032,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -1380,7 +1380,7 @@
      ]
     }
    ],
-   "ms": 2030,
+   "ms": 2046,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -1463,7 +1463,7 @@
      ]
     }
    ],
-   "ms": 1984,
+   "ms": 2016,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -1670,7 +1670,7 @@
      }
     }
    ],
-   "ms": 2297,
+   "ms": 2358,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -1841,7 +1841,7 @@
      }
     }
    ],
-   "ms": 2264,
+   "ms": 2344,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -2322,7 +2322,7 @@
      }
     }
    ],
-   "ms": 2312,
+   "ms": 2359,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -2775,7 +2775,7 @@
      }
     }
    ],
-   "ms": 1687,
+   "ms": 1796,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -3086,7 +3086,7 @@
      }
     }
    ],
-   "ms": 1297,
+   "ms": 1578,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -3253,7 +3253,7 @@
      ]
     }
    ],
-   "ms": 2032,
+   "ms": 2078,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -3460,7 +3460,7 @@
      }
     }
    ],
-   "ms": 1733,
+   "ms": 1750,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -3544,7 +3544,7 @@
      ]
     }
    ],
-   "ms": 1483,
+   "ms": 1562,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -3749,7 +3749,7 @@
      }
     }
    ],
-   "ms": 1875,
+   "ms": 2000,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -3952,7 +3952,7 @@
      }
     }
    ],
-   "ms": 1641,
+   "ms": 1687,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -4161,7 +4161,7 @@
      "nota": "CIRUELAS recibió 5,4% más kilos que CEREZAS; CEREZAS recibió 5,1% menos kilos que CIRUELAS."
     }
    ],
-   "ms": 5921,
+   "ms": 5937,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -4368,7 +4368,7 @@
      "nota": "Noviembre 2026 recibió 0,1% más kilos que Octubre 2026; Octubre 2026 recibió 0,1% menos kilos que Noviembre 2026."
     }
    ],
-   "ms": 7750,
+   "ms": 7796,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -4568,7 +4568,7 @@
      "nota": "CENTRAL FRUTICOLA PUQUILLAY recibió 17,1% más kilos que CENTRAL FRUTICOLA TUNICHE; CENTRAL FRUTICOLA TUNICHE recibió 14,6% menos kilos que CENTRAL FRUTICOLA PUQUILLAY."
     }
    ],
-   "ms": 6921,
+   "ms": 6953,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -4781,7 +4781,7 @@
      "nota": "CIRUELAS recibió 4,3% más kilos que CEREZAS; CEREZAS recibió 4,2% menos kilos que CIRUELAS."
     }
    ],
-   "ms": 8187,
+   "ms": 8108,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -4831,7 +4831,7 @@
      "no_disponible_todavia": "Precios, ventas, pagos, liquidaciones, cuenta corriente, despachos, embarques, calidad. Clientes, etiquetas, naves, notas de venta y órdenes de embarque no se muestran nunca."
     }
    ],
-   "ms": 1531,
+   "ms": 1516,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -4931,7 +4931,7 @@
      "no_disponible_todavia": "Precios, ventas, pagos, liquidaciones, cuenta corriente, despachos, embarques, calidad. Clientes, etiquetas, naves, notas de venta y órdenes de embarque no se muestran nunca."
     }
    ],
-   "ms": 1547,
+   "ms": 1562,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -5031,7 +5031,7 @@
      "no_disponible_todavia": "Precios, ventas, pagos, liquidaciones, cuenta corriente, despachos, embarques, calidad. Clientes, etiquetas, naves, notas de venta y órdenes de embarque no se muestran nunca."
     }
    ],
-   "ms": 1562,
+   "ms": 1594,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -5081,7 +5081,7 @@
      "no_disponible_todavia": "Precios, ventas, pagos, liquidaciones, cuenta corriente, despachos, embarques, calidad. Clientes, etiquetas, naves, notas de venta y órdenes de embarque no se muestran nunca."
     }
    ],
-   "ms": 1562,
+   "ms": 1530,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -5107,7 +5107,7 @@
    "escritos": [
     {}
    ],
-   "ms": 1655,
+   "ms": 1641,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -5146,7 +5146,6 @@
    "intencion": "resumen",
    "plan": {
     "intencion": "resumen",
-    "especie": "CEREZAS",
     "variedad": "LAPINS"
    },
    "llamadas": [
@@ -5217,7 +5216,7 @@
      ]
     }
    ],
-   "ms": 1907,
+   "ms": 2109,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -5307,7 +5306,7 @@
      ]
     }
    ],
-   "ms": 3078,
+   "ms": 3265,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -5391,7 +5390,7 @@
      ]
     }
    ],
-   "ms": 1983,
+   "ms": 2015,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -5474,7 +5473,7 @@
      ]
     }
    ],
-   "ms": 1937,
+   "ms": 1953,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -5558,7 +5557,7 @@
      ]
     }
    ],
-   "ms": 2265,
+   "ms": 2296,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -5642,7 +5641,7 @@
      ]
     }
    ],
-   "ms": 1875,
+   "ms": 1844,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -5723,7 +5722,7 @@
      ]
     }
    ],
-   "ms": 2078,
+   "ms": 2077,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -5736,13 +5735,15 @@
    "intencion": "resumen",
    "plan": {
     "intencion": "resumen",
-    "desde": "2026-10-01"
+    "desde": "2026-10-01",
+    "hasta": "2026-10-31"
    },
    "llamadas": [
     [
      "resumen",
      {
-      "desde": "2026-10-01"
+      "desde": "2026-10-01",
+      "hasta": "2026-10-31"
      }
     ]
    ],
@@ -5758,15 +5759,15 @@
    ],
    "pendiente": false,
    "respuestas": 1,
-   "texto": "Resumen de recepción\nTexto de prueba.\nKilos: 1.577.000 kg\nBins: 3.400\nPlanillas: 120\nEnvases: 51.000\nPeríodo con datos: 01-10-2026 al 18-11-2026\nPromedio por bin: 464 kg\nPromedio por planilla: 13.142 kg\nPromedio por día con recepción: 39.425 kg\nFiltros: Desde 01-10-2026",
+   "texto": "Resumen de recepción\nTexto de prueba.\nKilos: 1.097.000 kg\nBins: 3.400\nPlanillas: 120\nEnvases: 51.000\nPeríodo con datos: 01-10-2026 al 31-10-2026\nPromedio por bin: 323 kg\nPromedio por planilla: 9.142 kg\nPromedio por día con recepción: 27.425 kg\nFiltros: 01-10-2026 al 31-10-2026",
    "escritos": [
     {
      "title": "Resumen de recepción",
-     "lead": "Se recibieron 1.577.000 kg de fruta.",
+     "lead": "Se recibieron 1.097.000 kg de fruta.",
      "stats": [
       {
        "label": "Kilos",
-       "value": "1.577.000 kg"
+       "value": "1.097.000 kg"
       },
       {
        "label": "Bins",
@@ -5784,29 +5785,31 @@
      "details": [
       {
        "label": "Período con datos",
-       "value": "01-10-2026 al 18-11-2026"
+       "value": "01-10-2026 al 31-10-2026"
       },
       {
        "label": "Promedio por bin",
-       "value": "464 kg"
+       "value": "323 kg"
       },
       {
        "label": "Promedio por planilla",
-       "value": "13.142 kg"
+       "value": "9.142 kg"
       },
       {
        "label": "Promedio por día con recepción",
-       "value": "39.425 kg"
+       "value": "27.425 kg"
       }
      ],
      "filters": [
-      "Desde 01-10-2026"
+      "01-10-2026 al 31-10-2026"
      ]
     }
    ],
-   "ms": 1921,
-   "fallas": [],
-   "ok": true,
+   "ms": 2266,
+   "fallas": [
+    "filtros [{'desde': '2026-10-01', 'hasta': '2026-10-31'}] (esperaba {'desde': '2026-10-01'})"
+   ],
+   "ok": false,
    "etapa": 0,
    "turnos": [
     "kilos recibidos desde el 01-10-2026"
@@ -6119,7 +6122,7 @@
      }
     }
    ],
-   "ms": 1953,
+   "ms": 1891,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -6596,7 +6599,7 @@
      }
     }
    ],
-   "ms": 1905,
+   "ms": 1890,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -6768,7 +6771,7 @@
      }
     }
    ],
-   "ms": 2140,
+   "ms": 2125,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -7079,7 +7082,7 @@
      }
     }
    ],
-   "ms": 1578,
+   "ms": 1562,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -7556,7 +7559,7 @@
      }
     }
    ],
-   "ms": 1937,
+   "ms": 1921,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -7759,7 +7762,7 @@
      }
     }
    ],
-   "ms": 1608,
+   "ms": 1592,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -7845,7 +7848,7 @@
      ]
     }
    ],
-   "ms": 2359,
+   "ms": 2360,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -8229,7 +8232,7 @@
      ]
     }
    ],
-   "ms": 2780,
+   "ms": 2796,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -8708,7 +8711,7 @@
      }
     }
    ],
-   "ms": 2031,
+   "ms": 2015,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -8914,7 +8917,7 @@
      }
     }
    ],
-   "ms": 2328,
+   "ms": 2375,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -9123,7 +9126,7 @@
      }
     }
    ],
-   "ms": 2296,
+   "ms": 2265,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -9196,7 +9199,7 @@
      ]
     }
    ],
-   "ms": 2453,
+   "ms": 2483,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -9277,7 +9280,7 @@
      ]
     }
    ],
-   "ms": 1625,
+   "ms": 1609,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -10121,7 +10124,7 @@
      "nota": "CIRUELAS recibió 5,4% más kilos que CEREZAS; CEREZAS recibió 5,1% menos kilos que CIRUELAS."
     }
    ],
-   "ms": 14280,
+   "ms": 6202,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -10419,7 +10422,7 @@
    "respuestas": 1,
    "texto": "Kilos por variedad\n30 variedades recibieron 1.728.000 kg. Lidera SWEET ARYANA con 30.007 kg (6,5%).\nKilos: 1.728.000 kg\nBins: 3.400\nPlanillas: 120\nVariedades: 30\nPromedio por variedad: 57.600 kg\nPromedio por bin: 508 kg\nPromedio por planilla: 14.400 kg\nFiltros: 01-12-2025 al 31-12-2025, Especie: CER",
    "escritos": [],
-   "ms": 0,
+   "ms": 15,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -10625,7 +10628,7 @@
      }
     }
    ],
-   "ms": 2578,
+   "ms": 2546,
    "fallas": [],
    "ok": true,
    "etapa": 0,
@@ -11064,7 +11067,7 @@
    "respuestas": 1,
    "texto": "Kilos por variedad\nDejé la tabla solo con las columnas Planillas, Bins, Kilos y % Kilos.\nFiltros: Especie: CEREZAS, Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 2000,
+   "ms": 2030,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -11284,7 +11287,7 @@
    "respuestas": 1,
    "texto": "Kilos por variedad\nDejé la tabla solo con las columnas Bins, Envases y Kilos.\nFiltros: Especie: CEREZAS, Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 2140,
+   "ms": 2125,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -11564,7 +11567,7 @@
    "respuestas": 1,
    "texto": "Kilos por variedad\nDejé la tabla ordenada por Kilos de menor a mayor.\nFiltros: Especie: CEREZAS, Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 2187,
+   "ms": 2328,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -11844,7 +11847,7 @@
    "respuestas": 1,
    "texto": "Kilos por variedad\nDejé la tabla ordenada por Bins de mayor a menor.\nFiltros: Especie: CEREZAS, Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 2203,
+   "ms": 2219,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -11923,7 +11926,7 @@
    "respuestas": 1,
    "texto": "Kilos por variedad\nDejé la tabla con las primeras 5 filas.\nFiltros: Especie: CEREZAS, Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 1546,
+   "ms": 1858,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -12091,9 +12094,9 @@
   },
   "a08": {
    "motor": "ia",
-   "intencion": "ranking",
+   "intencion": "ajustar",
    "plan": {
-    "intencion": "ranking",
+    "intencion": "ajustar",
     "agrupar_por": "variedad",
     "usa_filtros_anteriores": true,
     "columnas": [
@@ -12361,7 +12364,7 @@
    "respuestas": 1,
    "texto": "Kilos por variedad\nDejé la tabla completa, como al principio.\nFiltros: Especie: CEREZAS, Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 1812,
+   "ms": 1842,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -12426,7 +12429,7 @@
    "respuestas": 1,
    "texto": "Kilos por productor\nDejé la tabla solo con las columnas Kilos y % Kilos.\nFiltros: Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 2140,
+   "ms": 2125,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -12651,7 +12654,7 @@
    "respuestas": 1,
    "texto": "CEREZAS vs CIRUELAS por variedad\nDejé la tabla solo con las columnas CEREZAS (kg), CIRUELAS (kg) y Diferencia.\nFiltros: Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 3062,
+   "ms": 3108,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -12986,7 +12989,7 @@
      }
     }
    ],
-   "ms": 1906,
+   "ms": 1921,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -13073,7 +13076,7 @@
      ]
     }
    ],
-   "ms": 2000,
+   "ms": 2015,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -13089,9 +13092,7 @@
     "intencion": "ranking",
     "agrupar_por": "variedad",
     "usa_filtros_anteriores": true,
-    "top": 1,
-    "ordenar_por": "Kilos",
-    "sentido": "desc"
+    "top": 1
    },
    "llamadas": [],
    "tabla": null,
@@ -13288,7 +13289,7 @@
      }
     }
    ],
-   "ms": 2375,
+   "ms": 1828,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -13375,7 +13376,7 @@
      ]
     }
    ],
-   "ms": 2907,
+   "ms": 2921,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -13493,7 +13494,7 @@
    "respuestas": 1,
    "texto": "Kilos por transportista\nDejé la tabla solo con las columnas Planillas, Bins, Envases y Kilos, ordenada por Planillas de mayor a menor y con las primeras 10 filas.\nFiltros: Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 3046,
+   "ms": 3125,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -13652,7 +13653,7 @@
    "respuestas": 1,
    "texto": "Kilos por variedad\nDejé la tabla solo con la columna Kilos y ordenada por Kilos de menor a mayor.\nFiltros: Especie: CEREZAS, Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 2453,
+   "ms": 2485,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -14129,7 +14130,7 @@
      }
     }
    ],
-   "ms": 1483,
+   "ms": 1485,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -14607,7 +14608,7 @@
      }
     }
    ],
-   "ms": 1921,
+   "ms": 1937,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -14693,7 +14694,7 @@
      ]
     }
    ],
-   "ms": 1984,
+   "ms": 1983,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -14982,8 +14983,7 @@
    "plan": {
     "intencion": "ranking",
     "agrupar_por": "productor",
-    "usa_filtros_anteriores": true,
-    "temporada": "2026-2027"
+    "usa_filtros_anteriores": true
    },
    "llamadas": [
     [
@@ -15064,7 +15064,7 @@
    ],
    "pendiente": false,
    "respuestas": 1,
-   "texto": "Kilos por productor\nTexto de prueba.\nKilos: 1.660.000 kg\nBins: 3.400\nPlanillas: 120\nProductores: 5\nPromedio por productor: 332.000 kg\nPromedio por bin: 488 kg\nPromedio por planilla: 13.833 kg\nFiltros: Temporada: 2026-2027",
+   "texto": "Kilos por productor\nTexto de prueba.\nKilos: 1.660.000 kg\nBins: 3.400\nPlanillas: 120\nProductores: 5\nPromedio por productor: 332.000 kg\nPromedio por bin: 488 kg\nPromedio por planilla: 13.833 kg\nFiltros: Temporada actual: 2026-2027",
    "escritos": [
     {
      "title": "Kilos por productor",
@@ -15102,7 +15102,7 @@
       }
      ],
      "filters": [
-      "Temporada: 2026-2027"
+      "Temporada actual: 2026-2027"
      ],
      "tabla": {
       "columnas": [
@@ -15173,7 +15173,7 @@
      }
     }
    ],
-   "ms": 1953,
+   "ms": 1750,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -15261,7 +15261,7 @@
      ]
     }
    ],
-   "ms": 2907,
+   "ms": 2937,
    "fallas": [],
    "ok": true,
    "etapa": 1,
@@ -15352,7 +15352,7 @@
      ]
     }
    ],
-   "ms": 2483,
+   "ms": 2530,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -15834,7 +15834,7 @@
      }
     }
    ],
-   "ms": 1312,
+   "ms": 1358,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -15919,7 +15919,7 @@
      ]
     }
    ],
-   "ms": 2000,
+   "ms": 2047,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -15933,18 +15933,13 @@
    "plan": {
     "intencion": "ranking",
     "agrupar_por": "especie",
-    "columnas": [
-     "Kilos"
-    ],
-    "quitar": [
-     "% Kilos",
-     "Envases"
-    ]
+    "huerto": "TUNICHE FRUIT"
    },
    "llamadas": [
     [
      "resumen",
      {
+      "NomPredio": "TUNICHE FRUIT",
       "!Facilitie": [
        "CENTRAL FRUTICOLA TUNICHE"
       ],
@@ -15955,6 +15950,7 @@
      "agrupado",
      "Especie",
      {
+      "NomPredio": "TUNICHE FRUIT",
       "!Facilitie": [
        "CENTRAL FRUTICOLA TUNICHE"
       ],
@@ -16026,15 +16022,15 @@
    ],
    "pendiente": false,
    "respuestas": 1,
-   "texto": "Kilos por especie\nTexto de prueba.\nKilos: 1.279.000 kg\nBins: 3.400\nPlanillas: 120\nEspecies: 5\nPromedio por especie: 255.800 kg\nPromedio por bin: 376 kg\nPromedio por planilla: 10.658 kg\nFiltros: Planta: todo menos CENTRAL FRUTICOLA TUNICHE, Temporada actual: 2026-2027",
+   "texto": "Kilos por especie\nTexto de prueba.\nKilos: 1.644.000 kg\nBins: 3.400\nPlanillas: 120\nEspecies: 5\nPromedio por especie: 328.800 kg\nPromedio por bin: 484 kg\nPromedio por planilla: 13.700 kg\nFiltros: Planta: todo menos CENTRAL FRUTICOLA TUNICHE, Huerto: TUNICHE FRUIT, Temporada actual: 2026-2027",
    "escritos": [
     {
      "title": "Kilos por especie",
-     "lead": "5 especies recibieron 1.279.000 kg. Lidera DURAZNOS con 5.007 kg (33,3%).",
+     "lead": "5 especies recibieron 1.644.000 kg. Lidera DURAZNOS con 5.007 kg (33,3%).",
      "stats": [
       {
        "label": "Kilos",
-       "value": "1.279.000 kg"
+       "value": "1.644.000 kg"
       },
       {
        "label": "Bins",
@@ -16052,19 +16048,20 @@
      "details": [
       {
        "label": "Promedio por especie",
-       "value": "255.800 kg"
+       "value": "328.800 kg"
       },
       {
        "label": "Promedio por bin",
-       "value": "376 kg"
+       "value": "484 kg"
       },
       {
        "label": "Promedio por planilla",
-       "value": "10.658 kg"
+       "value": "13.700 kg"
       }
      ],
      "filters": [
       "Planta: todo menos CENTRAL FRUTICOLA TUNICHE",
+      "Huerto: TUNICHE FRUIT",
       "Temporada actual: 2026-2027"
      ],
      "tabla": {
@@ -16136,9 +16133,11 @@
      }
     }
    ],
-   "ms": 3937,
-   "fallas": [],
-   "ok": true,
+   "ms": 2422,
+   "fallas": [
+    "desglose [('Especie', {'NomPredio': 'TUNICHE FRUIT', '!Facilitie': ['CENTRAL FRUTICOLA TUNICHE'], 'NombreTemporada': '2026-2027'})] (esperaba Especie con {'!Facilitie': ['CENTRAL FRUTICOLA TUNICHE'], 'NombreTemporada': '2026-2027'})"
+   ],
+   "ok": false,
    "etapa": 2,
    "turnos": [
     "kilos por especie sin contar tuniche"
@@ -16149,8 +16148,7 @@
    "intencion": "ranking",
    "plan": {
     "intencion": "ranking",
-    "agrupar_por": "especie",
-    "facility": "CENTRAL FRUTICOLA TUNICHE,CENTRAL FRUTICOLA PUQUILLAY"
+    "agrupar_por": "especie"
    },
    "llamadas": [
     [
@@ -16349,7 +16347,7 @@
      }
     }
    ],
-   "ms": 2155,
+   "ms": 1342,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -16492,7 +16490,7 @@
    "respuestas": 1,
    "texto": "Kilos por transportista\n11 de 30 tienen más de 20 toneladas. Suman 275.077 kg (59,1% del total).\nCumplen la condición: 11 de 30\nKilos de esas filas: 275.077 kg\nParte del total: 59,1%\nKilos sin la condición: 1.660.000 kg\n• La tabla quedó solo con las filas que tienen más de 20 toneladas.\nFiltros: Tem",
    "escritos": [],
-   "ms": 1687,
+   "ms": 1766,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -16507,7 +16505,6 @@
     "intencion": "ranking",
     "agrupar_por": "variedad",
     "usa_filtros_anteriores": true,
-    "top": 30,
     "columnas": [
      "Variedad",
      "Planillas",
@@ -16515,9 +16512,7 @@
      "Envases",
      "Kilos",
      "% Kilos"
-    ],
-    "ordenar_por": "Kilos",
-    "sentido": "desc"
+    ]
    },
    "llamadas": [],
    "tabla": {
@@ -16708,7 +16703,7 @@
    "respuestas": 1,
    "texto": "Kilos por variedad\nDejé la tabla solo con las filas que tienen más de 10.000 kg.\n• Las 21 filas que cumplen suman 420.147 kg: 90,3% del total.\nFiltros: Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 3562,
+   "ms": 3358,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -17123,7 +17118,7 @@
    "respuestas": 1,
    "texto": "Kilos por variedad\nDejé la tabla con la columna Kg por bin agregada.\nFiltros: Especie: CEREZAS, Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 2875,
+   "ms": 2953,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -17139,6 +17134,14 @@
     "intencion": "ranking",
     "agrupar_por": "variedad",
     "usa_filtros_anteriores": true,
+    "columnas": [
+     "Variedad",
+     "Planillas",
+     "Bins",
+     "Envases",
+     "Kilos",
+     "% Kilos"
+    ],
     "ordenar_por": "Kilos por bin",
     "sentido": "desc"
    },
@@ -17434,7 +17437,7 @@
    "respuestas": 1,
    "texto": "Kilos por variedad\nDejé la tabla con la columna Kg por bin agregada y ordenada por Kg por bin de mayor a menor.\nFiltros: Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 2281,
+   "ms": 3203,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -17518,7 +17521,7 @@
      ]
     }
    ],
-   "ms": 1984,
+   "ms": 1952,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -17723,7 +17726,7 @@
      }
     }
    ],
-   "ms": 2155,
+   "ms": 2343,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -17738,7 +17741,7 @@
    "plan": {
     "intencion": "ranking",
     "agrupar_por": "productor",
-    "productor": "SOCIEDAD AGRICOLA SANTA ROSA SPA,SOCIEDAD AGRICOLA LIBERTAD SPA"
+    "productor": "SOCIEDAD AGRICOLA SANTA ROSA SPA"
    },
    "llamadas": [
     [
@@ -17937,7 +17940,7 @@
      }
     }
    ],
-   "ms": 2437,
+   "ms": 2344,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -17949,7 +17952,8 @@
    "motor": "ia",
    "intencion": "resumen",
    "plan": {
-    "intencion": "resumen"
+    "intencion": "resumen",
+    "especie": "CEREZAS"
    },
    "llamadas": [
     [
@@ -18021,7 +18025,7 @@
      ]
     }
    ],
-   "ms": 1483,
+   "ms": 1657,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -18112,7 +18116,7 @@
    "respuestas": 1,
    "texto": "Kilos por variedad\n4 de 30 tienen menos de 5 toneladas. Suman 10.028 kg (2,2% del total).\nCumplen la condición: 4 de 30\nKilos de esas filas: 10.028 kg\nParte del total: 2,2%\nKilos sin la condición: 1.389.000 kg\n• La tabla quedó solo con las filas que tienen menos de 5 toneladas.\nFiltros: Especie: CER",
    "escritos": [],
-   "ms": 2062,
+   "ms": 2108,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -18125,6 +18129,7 @@
    "intencion": "resumen",
    "plan": {
     "intencion": "resumen",
+    "usa_filtros_anteriores": true,
     "columnas": [
      "todas"
     ]
@@ -18390,7 +18395,7 @@
    "respuestas": 1,
    "texto": "Kilos por variedad\nDejé la tabla completa, como al principio.\nFiltros: Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 1796,
+   "ms": 1842,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -18473,7 +18478,7 @@
    "respuestas": 1,
    "texto": "Kilos por productor\n3 de 5 tienen al menos 3 planillas. Suman 7.021 kg (46,7% del total).\nCumplen la condición: 3 de 5\nKilos de esas filas: 7.021 kg\nParte del total: 46,7%\nKilos sin la condición: 1.660.000 kg\n• La tabla quedó solo con las filas que tienen al menos 3 planillas.\nFiltros: Temporada: 20",
    "escritos": [],
-   "ms": 2234,
+   "ms": 2266,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -18652,7 +18657,7 @@
      }
     }
    ],
-   "ms": 1937,
+   "ms": 1906,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -18868,7 +18873,7 @@
      }
     }
    ],
-   "ms": 3296,
+   "ms": 3343,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -19155,7 +19160,7 @@
    "respuestas": 1,
    "texto": "Kilos por variedad\nDejé la tabla solo con las columnas Planillas, Bins, Kilos, % Kilos y Kg por planilla.\nFiltros: Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 3030,
+   "ms": 3046,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -19687,7 +19692,7 @@
      }
     }
    ],
-   "ms": 2782,
+   "ms": 2828,
    "fallas": [],
    "ok": true,
    "etapa": 2,
@@ -19964,7 +19969,7 @@
      }
     }
    ],
-   "ms": 2280,
+   "ms": 2327,
    "fallas": [],
    "ok": true,
    "etapa": 4,
@@ -20220,7 +20225,7 @@
      }
     }
    ],
-   "ms": 2687,
+   "ms": 2733,
    "fallas": [],
    "ok": true,
    "etapa": 4,
@@ -20461,7 +20466,7 @@
      }
     }
    ],
-   "ms": 2282,
+   "ms": 2344,
    "fallas": [],
    "ok": true,
    "etapa": 4,
@@ -20709,7 +20714,7 @@
      }
     }
    ],
-   "ms": 2296,
+   "ms": 2312,
    "fallas": [],
    "ok": true,
    "etapa": 4,
@@ -20961,7 +20966,7 @@
      }
     }
    ],
-   "ms": 2062,
+   "ms": 2046,
    "fallas": [],
    "ok": true,
    "etapa": 4,
@@ -21205,7 +21210,7 @@
      }
     }
    ],
-   "ms": 1296,
+   "ms": 1657,
    "fallas": [],
    "ok": true,
    "etapa": 4,
@@ -21469,7 +21474,7 @@
      }
     }
    ],
-   "ms": 4969,
+   "ms": 5312,
    "fallas": [],
    "ok": true,
    "etapa": 4,
@@ -21724,7 +21729,7 @@
      }
     }
    ],
-   "ms": 4108,
+   "ms": 4077,
    "fallas": [],
    "ok": true,
    "etapa": 4,
@@ -22048,7 +22053,7 @@
      }
     }
    ],
-   "ms": 3046,
+   "ms": 3297,
    "fallas": [],
    "ok": true,
    "etapa": 4,
@@ -22238,7 +22243,7 @@
    "respuestas": 1,
    "texto": "Kilos por variedad\nDejé la tabla solo con las columnas Kilos y Bins y ordenada por Bins de mayor a menor.\nFiltros: Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 2562,
+   "ms": 8109,
    "fallas": [],
    "ok": true,
    "etapa": 4,
@@ -22373,7 +22378,7 @@
      ]
     }
    ],
-   "ms": 3467,
+   "ms": 8407,
    "fallas": [],
    "ok": true,
    "etapa": 4,
@@ -22386,9 +22391,6 @@
    "intencion": "panorama",
    "plan": {
     "intencion": "panorama",
-    "agrupar_por": "variedad",
-    "desde": "2026-11-18",
-    "hasta": "2026-12-18",
     "usa_filtros_anteriores": true
    },
    "llamadas": [
@@ -22628,7 +22630,7 @@
      }
     }
    ],
-   "ms": 2422,
+   "ms": 1687,
    "fallas": [],
    "ok": true,
    "etapa": 4,
@@ -22722,7 +22724,7 @@
    "respuestas": 1,
    "texto": "Kilos por productor\n5 productores recibieron 1.660.000 kg. Lidera SOCIEDAD AGRICOLA SANTA ROSA SPA con 5.007 kg (33,3%).\nKilos: 1.660.000 kg\nBins: 3.400\nPlanillas: 120\nProductores: 5\nPromedio por productor: 332.000 kg\nPromedio por bin: 488 kg\nPromedio por planilla: 13.833 kg\nFiltros: Temporada: 2026",
    "escritos": [],
-   "ms": 0,
+   "ms": 15,
    "fallas": [],
    "ok": true,
    "etapa": 4,
@@ -22809,7 +22811,7 @@
      ]
     }
    ],
-   "ms": 1828,
+   "ms": 1797,
    "fallas": [],
    "ok": true,
    "etapa": 4,
@@ -23285,7 +23287,7 @@
      }
     }
    ],
-   "ms": 1968,
+   "ms": 7467,
    "fallas": [],
    "ok": true,
    "etapa": 5,
@@ -23298,7 +23300,10 @@
    "intencion": "resumen",
    "plan": {
     "intencion": "resumen",
-    "especie": "CEREZAS"
+    "especie": "CEREZAS",
+    "columnas": [
+     "Kilos"
+    ]
    },
    "llamadas": [
     [
@@ -23370,7 +23375,7 @@
      ]
     }
    ],
-   "ms": 2000,
+   "ms": 9282,
    "fallas": [],
    "ok": true,
    "etapa": 5,
@@ -23926,7 +23931,7 @@
      ]
     }
    ],
-   "ms": 1250,
+   "ms": 1280,
    "fallas": [],
    "ok": true,
    "etapa": 5,
@@ -23939,7 +23944,8 @@
    "intencion": "ranking",
    "plan": {
     "intencion": "ranking",
-    "agrupar_por": "huerto"
+    "agrupar_por": "huerto",
+    "especie": "CEREZAS"
    },
    "llamadas": [
     [
@@ -24402,7 +24408,7 @@
      }
     }
    ],
-   "ms": 1342,
+   "ms": 1937,
    "fallas": [],
    "ok": true,
    "etapa": 5,
@@ -24959,7 +24965,7 @@
      ]
     }
    ],
-   "ms": 1828,
+   "ms": 1812,
    "fallas": [],
    "ok": true,
    "etapa": 5,
@@ -25133,7 +25139,7 @@
      }
     }
    ],
-   "ms": 1218,
+   "ms": 1359,
    "fallas": [],
    "ok": true,
    "etapa": 5,
@@ -25605,7 +25611,7 @@
      }
     }
    ],
-   "ms": 1375,
+   "ms": 1312,
    "fallas": [],
    "ok": true,
    "etapa": 5,
@@ -25916,7 +25922,7 @@
    "respuestas": 1,
    "texto": "Kilos por variedad\nDejé la tabla con la columna Kg por envase agregada.\nFiltros: Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 2078,
+   "ms": 2108,
    "fallas": [],
    "ok": true,
    "etapa": 5,
@@ -26000,7 +26006,7 @@
      ]
     }
    ],
-   "ms": 1921,
+   "ms": 1922,
    "fallas": [],
    "ok": true,
    "etapa": 5,
@@ -26179,7 +26185,7 @@
      }
     }
    ],
-   "ms": 2640,
+   "ms": 2578,
    "fallas": [],
    "ok": true,
    "etapa": 5,
@@ -26276,7 +26282,7 @@
      "como_decirlo": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y merma son los destinos de esos kilos."
     }
    ],
-   "ms": 1672,
+   "ms": 1546,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -26375,7 +26381,7 @@
      "como_decirlo": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y merma son los destinos de esos kilos."
     }
    ],
-   "ms": 1625,
+   "ms": 1610,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -27522,7 +27528,7 @@
      "como_decirlo": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y merma son los destinos de esos kilos."
     }
    ],
-   "ms": 2078,
+   "ms": 2062,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -27621,7 +27627,7 @@
      "como_decirlo": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y merma son los destinos de esos kilos."
     }
    ],
-   "ms": 1952,
+   "ms": 1937,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -27857,7 +27863,7 @@
      "como_decirlo": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y merma son los destinos de esos kilos."
     }
    ],
-   "ms": 1515,
+   "ms": 1500,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -28092,7 +28098,7 @@
      "como_decirlo": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y merma son los destinos de esos kilos."
     }
    ],
-   "ms": 1375,
+   "ms": 1342,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -28311,7 +28317,7 @@
    "respuestas": 1,
    "texto": "Kilos procesados por productor\nDejé la tabla con las columnas Kg merma y Kg desecho agregadas.\nFiltros: Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 2594,
+   "ms": 2875,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -28322,9 +28328,9 @@
   },
   "p10": {
    "motor": "ia",
-   "intencion": "ajustar",
+   "intencion": "ranking",
    "plan": {
-    "intencion": "ajustar",
+    "intencion": "ranking",
     "agrupar_por": "productor",
     "usa_filtros_anteriores": true,
     "ordenar_por": "Cajas",
@@ -28403,7 +28409,7 @@
    "respuestas": 1,
    "texto": "Kilos procesados por productor\nDejé la tabla ordenada por Cajas de menor a mayor.\nFiltros: Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 2312,
+   "ms": 2282,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -28797,7 +28803,7 @@
      "como_decirlo": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y merma son los destinos de esos kilos."
     }
    ],
-   "ms": 6421,
+   "ms": 6437,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -28810,7 +28816,8 @@
    "intencion": "panorama",
    "plan": {
     "intencion": "panorama",
-    "temporada": "2026-2027"
+    "desde": "2026-11-01",
+    "hasta": "2026-12-18"
    },
    "llamadas": [
     [
@@ -29065,7 +29072,7 @@
      "como_decirlo": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y merma son los destinos de esos kilos."
     }
    ],
-   "ms": 2078,
+   "ms": 2312,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -29542,7 +29549,7 @@
      }
     }
    ],
-   "ms": 1953,
+   "ms": 2046,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -29646,7 +29653,7 @@
      "como_decirlo": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y merma son los destinos de esos kilos."
     }
    ],
-   "ms": 2812,
+   "ms": 2875,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -29672,7 +29679,7 @@
    "respuestas": 1,
    "texto": "Sin desglose por transportista\nLos datos de proceso no se pueden desglosar por transportista. Sí por planta, grupo productor, productor, huerto, CSG, especie, variedad, cuartel, grupo de variedad, línea, turno, tipo de proceso, día, semana y mes.\nFiltros: Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 1531,
+   "ms": 1562,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -29771,7 +29778,7 @@
      "como_decirlo": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y merma son los destinos de esos kilos."
     }
    ],
-   "ms": 1952,
+   "ms": 1922,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -29944,7 +29951,7 @@
      "como_decirlo": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y merma son los destinos de esos kilos."
     }
    ],
-   "ms": 1687,
+   "ms": 1717,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -30043,7 +30050,7 @@
      "como_decirlo": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y merma son los destinos de esos kilos."
     }
    ],
-   "ms": 1625,
+   "ms": 1937,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -30282,7 +30289,7 @@
      "como_decirlo": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y merma son los destinos de esos kilos."
     }
    ],
-   "ms": 7437,
+   "ms": 1719,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -30856,7 +30863,7 @@
      "como_decirlo": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y merma son los destinos de esos kilos."
     }
    ],
-   "ms": 2062,
+   "ms": 2077,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -31431,7 +31438,7 @@
      "como_decirlo": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y merma son los destinos de esos kilos."
     }
    ],
-   "ms": 2250,
+   "ms": 1984,
    "fallas": [],
    "ok": true,
    "etapa": 6,
@@ -31801,7 +31808,7 @@
      "como_decirlo": "Son cajas, kilos y pallets EMBALADOS: no digas procesados ni recibidos. Calibre, categoría y formato no son variedades."
     }
    ],
-   "ms": 2000,
+   "ms": 1937,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -31814,10 +31821,12 @@
    "intencion": "ranking",
    "plan": {
     "intencion": "ranking",
-    "agrupar_por": "variedad",
+    "agrupar_por": "especie",
     "desde": "2026-11-01",
     "hasta": "2026-11-30",
-    "especie": "CEREZAS"
+    "columnas": [
+     "Cajas"
+    ]
    },
    "llamadas": [
     [
@@ -32099,7 +32108,7 @@
      "como_decirlo": "Son cajas, kilos y pallets EMBALADOS: no digas procesados ni recibidos. Calibre, categoría y formato no son variedades."
     }
    ],
-   "ms": 2360,
+   "ms": 2327,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -32260,7 +32269,7 @@
      "como_decirlo": "Son cajas, kilos y pallets EMBALADOS: no digas procesados ni recibidos. Calibre, categoría y formato no son variedades."
     }
    ],
-   "ms": 1983,
+   "ms": 1953,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -32458,7 +32467,7 @@
      "como_decirlo": "Son cajas, kilos y pallets EMBALADOS: no digas procesados ni recibidos. Calibre, categoría y formato no son variedades."
     }
    ],
-   "ms": 1687,
+   "ms": 1703,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -32952,7 +32961,7 @@
      "como_decirlo": "Son cajas, kilos y pallets EMBALADOS: no digas procesados ni recibidos. Calibre, categoría y formato no son variedades."
     }
    ],
-   "ms": 6796,
+   "ms": 1342,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -33172,7 +33181,7 @@
      "como_decirlo": "Son cajas, kilos y pallets EMBALADOS: no digas procesados ni recibidos. Calibre, categoría y formato no son variedades."
     }
    ],
-   "ms": 10250,
+   "ms": 2391,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -33469,7 +33478,7 @@
      "como_decirlo": "Son cajas, kilos y pallets EMBALADOS: no digas procesados ni recibidos. Calibre, categoría y formato no son variedades."
     }
    ],
-   "ms": 2671,
+   "ms": 2625,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -33588,7 +33597,7 @@
    "respuestas": 1,
    "texto": "Cajas embaladas por calibre\nDejé la tabla ordenada por Kilos de menor a mayor.\nFiltros: Temporada actual: 2026-2027",
    "escritos": [],
-   "ms": 3328,
+   "ms": 3312,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -33759,7 +33768,7 @@
      "como_decirlo": "Son cajas, kilos y pallets EMBALADOS: no digas procesados ni recibidos. Calibre, categoría y formato no son variedades."
     }
    ],
-   "ms": 6327,
+   "ms": 6343,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -33789,7 +33798,6 @@
      {
       "Especie": "CEREZAS",
       "Productor": "SOCIEDAD AGRICOLA SANTA ROSA SPA",
-      "Variedad": "SANTINA",
       "NombreTemporada": "2026-2027"
      }
     ],
@@ -33799,7 +33807,6 @@
      {
       "Especie": "CEREZAS",
       "Productor": "SOCIEDAD AGRICOLA SANTA ROSA SPA",
-      "Variedad": "SANTINA",
       "NombreTemporada": "2026-2027"
      },
      500
@@ -33903,23 +33910,23 @@
    ],
    "pendiente": false,
    "respuestas": 1,
-   "texto": "Cajas embaladas por calibre\nTexto de prueba.\nCajas embaladas: 671.000\nKilos embalados: 167.750 kg\nCajas equivalentes: 111.833\nPallets: 85\nCalibres: 9\nPromedio por calibre: 74.556 cajas\nSolo procesos cerrados: no cuenta los pallets de procesos abiertos\nFiltros: Productor: SOCIEDAD AGRICOLA SANTA ROSA",
+   "texto": "Cajas embaladas por calibre\nTexto de prueba.\nCajas embaladas: 843.000\nKilos embalados: 210.750 kg\nCajas equivalentes: 140.500\nPallets: 85\nCalibres: 9\nPromedio por calibre: 93.667 cajas\nSolo procesos cerrados: no cuenta los pallets de procesos abiertos\nFiltros: Productor: SOCIEDAD AGRICOLA SANTA ROSA",
    "escritos": [
     {
      "title": "Cajas embaladas por calibre",
-     "lead": "9 calibres suman 671.000 cajas embaladas. Lidera JD con 9.007 cajas (20,0%).",
+     "lead": "9 calibres suman 843.000 cajas embaladas. Lidera JD con 9.007 cajas (20,0%).",
      "stats": [
       {
        "label": "Cajas embaladas",
-       "value": "671.000"
+       "value": "843.000"
       },
       {
        "label": "Kilos embalados",
-       "value": "167.750 kg"
+       "value": "210.750 kg"
       },
       {
        "label": "Cajas equivalentes",
-       "value": "111.833"
+       "value": "140.500"
       },
       {
        "label": "Pallets",
@@ -33933,7 +33940,7 @@
      "details": [
       {
        "label": "Promedio por calibre",
-       "value": "74.556 cajas"
+       "value": "93.667 cajas"
       },
       {
        "label": "Solo procesos cerrados",
@@ -33943,7 +33950,6 @@
      "filters": [
       "Productor: SOCIEDAD AGRICOLA SANTA ROSA SPA",
       "Especie: CEREZAS",
-      "Variedad: SANTINA",
       "Temporada actual: 2026-2027"
      ],
      "tabla": {
@@ -34067,11 +34073,9 @@
      "como_decirlo": "Son cajas, kilos y pallets EMBALADOS: no digas procesados ni recibidos. Calibre, categoría y formato no son variedades."
     }
    ],
-   "ms": 8312,
-   "fallas": [
-    "desglose [('Calibre', {'Especie': 'CEREZAS', 'Productor': 'SOCIEDAD AGRICOLA SANTA ROSA SPA', 'Variedad': 'SANTINA', 'NombreTemporada': '2026-2027'})] (esperaba Calibre con {'Especie': 'CEREZAS', 'Productor': 'SOCIEDAD AGRICOLA SANTA ROSA SPA', 'NombreTemporada': '2026-2027'})"
-   ],
-   "ok": false,
+   "ms": 8328,
+   "fallas": [],
+   "ok": true,
    "etapa": 7,
    "turnos": [
     "curva de calibre de las cerezas de Santa Rosa"
@@ -34134,7 +34138,7 @@
      "como_decirlo": "Es la fruta que HAY hoy en la planta (existencia), no la recibida ni la procesada. EXPORTACION, COMERCIAL, PRECALIBRE y BAJA/DESECHO son tipos de fruta, no variedades."
     }
    ],
-   "ms": 1562,
+   "ms": 1608,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -34304,7 +34308,7 @@
      "como_decirlo": "Es la fruta que HAY hoy en la planta (existencia), no la recibida ni la procesada. EXPORTACION, COMERCIAL, PRECALIBRE y BAJA/DESECHO son tipos de fruta, no variedades."
     }
    ],
-   "ms": 1344,
+   "ms": 1328,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -34732,7 +34736,7 @@
      "como_decirlo": "Es la fruta que HAY hoy en la planta (existencia), no la recibida ni la procesada. EXPORTACION, COMERCIAL, PRECALIBRE y BAJA/DESECHO son tipos de fruta, no variedades."
     }
    ],
-   "ms": 1327,
+   "ms": 1328,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -34803,7 +34807,7 @@
      "como_decirlo": "Es la fruta que HAY hoy en la planta (existencia), no la recibida ni la procesada. EXPORTACION, COMERCIAL, PRECALIBRE y BAJA/DESECHO son tipos de fruta, no variedades."
     }
    ],
-   "ms": 1703,
+   "ms": 1702,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -34869,7 +34873,7 @@
    "respuestas": 1,
    "texto": "Kilos en existencia por productor\nDejé la tabla ordenada por Kilos de mayor a menor y con las primeras 3 filas.\nFiltros: Todo el registro (26-11-2025 al 18-11-2026)",
    "escritos": [],
-   "ms": 3187,
+   "ms": 3235,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -35008,7 +35012,7 @@
      "como_decirlo": "Es la fruta que HAY hoy en la planta (existencia), no la recibida ni la procesada. EXPORTACION, COMERCIAL, PRECALIBRE y BAJA/DESECHO son tipos de fruta, no variedades."
     }
    ],
-   "ms": 1532,
+   "ms": 1514,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -35103,7 +35107,7 @@
    "respuestas": 1,
    "texto": "Envases despachados por productor\n5 productores suman 848.000 envases despachados. Lidera SOCIEDAD AGRICOLA SANTA ROSA SPA con 5.007 envases (33,3%).\nEnvases despachados: 848.000\nEnvases devueltos: 212.000\nSaldo (despachados menos devueltos): 141.333\nMovimientos: 85\nProductores: 5\nPromedio por produ",
    "escritos": [],
-   "ms": 1530,
+   "ms": 1532,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -35223,7 +35227,7 @@
    "respuestas": 1,
    "texto": "Envases despachados por envase\n3 envases suman 848.000 envases despachados. Lidera TOTE PLASTICO GENERICO con 3.007 envases (49,9%).\nEnvases despachados: 848.000\nEnvases devueltos: 212.000\nSaldo (despachados menos devueltos): 141.333\nMovimientos: 85\nEnvases: 3\nPromedio por envase: 282.667 envases\nFi",
    "escritos": [],
-   "ms": 1546,
+   "ms": 1562,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -35309,7 +35313,7 @@
    "respuestas": 1,
    "texto": "Envases despachados por bodega\n3 bodegas suman 698.000 envases despachados. Lidera BODEGA ENVASES TUNICHE con 3.007 envases (49,9%).\nEnvases despachados: 698.000\nEnvases devueltos: 174.500\nSaldo (despachados menos devueltos): 116.333\nMovimientos: 85\nBodegas: 3\nPromedio por bodega: 232.667 envases\nFi",
    "escritos": [],
-   "ms": 1985,
+   "ms": 2030,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -35442,7 +35446,7 @@
    "respuestas": 1,
    "texto": "Avance de la fruta\nSe recibieron 1.660.000 kg y se procesaron 660.000 kg en procesos cerrados. Quedan 694.000 kg en planta sin procesar.\nRecibido: 1.660.000 kg\nProcesado (cerrado): 660.000 kg\nEn procesos abiertos: 27.500 kg\nEn planta sin procesar: 694.000 kg\n• De lo recibido, 39,8% ya está procesado",
    "escritos": [],
-   "ms": 0,
+   "ms": 15,
    "fallas": [],
    "ok": true,
    "etapa": 7,
@@ -35721,7 +35725,7 @@
      ]
     }
    ],
-   "ms": 1594,
+   "ms": 1609,
    "fallas": [],
    "ok": true,
    "etapa": 8,
@@ -36002,7 +36006,7 @@
      }
     }
    ],
-   "ms": 1546,
+   "ms": 1578,
    "fallas": [],
    "ok": true,
    "etapa": 8,
@@ -36168,7 +36172,7 @@
      ]
     }
    ],
-   "ms": 1344,
+   "ms": 1328,
    "fallas": [],
    "ok": true,
    "etapa": 8,
@@ -36545,7 +36549,7 @@
      ]
     }
    ],
-   "ms": 2046,
+   "ms": 2078,
    "fallas": [],
    "ok": true,
    "etapa": 8,
@@ -37114,7 +37118,7 @@
      "como_decirlo": "Son kilos PROCESADOS, no recibidos ni embalados. Exportación, comercial, precalibre, desecho y merma son los destinos de esos kilos."
     }
    ],
-   "ms": 2046,
+   "ms": 2030,
    "fallas": [],
    "ok": true,
    "etapa": 8,
@@ -37538,7 +37542,7 @@
      "como_decirlo": "Es la fruta que HAY hoy en la planta (existencia), no la recibida ni la procesada. EXPORTACION, COMERCIAL, PRECALIBRE y BAJA/DESECHO son tipos de fruta, no variedades."
     }
    ],
-   "ms": 1594,
+   "ms": 1578,
    "fallas": [],
    "ok": true,
    "etapa": 8,
@@ -37745,7 +37749,7 @@
      }
     }
    ],
-   "ms": 2000,
+   "ms": 2016,
    "fallas": [],
    "ok": true,
    "etapa": 8,
@@ -37955,7 +37959,7 @@
      "nota": "CIRUELAS recibió 5,4% más kilos que CEREZAS; CEREZAS recibió 5,1% menos kilos que CIRUELAS."
     }
    ],
-   "ms": 5953,
+   "ms": 5921,
    "fallas": [],
    "ok": true,
    "etapa": 8,
@@ -38196,7 +38200,7 @@
      }
     }
    ],
-   "ms": 2828,
+   "ms": 2812,
    "fallas": [],
    "ok": true,
    "etapa": 8,
