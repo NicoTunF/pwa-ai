@@ -1,3 +1,6 @@
+// La versión de la app se lleva en package.json y se muestra bajo el logo
+import pkg from './package.json'
+
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
   devtools: { enabled: false },
@@ -6,7 +9,8 @@ export default defineNuxtConfig({
     public: {
       // Vacío = el navegador llama a /api en la misma dirección del frontend, y Nuxt lo
       // reenvía al backend (ver routeRules). Así funciona igual desde otro equipo o el celular.
-      apiBase: ''
+      apiBase: '',
+      version: pkg.version
     }
   },
   // Proxy: /api/... del frontend → backend en este mismo PC

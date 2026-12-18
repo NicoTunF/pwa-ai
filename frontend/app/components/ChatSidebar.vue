@@ -29,6 +29,9 @@ const emit = defineEmits<{
   admin: []
 }>()
 
+// Versión de la app (frontend/package.json), bajo el logo
+const { public: { version } } = useRuntimeConfig()
+
 // Edición del título de un chat
 const editingId = ref<string | null>(null)
 const editTitle = ref('')
@@ -98,6 +101,7 @@ function goHome() {
         <button v-if="open" type="button" class="logo-stack" title="Ir al inicio" aria-label="Tuniche — ir al inicio" @click="goHome">
           <img class="logo" :class="{ visible: theme === 'dark' }" src="/logo-dark.png" alt="">
           <img class="logo" :class="{ visible: theme === 'light' }" src="/logo-light.png" alt="">
+          <span class="version">v{{ version }}</span>
         </button>
         <button class="icon-btn" :title="open ? 'Contraer' : 'Expandir'" @click="emit('toggle')">
           <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -274,6 +278,15 @@ function goHome() {
 
 .logo.visible {
   opacity: 1;
+}
+
+.version {
+  grid-area: 2 / 1;
+  justify-self: center;
+  margin-top: 2px;
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
 }
 
 .icon-btn,
